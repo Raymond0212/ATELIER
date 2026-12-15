@@ -21,12 +21,12 @@ Imagine a cream shirt with a tiny navy print. You want to pick up that blue some
 
 Add a batch of photos and use **Quick save as** to file each piece with a tap. You can also start without a photo. Add tags, seasons and occasions as you go, then archive pieces you want to keep out of suggestions.
 
-| When you’re wondering… | Try this |
-| --- | --- |
-| Which colors do I like near my face? | In **My colors**, compare warm and cool drapes, muted and clear shades, and different levels of contrast. Download a color card to take shopping. |
-| Would this fabric work with what I own? | Use **Check a fabric** to sample a shade and preview it with your clothes without adding it to your closet. |
-| How else could I wear this? | Open **The Edit** to explore eight styling ideas, from tonal dressing to repeating an accent. Try a pairing with pieces you own. |
-| What haven’t I worn lately? | Sort by least worn or look for **Rediscover** when planning an outfit for a particular temperature, style or occasion. |
+| When you’re wondering…                  | Try this                                                                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which colors do I like near my face?    | In **My colors**, compare warm and cool drapes, muted and clear shades, and different levels of contrast. Download a color card to take shopping. |
+| Would this fabric work with what I own? | Use **Check a fabric** to sample a shade and preview it with your clothes without adding it to your closet.                                       |
+| How else could I wear this?             | Open **The Edit** to explore eight styling ideas, from tonal dressing to repeating an accent. Try a pairing with pieces you own.                  |
+| What haven’t I worn lately?             | Sort by least worn or look for **Rediscover** when planning an outfit for a particular temperature, style or occasion.                            |
 
 ## See the whole look
 
@@ -42,7 +42,16 @@ ATELIER starts empty and stores your wardrobe in this browser on this device. On
 
 ## License
 
-ATELIER is available for **noncommercial use only**. You may use, modify and share it for free under the [ATELIER Noncommercial License](LICENSE). Commercial use, including internal business use and ad-supported hosting, requires prior written permission.
+Copyright © 2026 ATELIER contributors. ATELIER is free software under the [GNU General Public License, version 3 only](LICENSE) (SPDX `GPL-3.0-only`). You may use it commercially, modify it and redistribute it under those terms. It comes without warranty.
 
+### Earlier revisions
+
+The copyright holders offer the original ATELIER code, documentation and assets under GPL-3.0-only in this revision and in **all earlier revisions**, including the following complete snapshots.
+
+- [Initial version](https://github.com/Raymond0212/ATELIER/tree/69f8b680de82338299b8aedebb3b9ea2c93f4325)
+- [Wardrobe and planning update](https://github.com/Raymond0212/ATELIER/tree/ef7431b2de5a84ead2c6bd5b267143e41708656d)
+- [First Pages release](https://github.com/Raymond0212/ATELIER/tree/7e31a89552d951d3619be6775e426b9dd5cfa952)
+
+You may choose GPLv3 alone for those versions, even where a snapshot contains an older license notice. This grant does not withdraw permissions previously granted. Third-party materials retain their own licenses, including the [fonts](public/notices.txt) and [cutout model](public/model-notices.txt).
 
 [Setup and instructions for developers and coding agents](AGENTS.md)

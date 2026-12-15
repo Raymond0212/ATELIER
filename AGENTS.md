@@ -16,7 +16,7 @@ Open the URL Vite prints. No backend, database server, account or separate model
 
 ### Environment variables
 
-No .env file or API keys are required. Vite supplies `import.meta.env.BASE_URL` from the relative base in `vite.config.ts`. Playwright reads `CI` to disable reuse of an existing preview server when set to a nonempty value. On macOS the configuration sets `CFFIXED_USER_HOME` for Firefox automatically.
+No .env file or API keys are required. Pages sets `VITE_SOURCE_REVISION` to the deployed commit for the source link. Local builds default to `master`. Vite supplies `import.meta.env.BASE_URL` from the relative base in `vite.config.ts`. Playwright reads `CI` to disable reuse of an existing preview server when set to a nonempty value. On macOS the configuration sets `CFFIXED_USER_HOME` for Firefox automatically.
 
 ### Production preview
 
@@ -31,15 +31,15 @@ Open [the preview](http://127.0.0.1:4174/). Keep the same browser profile, proto
 
 ## Architecture
 
-| Path | Responsibility |
-| --- | --- |
-| `src/main.tsx`, `src/App.tsx` | Mount React, connect the wardrobe session to screens, coordinate dialogs and app updates. |
-| `src/components/`, `src/styles/` | Screen components, interaction hooks, navigation and responsive CSS. |
-| `src/domain/` | Pure garment, outfit, matching, palette, image geometry, planning and calendar rules. Start with `types.ts` and `wardrobe.ts`. |
-| `src/storage/` | React session, IndexedDB transactions, schema validation, migrations, ZIP backup and merge logic. |
-| `src/photo/`, `src/models/` | Browser image processing, workers, local ONNX cutouts and PNG exports. The model is tracked in Git. |
-| `src/pwa/`, `vite.config.ts` | Update lifecycle, manifest, Workbox precaching and optional runtime assets. |
-| `public/` | Icons, notices and historical garment images. Keep new wardrobes empty. |
+| Path                             | Responsibility                                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `src/main.tsx`, `src/App.tsx`    | Mount React, connect the wardrobe session to screens, coordinate dialogs and app updates.                                      |
+| `src/components/`, `src/styles/` | Screen components, interaction hooks, navigation and responsive CSS.                                                           |
+| `src/domain/`                    | Pure garment, outfit, matching, palette, image geometry, planning and calendar rules. Start with `types.ts` and `wardrobe.ts`. |
+| `src/storage/`                   | React session, IndexedDB transactions, schema validation, migrations, ZIP backup and merge logic.                              |
+| `src/photo/`, `src/models/`      | Browser image processing, workers, local ONNX cutouts and PNG exports. The model is tracked in Git.                            |
+| `src/pwa/`, `vite.config.ts`     | Update lifecycle, manifest, Workbox precaching and optional runtime assets.                                                    |
+| `public/`                        | Icons, notices and historical garment images. Keep new wardrobes empty.                                                        |
 
 ## Development conventions
 

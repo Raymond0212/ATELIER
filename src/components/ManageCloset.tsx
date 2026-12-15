@@ -220,6 +220,15 @@ export function ManageCloset({
             )}
           </>
         )}
+        <p className="hint">
+          © 2026 ATELIER contributors · No warranty ·{' '}
+          <a href="https://github.com/Raymond0212/ATELIER/blob/master/LICENSE">GPLv3 only</a> ·{' '}
+          <a
+            href={`https://github.com/Raymond0212/ATELIER/tree/${import.meta.env.VITE_SOURCE_REVISION || 'master'}`}
+          >
+            Source code
+          </a>
+        </p>
         {waiting && (
           <p className="hint" role="status">
             {waiting}

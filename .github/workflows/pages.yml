@@ -26,6 +26,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          VITE_SOURCE_REVISION: ${{ github.sha }}
       - run: cp LICENSE dist/LICENSE.txt
       - uses: actions/upload-pages-artifact@v3
         with:
