@@ -5,12 +5,14 @@ interface CaptureProps {
   onFiles: (files: File[]) => void
   first?: boolean
   multiple?: boolean
-  skin?: boolean
+  purpose?: 'garment' | 'skin' | 'fabric'
 }
 
 const formats = 'image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif'
 
-export function PhotoPicker({ onFiles, first, multiple, skin }: CaptureProps) {
+export function PhotoPicker({ onFiles, first, multiple, purpose = 'garment' }: CaptureProps) {
+  const skin = purpose === 'skin'
+  const fabric = purpose === 'fabric'
   const camera = useRef<HTMLInputElement>(null)
   const library = useRef<HTMLInputElement>(null)
   function pick(event: ChangeEvent<HTMLInputElement>) {
@@ -26,7 +28,7 @@ export function PhotoPicker({ onFiles, first, multiple, skin }: CaptureProps) {
         hidden
         accept="image/*"
         capture={skin ? 'user' : 'environment'}
-        aria-label={skin ? 'Skin tone camera' : 'Camera photo'}
+        aria-label={skin ? 'Skin tone camera' : fabric ? 'Fabric camera' : 'Camera photo'}
         onChange={pick}
       />
       <input
@@ -35,16 +37,16 @@ export function PhotoPicker({ onFiles, first, multiple, skin }: CaptureProps) {
         hidden
         accept={formats}
         multiple={multiple}
-        aria-label={skin ? 'Skin tone photo' : 'Garment photo'}
+        aria-label={skin ? 'Skin tone photo' : fabric ? 'Fabric photo' : 'Garment photo'}
         onChange={pick}
       />
       <button
         type="button"
-        className={first ? 'button solid' : 'button outline'}
+        className={first || skin ? 'button solid' : 'button outline'}
         onClick={() => camera.current?.click()}
       >
         <Camera size={18} />
-        {first ? 'Photograph your first piece' : 'Camera'}
+        {first ? 'Photograph your first piece' : skin ? 'Take a selfie' : 'Camera'}
       </button>
       <button type="button" className="button outline" onClick={() => library.current?.click()}>
         <Images size={18} />

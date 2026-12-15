@@ -1,12 +1,35 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { initial } from '../domain/collection'
 import type { Wardrobe } from '../domain/types'
-import { openStorage, photoKeys, StaleWrite, type Storage } from './database'
+import { openStorage, photoKeys, StaleWrite, type Storage, userPhotos } from './database'
 import { InvalidSnapshot } from './schema'
+
+export interface WardrobeChange {
+  before: Wardrobe
+  after: Wardrobe
+  photos?: Map<string, Blob>
+}
+
+// The last reference can disappear during a photo edit, removal or day
+// change. Retain those bytes in memory only while Undo is available.
+async function remember(
+  storage: Storage,
+  before: Wardrobe,
+  after: Wardrobe,
+): Promise<WardrobeChange> {
+  const retained = new Set(userPhotos(after))
+  const photos = new Map<string, Blob>()
+  for (const key of userPhotos(before)) {
+    if (retained.has(key)) continue
+    const file = await storage.photo(key)
+    if (file) photos.set(key, file)
+  }
+  return { before, after, photos }
+}
 
 export type Write = (
   next: Wardrobe,
-  options?: { message?: string; photos?: Map<string, Blob>; afterCommit?: boolean },
+  options?: { message?: string; undo?: string; photos?: Map<string, Blob>; afterCommit?: boolean },
 ) => Promise<boolean>
 export const DatabaseContext = createContext<Storage | null>(null)
 export function useStorage() {
@@ -57,7 +80,10 @@ export async function startSession() {
 
 export type Session = Awaited<ReturnType<typeof startSession>>
 
-export function useWardrobe(session: Session, notify: (message: string) => void) {
+export function useWardrobe(
+  session: Session,
+  notify: (message: string, notice?: { change: WardrobeChange }) => void,
+) {
   const { storage, temporary } = session
   const [stored, setStored] = useState(session.snapshot)
   const [pending, setPending] = useState<Session['snapshot'] | null>(null)
@@ -83,14 +109,27 @@ export function useWardrobe(session: Session, notify: (message: string) => void)
       // Restricted contexts can permit IndexedDB and deny tab messaging.
       channel.current = null
     }
+    // A mobile page may come back from suspension without a focus event.
+    // Read only the current snapshot. Leave open forms and local drafts alone.
+    const resume = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) void refresh()
+    }
+    document.addEventListener('visibilitychange', resume)
+    window.addEventListener('pageshow', restore)
     window.addEventListener('focus', refresh)
     return () => {
       channel.current?.close()
       channel.current = null
+      document.removeEventListener('visibilitychange', resume)
+      window.removeEventListener('pageshow', restore)
       window.removeEventListener('focus', refresh)
     }
   }, [refresh, temporary])
 
+  const [writes, countWrites] = useState(0)
   const queue = useRef(Promise.resolve())
   const generation = useRef(0)
   const write: Write = (next, options) => {
@@ -99,12 +138,15 @@ export function useWardrobe(session: Session, notify: (message: string) => void)
     // Wait for closet changes so photos exist before we try to display them.
     // An Undo is final from the wearer's perspective. Present its restored
     // values only after they can safely reload or close the app.
-    const immediate = !options?.afterCommit && next.closet === snapshot.wardrobe.closet
+    const immediate =
+      !options?.afterCommit && !options?.undo && next.closet === snapshot.wardrobe.closet
     if (immediate) setPending({ wardrobe: next, revision: snapshot.revision + 1 })
+    countWrites((count) => count + 1)
     const group = generation.current
     const result = queue.current.then(async () => {
       if (group !== generation.current) return false
       try {
+        const change = options?.undo ? await remember(storage, snapshot.wardrobe, next) : undefined
         const revision = await storage.write(snapshot.revision, next, options?.photos)
         setStored((old) => (old.revision < revision ? { wardrobe: next, revision } : old))
         setPending((last) => (last && last.revision > revision ? last : null))
@@ -116,7 +158,8 @@ export function useWardrobe(session: Session, notify: (message: string) => void)
           channel.current?.close()
           channel.current = null
         }
-        if (options?.message) notify(options.message)
+        if (options?.undo && change) notify(options.undo, { change })
+        else if (options?.message) notify(options.message)
         return true
       } catch (e) {
         generation.current++
@@ -132,12 +175,13 @@ export function useWardrobe(session: Session, notify: (message: string) => void)
         return false
       }
     })
-    queue.current = result.then(() => {})
+    queue.current = result.then(() => countWrites((count) => count - 1))
     return result
   }
   return {
     wardrobe: snapshot.wardrobe,
     committed: stored.wardrobe,
+    writing: writes > 0,
     write,
     error,
     clearError: () => setError(''),

@@ -90,6 +90,15 @@ describe('Outfit color stories', () => {
       explainPalette([item('top', 'Red tee', wheel[0].hex), trousers], quiet, 'echo'),
     ).toBeNull()
   })
+  it('explains the matching depth instead of calling two different dark colors identical', () => {
+    const shirt = item('top', 'Red top', '#87383e', '#1b0f11')
+    const jeans = item('bottom', 'Navy bottom', '#131f2f')
+    const found = explainPalette([shirt, jeans], quiet)
+    expect(found?.kind).toBe('echo')
+    expect(found?.detail).toContain('similar in lightness')
+    expect(found?.detail).not.toContain('repeated color')
+    expect(found?.detail).not.toMatch(/navy in “Navy bottom”/i)
+  })
   it('follows an exact main or accent selection even when another relationship has a higher rank', () => {
     const check = item('top', 'Windowpane shirt', wheel[8].hex, wheel[0].hex)
     const pieces = [check, trousers, cap]

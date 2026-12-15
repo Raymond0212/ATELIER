@@ -1,11 +1,14 @@
 import * as v from 'valibot'
-import { isSample, removeSamples, studioPhotos } from '../domain/collection'
+import { validDay } from '../domain/calendar'
+import { isEarlierLook, isSample, removeSamples, studioPhotos } from '../domain/collection'
 import { samePiece } from '../domain/identity'
 import { canSave, compatible } from '../domain/outfit'
+import { retainedLooks } from '../domain/references'
 import {
   categories,
   climates,
   effects,
+  intensities,
   occasions,
   palettes,
   seasons,
@@ -56,11 +59,21 @@ const data = v.object({
       swatch,
       effect: v.picklist(effects),
       warmth: v.picklist(warmthChoices),
+      intensity: v.optional(v.picklist(intensities)),
     }),
   ),
   closet: v.array(piece),
   archived: v.optional(v.array(piece)),
   saved: v.array(look),
+  calendar: v.optional(
+    v.array(
+      v.strictObject({
+        date: v.pipe(v.string(), v.check(validDay)),
+        status: v.picklist(['planned', 'worn']),
+        look,
+      }),
+    ),
+  ),
   outfit: v.union([
     v.strictObject({
       hat: selected,
@@ -79,6 +92,12 @@ const data = v.object({
 })
 
 function validReferences(state: Wardrobe) {
+  if (
+    state.calendar &&
+    (new Set(state.calendar.map((d) => d.date)).size !== state.calendar.length ||
+      state.calendar.some((d) => isEarlierLook(d.look)))
+  )
+    return false
   const pieces = new Map(state.closet.map((item) => [item.id, item]))
   if (
     (state.outfit.dress !== null && !compatible(state.outfit, 'dress')) ||
@@ -95,7 +114,7 @@ function validReferences(state: Wardrobe) {
     if (pieces.has(item.id) || isSample(item)) return false
     pieces.set(item.id, item)
   }
-  for (const look of state.saved) {
+  for (const look of retainedLooks(state)) {
     const slots = new Set(look.pieces.map((item) => item.category))
     if (
       slots.size !== look.pieces.length ||
@@ -118,7 +137,7 @@ function separateStarterEdits(state: Wardrobe) {
   const items = [
     ...state.closet,
     ...(state.archived ?? []),
-    ...state.saved.flatMap((look) => look.pieces),
+    ...retainedLooks(state).flatMap((look) => look.pieces),
   ]
   const used = new Set(items.map((p) => p.id))
   const edits = new Map<string, string>()

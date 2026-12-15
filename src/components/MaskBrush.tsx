@@ -1,8 +1,9 @@
-import { Eraser, Hand, Paintbrush, Undo2, Wand, ZoomIn, ZoomOut } from 'lucide-react'
+import { Eraser, Hand, Paintbrush, Spline, Undo2, Wand, ZoomIn, ZoomOut } from 'lucide-react'
 import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from 'react'
-import type { Brush } from '../domain/mask'
+import type { AreaAction, Brush } from '../domain/mask'
+import { outlinePoint, type Point } from '../domain/maskView'
 import type { editableLayer } from '../photo/layer'
-
+import { MaskOutline, OutlineActions, outlineHint } from './MaskOutline'
 import { useMaskView } from './useMaskView'
 
 const offsets: Record<string, [number, number]> = {
@@ -14,11 +15,13 @@ const offsets: Record<string, [number, number]> = {
 
 interface Props {
   layer: ReturnType<typeof editableLayer>
+  path: Point[] | null
+  trace: (points: Point[] | null) => void
   warning: boolean
   original: boolean
   onChange: () => void
 }
-export function MaskBrush({ layer, warning, original, onChange }: Props) {
+export function MaskBrush({ layer, path, trace, warning, original, onChange }: Props) {
   const { history, draw } = layer
   const { width, height } = history
   const [brush, setBrush] = useState<Brush>('erase')
@@ -82,14 +85,40 @@ export function MaskBrush({ layer, warning, original, onChange }: Props) {
     }
   }
 
+  function addPoint(x: number, y: number) {
+    const next = outlinePoint(x, y, width, height, view.zoom)
+    if (!path || path.some((point) => point.x === next.x && point.y === next.y)) return
+    setNotice('')
+    trace([...path, next])
+  }
+  function applyOutline(action: AreaAction) {
+    if (!path) return
+    try {
+      if (!layer.outline(path, action)) {
+        setNotice(
+          'This would change nothing or remove the whole cutout. Adjust the outline or cancel.',
+        )
+        return
+      }
+      trace(null)
+      setNotice('Outline applied. Use Undo to reverse this change.')
+      refresh()
+    } catch {
+      setNotice('Couldn’t apply the outline. Cancel it to keep editing with the brush.')
+    }
+  }
+
   const { moving, setMoving, zoomed, zoom, view, pan, transform, handlers } = useMaskView({
     onPaint(phase, point) {
       if (original) return
       const [x, y] = moveTo(point.x * width, point.y * height)
       if (phase === 'hover') return
       // Wait for release so the first finger of a pinch cannot fill a region.
-      if (fill) {
-        if (phase === 'end') paintArea(x, y)
+      if (path || fill) {
+        if (phase === 'end') {
+          if (path) addPoint(x, y)
+          else paintArea(x, y)
+        }
         return
       }
       if (phase === 'begin') history.begin(brush, x, y, radius)
@@ -147,6 +176,7 @@ export function MaskBrush({ layer, warning, original, onChange }: Props) {
           onClick={(event) => {
             if (event.detail !== 0 || moving) return
             const [x, y] = position.current
+            if (path) return addPoint(x, y)
             if (fill) return paintArea(x, y)
             history.begin(brush, x, y, radius)
             history.finish()
@@ -155,11 +185,14 @@ export function MaskBrush({ layer, warning, original, onChange }: Props) {
         >
           <span className="brush-image" style={{ transform }}>
             <canvas ref={preview} width={width} height={height} aria-label="Cutout preview" />
+            {!original && !!path?.length && (
+              <MaskOutline path={path} width={width} height={height} zoom={view.zoom} />
+            )}
             <span
               className="brush-cursor"
               ref={ring}
               aria-hidden="true"
-              style={{ width: fill ? '10px' : `${(radius * 200) / width}%` }}
+              style={{ width: fill || path ? '10px' : `${(radius * 200) / width}%` }}
             />
           </span>
         </button>
@@ -204,9 +237,11 @@ export function MaskBrush({ layer, warning, original, onChange }: Props) {
         )}
         <button
           type="button"
-          disabled={!canUndo || original}
+          disabled={(!canUndo && !path?.length) || original}
+          aria-description={path?.length ? 'Remove the last outline point' : undefined}
           onClick={() => {
             setNotice('')
+            if (path?.length) return trace(path.slice(0, -1))
             history.undo()
             refresh()
           }}
@@ -215,56 +250,87 @@ export function MaskBrush({ layer, warning, original, onChange }: Props) {
           Undo
         </button>
       </div>
-      <div className="brush-settings">
-        <label className="brush-size">
-          {fill ? 'Color range' : 'Brush size'}{' '}
-          <span aria-hidden="true">{fill ? range : size}%</span>
-          <input
-            type="range"
-            disabled={original}
-            min="1"
-            max="40"
-            value={fill ? range : size}
-            onChange={(e) => {
-              setNotice('')
-              const next = Number(e.target.value)
-              if (fill) setRange(next)
-              else setSize(next)
-            }}
-          />
-        </label>
-        <button
-          className="by-color"
-          type="button"
+      {path ? (
+        <OutlineActions
+          brush={brush}
           disabled={original}
-          aria-pressed={fill}
-          onClick={() => {
-            selectBrush(brush)
-            setFill(!fill)
+          ready={path.length >= 3}
+          apply={applyOutline}
+          cancel={() => {
+            trace(null)
+            setNotice('')
           }}
-        >
-          <Wand size={16} />
-          By color
-        </button>
-      </div>
+        />
+      ) : (
+        <div className="brush-settings">
+          <label className="brush-size">
+            <span className="brush-label">{fill ? 'Color range' : 'Brush size'}</span>
+            <span className="brush-value" aria-hidden="true">
+              {fill ? range : size}%
+            </span>
+            <input
+              type="range"
+              disabled={original}
+              min="1"
+              max="40"
+              value={fill ? range : size}
+              onChange={(e) => {
+                setNotice('')
+                const next = Number(e.target.value)
+                if (fill) setRange(next)
+                else setSize(next)
+              }}
+            />
+          </label>
+          <button
+            className="by-color"
+            type="button"
+            disabled={original}
+            aria-pressed={fill}
+            onClick={() => {
+              selectBrush(brush)
+              setFill(!fill)
+            }}
+          >
+            <Wand size={16} />
+            By color
+          </button>
+          <button
+            type="button"
+            disabled={original}
+            className="by-color"
+            onClick={() => {
+              selectBrush(brush)
+              setFill(false)
+              trace([])
+            }}
+          >
+            <Spline size={16} /> Outline
+          </button>
+        </div>
+      )}
       <p className="hint" id={hintId} role="status">
         {original
           ? 'This is your photo before removal. Switch to Cutout to adjust the edges.'
           : moving
             ? 'Drag or use the arrow keys to move. Select Erase or Restore to brush the details.'
             : notice ||
-              (fill
-                ? `Tap to ${brush} a connected area of similar color. Lower the range for finer edges.`
-                : brush === 'restore'
-                  ? 'Brush over the faint original to bring fabric back.'
-                  : warning
-                    ? 'Some fabric may be missing. Compare with Original, then restore it or keep the background.'
-                    : 'Check straps, sleeves and hems. Pinch to zoom or use the zoom button.')}
+              (path
+                ? outlineHint(path.length, brush)
+                : fill
+                  ? `Tap to ${brush} a connected area of similar color. Lower the range for finer edges.`
+                  : brush === 'restore'
+                    ? 'Brush over the faint original to bring fabric back.'
+                    : warning
+                      ? 'Some fabric may be missing. Compare with Original, then restore it or keep the background.'
+                      : 'Check straps, sleeves and hems. Pinch to zoom or use the zoom button.')}
         <span className="sr-only">
           {' '}
           {moving
             ? 'Use Shift for larger movements.'
-            : 'Move with arrow keys, hold Shift for larger steps and press Space to paint.'}
+            : path
+              ? 'Move with the arrow keys and press Space to add a point. Undo removes the last point.'
+              : 'Move with arrow keys, hold Shift for larger steps and press Space to paint.'}
         </span>
       </p>
     </>

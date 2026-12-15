@@ -6,7 +6,7 @@ import {
   Cloud,
   CloudSun,
   Hourglass,
-  LockKeyhole,
+  PanelsTopLeft,
   Shuffle,
   Snowflake,
   Sparkles,
@@ -16,7 +16,7 @@ import { type CSSProperties, useRef, useState } from 'react'
 import type { Lesson } from '../domain/harmony'
 import { titleCase } from '../domain/labels'
 import { bestFit, match, shuffle } from '../domain/matching'
-import { canSave, conflicts, rowsFor } from '../domain/outfit'
+import { canSave, rowsFor } from '../domain/outfit'
 import { explainPalette } from '../domain/palette'
 import { planLabel } from '../domain/plan'
 import {
@@ -32,6 +32,7 @@ import { changeBase, currentPieces, savedLook, saveLook, shift } from '../domain
 import type { Write } from '../storage/session'
 import { GarmentRow } from './GarmentRow'
 import { MatchDetails } from './MatchDetails'
+import { OutfitType } from './OutfitType'
 
 const weatherIcons = { all: CloudSun, warm: Sun, mild: Cloud, cool: Snowflake }
 
@@ -91,6 +92,7 @@ interface Props {
   personalize: () => void
   findShade: (hex: string) => void
   plan: () => void
+  board: () => void
   explore: (lesson?: Lesson, anchor?: string) => void
   committed: Wardrobe
   write: Write
@@ -115,6 +117,7 @@ export function Lookbook({
   personalize,
   findShade,
   plan,
+  board,
 }: Props) {
   // Gestures stay optimistic. An explicit Best Fit is a finished result:
   // keep the previous look on screen until the transaction completes.
@@ -144,10 +147,8 @@ export function Lookbook({
   const hasSeparates = closet.some((p) => p.category === 'top' || p.category === 'bottom')
   const switchable = hasDress && (hasSeparates || !outfit.dress)
   const context = planLabel(preferences)
-  const planner =
-    !!context ||
-    (closet.length > 1 &&
-      (switchable || closet.some((p) => p.occasions?.length || p.seasons?.length)))
+  const planner = !!context || closet.length > 1
+  const preview = canSave(pieces)
   function switchBase(dress: boolean) {
     const next = changeBase(wardrobe, dress, undefined, previous.current)
     if (next === wardrobe) return
@@ -222,47 +223,40 @@ export function Lookbook({
       <h1 className="sr-only">Lookbook</h1>
       <div inert={fitting}>
         <Filters preferences={preferences} onChange={(prefs) => customize('best', prefs)} />
-        {(switchable || planner) && (
-          <div className="look-context">
-            {switchable && (
-              <fieldset className="silhouette" aria-label="Outfit type">
-                {[false, true].map((dress) => {
-                  const active = Boolean(outfit.dress) === dress
-                  const blocking = locks.find((slot) => conflicts(slot, dress ? 'dress' : 'top'))
-                  const explanation = blocking
-                    ? `Unlock your ${blocking} to switch looks`
-                    : undefined
-                  return (
-                    <button
-                      className="eyebrow"
-                      type="button"
-                      key={String(dress)}
-                      aria-pressed={active}
-                      aria-disabled={!!blocking}
-                      aria-description={explanation}
-                      title={explanation}
-                      onClick={() => (explanation ? notify(explanation) : switchBase(dress))}
-                    >
-                      {blocking && <LockKeyhole aria-hidden="true" size={12} />}
-                      {dress ? 'Dress' : 'Top + Bottom'}
-                    </button>
-                  )
-                })}
-              </fieldset>
-            )}
-            {planner && (
-              <button
-                type="button"
-                className="plan-open eyebrow"
-                onClick={plan}
-                aria-label={context ? `Plan a look, ${context}` : 'Plan a look'}
-              >
-                <CalendarDays size={15} /> <span>{context || 'Plan a look'}</span>
-                <ChevronRight size={12} />
-              </button>
-            )}
-          </div>
-        )}
+        <div className="look-context" data-guides-only={!switchable && !planner && !preview}>
+          {switchable && <OutfitType selection={wardrobe} change={switchBase} notify={notify} />}
+          <button
+            type="button"
+            className="open-edit eyebrow"
+            aria-label="Open The Edit"
+            onClick={() => explore()}
+          >
+            <span className="palette-icon" aria-hidden="true" />
+            <span>The Edit</span>
+          </button>
+          {preview && (
+            <button
+              type="button"
+              className="board-open eyebrow"
+              aria-label="Preview outfit"
+              onClick={board}
+            >
+              <PanelsTopLeft size={16} />
+              <span>Preview</span>
+            </button>
+          )}
+          {planner && (
+            <button
+              type="button"
+              className="plan-open eyebrow"
+              onClick={plan}
+              aria-label={context ? `Plan a look, ${context}` : 'Plan a look'}
+            >
+              <CalendarDays size={15} /> <span>{context || 'Plan a look'}</span>
+              <ChevronRight size={12} />
+            </button>
+          )}
+        </div>
       </div>
       <div
         className="stack"
@@ -274,6 +268,7 @@ export function Lookbook({
           <GarmentRow
             key={category}
             category={category}
+            profile={wardrobe.profile}
             pool={closet.filter((piece) => piece.category === category)}
             selected={outfit[category]}
             locked={locks.includes(category)}

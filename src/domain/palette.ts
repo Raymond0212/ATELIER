@@ -32,8 +32,10 @@ function affinity(a: Shade, b: Shade, mode: PaletteChoice) {
 
 export function pairColorScore(piece: Piece, other: Piece, mode: PaletteChoice = 'quiet') {
   if (!piece.colors?.length || !other.colors?.length) return null
-  const [a, accentA] = swatches(piece)
-  const [b, accentB] = swatches(other)
+  return fabricScore(swatches(piece), swatches(other), mode)
+}
+
+export function fabricScore([a, accentA]: Shade[], [b, accentB]: Shade[], mode: PaletteChoice) {
   const main = affinity(a, b, mode)
   if (!accentA && !accentB) return Math.round(main)
   const detail = Math.max(

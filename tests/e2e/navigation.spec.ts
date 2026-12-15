@@ -81,3 +81,55 @@ test('reloading a panel leaves just its underlying section in Back history', asy
   await page.goBack()
   await expect(page.getByRole('button', { name: 'Best Fit' })).toBeVisible()
 })
+
+test('a delayed Back from a dismissed panel cannot erase the newly opened capture sheet', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const back = history.back.bind(history)
+    history.back = () => {
+      window.addEventListener('finish-previous-panel', back, { once: true })
+    }
+  })
+  await page.getByRole('button', { name: 'Manage closet' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Add piece' }).click()
+  await dialog.getByLabel('Piece name').fill('Keep this draft')
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        window.addEventListener('popstate', () => resolve(), { once: true })
+        window.dispatchEvent(new Event('finish-previous-panel'))
+      }),
+  )
+  await expect(dialog).toHaveAccessibleName('Add to Closet')
+  await expect(dialog.getByLabel('Piece name')).toHaveValue('Keep this draft')
+  await page.goBack()
+  await expect(dialog).toHaveAccessibleName('Discard changes?')
+})
+
+test('a section selected during a delayed panel close stays selected with one Back to return', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const back = history.back.bind(history)
+    history.back = () => {
+      window.addEventListener('finish-previous-panel', back, { once: true })
+    }
+  })
+  await page.getByRole('button', { name: 'Manage closet' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: /^Saved/ }).click()
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        window.addEventListener('popstate', () => resolve(), { once: true })
+        window.dispatchEvent(new Event('finish-previous-panel'))
+      }),
+  )
+  await expect(page).toHaveURL(/#saved$/)
+  await expect(page.getByRole('heading', { name: 'Saved Looks' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'My Closet' })).toBeVisible()
+})

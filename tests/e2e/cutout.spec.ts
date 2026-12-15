@@ -434,3 +434,152 @@ test('tap by color edits only a connected patch offline and respects undo, compa
   expect(await at(result, 0.5, 0.5)).toEqual(center)
   expect((await cached(page)).filter((url) => optional.test(url))).toEqual([])
 })
+
+test('tap an outline offline to erase, restore or keep an area, undo it and check a dark mat without changing the photo', async ({
+  page,
+  context,
+}) => {
+  await ready(page)
+  await context.setOffline(true)
+  const d = await upload(page)
+  const button = (name: string) => d.getByRole('button', { name, exact: true })
+  const press = async (name: string) => button(name).click()
+  await press('Erase by hand')
+  const canvas = d.getByLabel('Cutout preview', { exact: true })
+  const pad = button('Correct cutout')
+  const center = await at(canvas, 0.5, 0.5)
+  const outside = await at(canvas, 0.9, 0.1)
+  const point = async (x: number, y: number) => {
+    const box = await pad.boundingBox()
+    if (!box) throw Error('No canvas')
+    await pad.click({ position: { x: box.width * x, y: box.height * y } })
+  }
+  const box = async () => {
+    await press('Outline')
+    await point(0.25, 0.25)
+    await point(0.7, 0.25)
+    await point(0.7, 0.7)
+    await point(0.25, 0.7)
+  }
+  await press('Dark mat')
+  await expect(button('Dark mat')).toHaveAttribute('aria-pressed', 'true')
+  await box()
+  await expect(button('Apply cutout')).toBeDisabled()
+  await expect.poll(() => at(canvas, 0.5, 0.5)).toEqual(center)
+  await press('Undo')
+  await press('Undo')
+  await expect(button('Erase inside')).toBeDisabled()
+  await point(0.7, 0.7)
+  await point(0.25, 0.7)
+  await press('Original')
+  await expect(button('Erase inside')).toBeDisabled()
+  await expect(d.locator('.trace')).toHaveCount(0)
+  await press('Cutout')
+  await press('Erase inside')
+  await expect.poll(() => alpha(canvas, 0.5, 0.5)).toBe(0)
+  await expect.poll(() => at(canvas, 0.9, 0.1)).toEqual(outside)
+  await press('Dark mat')
+  await expect.poll(() => alpha(canvas, 0.5, 0.5)).toBe(0)
+  await press('Restore')
+  await box()
+  await press('Restore inside')
+  await press('Erase')
+  await expect.poll(() => at(canvas, 0.5, 0.5)).toEqual(center)
+  await press('Undo')
+  await expect.poll(() => alpha(canvas, 0.5, 0.5)).toBe(0)
+  await press('Undo')
+  await expect.poll(() => at(canvas, 0.5, 0.5)).toEqual(center)
+  await box()
+  await press('Keep inside')
+  await expect.poll(() => alpha(canvas, 0.9, 0.1)).toBe(0)
+  await expect.poll(() => at(canvas, 0.5, 0.5)).toEqual(center)
+  await press('Apply cutout')
+  await expect.poll(() => alpha(d.getByLabel('Photo preview', { exact: true }), 0.9, 0.1)).toBe(0)
+  expect((await cached(page)).filter((url) => optional.test(url))).toEqual([])
+})
+
+test('a keyboard outline follows the zoomed garment and can be canceled without applying', async ({
+  page,
+}) => {
+  await ready(page)
+  const d = await upload(page)
+  const button = (name: string) => d.getByRole('button', { name, exact: true })
+  const press = async (name: string) => button(name).press('Enter')
+  await press('Erase by hand')
+  await press('Zoom in')
+  await press('Outline')
+  const pad = button('Correct cutout')
+  const canvas = d.getByLabel('Cutout preview', { exact: true })
+  for (const key of [
+    'Space',
+    'Shift+ArrowRight',
+    'Shift+ArrowRight',
+    'Space',
+    'Shift+ArrowDown',
+    'Shift+ArrowDown',
+    'Space',
+    'Shift+ArrowLeft',
+    'Shift+ArrowLeft',
+    'Space',
+  ])
+    await pad.press(key)
+  await expect(d.locator('.trace circle')).toHaveCount(4)
+  await press('Zoom out')
+  await expect(d.locator('.trace circle')).toHaveCount(4)
+  await press('Erase inside')
+  await expect.poll(() => alpha(canvas, 0.51, 0.51)).toBe(0)
+  await expect.poll(() => alpha(canvas, 0.41, 0.51)).toBe(255)
+  await press('Outline')
+  await pad.press('Space')
+  await press('Cancel outline')
+  await expect(button('Apply cutout')).toBeEnabled()
+  await press('Undo')
+  await expect.poll(() => alpha(canvas, 0.51, 0.51)).toBe(255)
+})
+
+test('fitting an outline survives a review, a correction and a trip to details until Undo fit', async ({
+  page,
+}) => {
+  await ready(page)
+  const d = await upload(page)
+  const button = (name: string) => d.getByRole('button', { name, exact: true })
+  const press = (name: string) => button(name).click()
+  await press('Erase by hand')
+  await press('Outline')
+  const pad = button('Correct cutout')
+  const box = await pad.boundingBox()
+  if (!box) throw Error('Missing canvas')
+  for (const [x, y] of [
+    [0.15, 0.15],
+    [0.85, 0.15],
+    [0.85, 0.85],
+    [0.15, 0.85],
+  ]) {
+    await pad.click({ position: { x: box.width * x, y: box.height * y } })
+  }
+  await press('Keep inside')
+  await press('Apply cutout')
+  const width = () =>
+    d.getByLabel('Photo preview', { exact: true }).evaluate((el) => (el as HTMLCanvasElement).width)
+  const full = await width()
+  await press('Fit garment')
+  const cropped = await width()
+  expect(cropped).toBeLessThan(full)
+  await press('Cutout')
+  await press('Apply cutout')
+  expect(await width()).toEqual(cropped)
+  await press('Use photo')
+  await press('Adjust photo')
+  await expect(button('Undo fit')).toBeVisible()
+  await press('Cutout')
+  await pad.press('Space')
+  await press('Apply cutout')
+  await expect(button('Undo fit')).toBeVisible()
+  expect(await width()).toBeLessThan(full)
+  await press('Undo fit')
+  expect(await width()).toEqual(full)
+  const photo = d.getByLabel('Photo preview', { exact: true })
+  expect(await alpha(photo, 0.5, 0.5)).toBe(0)
+  await press('Keep background')
+  expect(await alpha(photo, 0.5, 0.5)).toBe(255)
+})

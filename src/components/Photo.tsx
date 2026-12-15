@@ -9,32 +9,43 @@ import { NearViewport } from './NearViewport'
 export function studioPhoto(key: string | null) {
   return key && studioPhotos.has(key) ? `${import.meta.env.BASE_URL}garments/${key}.jpg` : null
 }
-function usePhoto(key: string | null) {
-  const [photo, setPhoto] = useState<{ key: string; url: string } | null>(null)
+// Views of the same immutable piece (runway, cover, detail and swipe
+// neighbors) share one read and one browser image. A restored wardrobe can
+// reuse a photo id with new bytes, so scope this to the actual piece object.
+const visible = new WeakMap<Piece, { readers: number; source: Promise<string> }>()
+
+function usePhoto(piece: Piece) {
+  const [photo, setPhoto] = useState<{ piece: Piece; url: string } | null>(null)
   const storage = useStorage()
+  const key = piece.photo
   const source = studioPhoto(key)
   useEffect(() => {
     if (!key || source) return
     let alive = true
-    let url = ''
-    storage
-      .photo(key)
-      .then((blob) => {
-        if (!alive) return
-        if (blob) url = URL.createObjectURL(blob)
-        setPhoto({ key, url })
-      })
-      .catch(() => {
-        if (alive) setPhoto({ key, url: '' })
-      })
+    const shared = visible.get(piece) ?? {
+      readers: 0,
+      source: storage
+        .photo(key)
+        .then((blob) => (blob ? URL.createObjectURL(blob) : ''))
+        .catch(() => ''),
+    }
+    shared.readers++
+    visible.set(piece, shared)
+    void shared.source.then((url) => {
+      if (alive) setPhoto({ piece, url })
+    })
     return () => {
       alive = false
-      if (url) URL.revokeObjectURL(url)
+      if (--shared.readers > 0) return
+      visible.delete(piece)
+      void shared.source.then((url) => {
+        if (url) URL.revokeObjectURL(url)
+      })
     }
-  }, [key, source, storage])
+  }, [key, piece, source, storage])
   if (source) return source
   if (!key) return ''
-  return photo?.key === key ? photo.url : null
+  return photo?.piece === piece ? photo.url : null
 }
 
 interface PhotoProps {
@@ -53,7 +64,7 @@ export function Photo(props: PhotoProps) {
 }
 
 function PhotoImage({ piece, lazy, priority, alt = '' }: PhotoProps) {
-  const src = usePhoto(piece.photo)
+  const src = usePhoto(piece)
   const [failed, setFailed] = useState('')
   if (src === null) return <span className="photo-loading" />
   if (!src || failed === src)

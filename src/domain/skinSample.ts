@@ -11,6 +11,8 @@ const references = skinGrid.flatMap(({ title, colors }) =>
   colors.map((hex, index) => ({
     hex,
     label: `${title} ${index + 1}`,
+    title,
+    index,
     lab: colorInfo(hex),
   })),
 )

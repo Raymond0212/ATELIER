@@ -311,6 +311,14 @@
   color: var(--quiet);
   margin-top: 4px;
 }
+.retention {
+  margin-top: 12px;
+}
+.device-files .retention button {
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .device-cutout {
   margin-top: 15px;
   background: var(--tile);
@@ -321,12 +329,6 @@
 }
 .device-cutout .button {
   margin-top: 12px;
-}
-.app-updates {
-  margin-top: 16px;
-}
-.app-updates :where(p:empty) {
-  display: none;
 }
 .device-cutout .problem {
   color: var(--ink);

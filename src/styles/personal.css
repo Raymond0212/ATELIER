@@ -145,16 +145,91 @@
   -webkit-user-select: none;
   touch-action: pan-y pinch-zoom;
 }
-.editorial-photo {
+.live-spread {
+  padding: clamp(18px, 3.6dvh, 52px) var(--inset) 0;
   display: grid;
-  padding: clamp(20px, 4vw, 80px) var(--inset) 0;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  min-width: 0;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
   min-height: 0;
-  isolation: isolate;
 }
-.editorial-photo .garment-photo {
-  object-fit: contain;
+.spread-preview {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  isolation: isolate;
+  container-type: size;
+  position: relative;
+  min-height: 0;
+  cursor: zoom-in;
+  touch-action: pan-y pinch-zoom;
+}
+.spread-preview > svg {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  color: var(--quiet);
+  background: var(--tile);
+  padding: 6px;
+  box-sizing: content-box;
+}
+.spread-still,
+.spread-column {
+  display: flex;
+  gap: clamp(10px, 1.4vw, 25px);
+}
+.spread-still {
+  width: min(100%, 152cqh);
+  height: min(100%, 125cqw);
+}
+.spread-column {
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+.spread-cell {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.spread-cell[data-category="hat"] {
+  flex-grow: 0.45;
+}
+.spread-cell[data-category="shoes"] {
+  flex-grow: 0.62;
+}
+.spread-column > :only-child {
+  flex-grow: 1;
+}
+.spread-palette {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 44px;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  margin-top: clamp(4px, 2.4dvh, 26px);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: clamp(6px, 1.4dvh, 22px);
+}
+.spread-palette svg {
+  flex: none;
+}
+.spread-paints {
+  flex: 1;
+  max-width: 48%;
+  min-width: 25%;
+  display: flex;
+  height: 21px;
+  margin-right: auto;
+  box-shadow: 0 0 0 1px #1715100d;
+}
+.spread-paints i {
+  flex: 1;
+}
+.spread-paints i[data-accent="true"] {
+  flex-grow: 0.35;
 }
 .guide-body {
   padding: var(--inset);
@@ -257,5 +332,15 @@
   }
   .guide-body {
     padding-block: 16px;
+  }
+}
+
+.spread > .editorial .guide-body {
+  padding-top: clamp(5px, 2dvh, 24px);
+}
+@media (max-height: 700px) {
+  .spread > .editorial .guide-body h2 {
+    font-size: 38px;
+    margin-block: 0 6px;
   }
 }

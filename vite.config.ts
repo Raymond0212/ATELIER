@@ -5,7 +5,20 @@ import { runtimeCache } from './src/photo/runtimeCache.ts'
 
 export default defineConfig({
   base: './',
-  build: { license: { fileName: 'licenses.md' } },
+  build: {
+    license: { fileName: 'licenses.md' },
+    // The PWA can reuse this content hash across UI and styling changes.
+    // Keep it a static import so every core screen is ready offline.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   worker: { format: 'es' },
   plugins: [
     react(),

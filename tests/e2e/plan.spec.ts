@@ -140,3 +140,128 @@ test('a closet filter seeds a dress plan without changing earlier locks or creat
   await expect(dialog).toContainText('Unlock your dress')
   await expect(button(page, 'Build around this piece')).toHaveCount(0)
 })
+
+test('a less-worn alternative can be scheduled offline without changing the outfit, locks, present preferences or bookmarks', async ({
+  page,
+  context,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 15, 13, 20))
+  const closet = [shirt, indigo, sand, shoes]
+  await seed(page, {
+    ...planning,
+    closet,
+    outfit: { ...initial.outfit, top: shirt.id, bottom: indigo.id, shoes: shoes.id },
+  })
+  await page.goto('/')
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+  await context.setOffline(true)
+  const tap = (name: string) => button(page, name).click()
+  const dialog = page.getByRole('dialog')
+  await tap('Calendar')
+  await tap('Plan for today')
+  await tap('Lookbook')
+  await tap('Plan a look')
+  await expect(dialog.getByRole('button', { name: /Rediscover/ })).toHaveCount(0)
+  await tap('Cancel')
+  await tap('Calendar')
+  await tap('Mark worn')
+  await tap('Lookbook')
+  await tap('Plan a look')
+  await dialog.getByLabel('Weather for this look').selectOption('cool')
+  await dialog.getByLabel('Style for this look').selectOption('smart')
+  await dialog.getByLabel('Occasion').selectOption('work')
+  await dialog.getByLabel('Season').selectOption('winter')
+  const option = dialog.getByRole('button', { name: /Rediscover.*Sand slacks/i })
+  await expect(option).toContainText(/no wears logged/i)
+  await option.click()
+  await expect(dialog.locator('.plan-change strong')).toHaveText('Sand slacks')
+  await expect(dialog).toContainText('Pencil skirt')
+  await tap('Pick a date')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByLabel('Choose date')).toHaveValue('2026-12-16')
+  await expect(page.getByRole('main')).not.toContainText(/replace/i)
+  await page.getByLabel('Choose date').fill('2026-12-15')
+  await expect(page.getByRole('main')).toContainText(/replace/i)
+  await page.getByLabel('Choose date').fill('2026-12-16')
+  await expect(page.getByRole('main')).toContainText('Sand slacks')
+  await tap('Plan for Wednesday')
+  await expect(button(page, 'Remove from calendar')).toBeVisible()
+  await tap('Lookbook')
+  await expect(button(page, 'Unlock shoes')).toBeVisible()
+  await expect(button(page, 'View Pencil skirt')).toBeVisible()
+  await expect(button(page, 'Saved (0)')).toBeVisible()
+  await tap('Plan a look')
+  await expect(dialog.getByLabel('Weather for this look')).toHaveValue('all')
+  await expect(dialog.getByLabel('Style for this look')).toHaveValue('all')
+  await tap('Cancel')
+  await page.reload()
+  await tap('Calendar')
+  await page.getByLabel('Choose date').fill('2026-12-16')
+  await expect(page.getByRole('main')).toContainText('Sand slacks')
+  await expect(page.getByRole('main')).toContainText(/Work · Winter/)
+})
+
+test('an incomplete single piece cannot be planned as a dated outfit, a dress can', async ({
+  page,
+}) => {
+  await seed(page, {
+    ...initial,
+    closet: [shirt, tee],
+    outfit: { ...initial.outfit, top: shirt.id },
+  })
+  await page.goto('/')
+  await button(page, 'Plan a look').click()
+  await expect(button(page, 'Pick a date')).toHaveCount(0)
+  await button(page, 'Cancel').click()
+  await seed(page, {
+    ...initial,
+    closet: [dress, shirt],
+    outfit: { ...initial.outfit, dress: dress.id },
+  })
+  await page.goto('/')
+  await button(page, 'Plan a look').click()
+  await button(page, 'Pick a date').click()
+  await expect(page.getByRole('main')).toContainText('Silk slip')
+  await expect(page.getByRole('main')).not.toContainText('Indigo shirt')
+})
+
+test('compare a dress and separates in the same offline plan without changing Lookbook until use', async ({
+  page,
+  context,
+}) => {
+  await seed(page, planning)
+  await page.goto('/')
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  await context.setOffline(true)
+  const tap = (name: string) => button(page, name).click()
+  const dialog = page.getByRole('dialog')
+  const preview = dialog.locator('.plan-pieces')
+  await tap('Plan a look')
+  const outfitType = dialog.getByRole('group', { name: 'Outfit type' })
+  await expect(outfitType).toBeVisible()
+  await dialog.getByLabel('Occasion').selectOption('work')
+  await tap('Next outfit')
+  await outfitType.getByRole('button', { name: 'Dress', exact: true }).click()
+  await expect(preview).toContainText('Silk slip')
+  await expect(preview).toContainText('Shoes locked')
+  await expect(preview).not.toContainText('shirt')
+  await expect(dialog.getByLabel('Occasion')).toHaveValue('work')
+  await expect(dialog.locator('.plan-change')).toHaveCount(0)
+  await outfitType.getByRole('button', { name: 'Top + Bottom', exact: true }).click()
+  await expect(preview).toContainText('Indigo shirt')
+  await expect(preview).not.toContainText('Silk slip')
+  await outfitType.getByRole('button', { name: 'Dress', exact: true }).click()
+  await tap('Cancel')
+  await expect(button(page, 'View Lemon tee')).toBeVisible()
+  await tap('Plan a look')
+  await outfitType.getByRole('button', { name: 'Dress', exact: true }).click()
+  await tap('Use this look')
+  await expect(button(page, 'View Silk slip')).toBeVisible()
+  await expect(button(page, 'Unlock shoes')).toBeVisible()
+  await tap('Undo')
+  await expect(button(page, 'View Lemon tee')).toBeVisible()
+  await tap('Lock top')
+  await tap('Plan a look')
+  await expect(preview).toContainText('Lemon tee')
+  await expect(outfitType).toHaveCount(0)
+})

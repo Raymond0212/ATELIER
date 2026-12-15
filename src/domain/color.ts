@@ -54,12 +54,15 @@ function family(l: number, c: number, h: number): Family {
   if (l > 0.88 && c < 0.017) return 'white'
   if (h >= 48 && h < 101 && c >= 0.013 && c < 0.104 && l > 0.72) return 'beige'
   if (c < 0.018 || (c < 0.029 && (h < 54 || h > 105))) return 'gray'
+  // Dull, low-value yellows are the olive and khaki fabrics people
+  // look for under green. A sunlit gold stays with yellow.
+  if (h >= 94 && h < 113 && l < 0.7 && c >= 0.025 && c < 0.14) return 'green'
   if (h >= 30 && h < 94 && l < 0.7 && c < 0.132) return 'brown'
   // Pink spans the seam at 0°. A deep red-violet print can be vivid
   // even in shadow. Keep dark wine reds distinct from medium magentas.
   if (h >= 340 || h < 33) {
     if (l > 0.69 || (h >= 340 && h <= 356 && l >= 0.45)) return 'pink'
-    if ((h >= 356 || h < 6) && l > 0.56) return 'pink'
+    if ((h >= 356 || h < 6) && (l > 0.56 || (l >= 0.45 && c > 0.15))) return 'pink'
     return 'red'
   }
   if (h < 71) return 'orange'
@@ -67,7 +70,7 @@ function family(l: number, c: number, h: number): Family {
   if (h < 201) return 'green'
   if (h < 284) return 'blue'
   if (h >= 325 && c > 0.18 && l > 0.5) return 'pink'
-  if (h < 329) return 'purple'
+  if (h < 329 || (h < 338 && c < 0.1)) return 'purple'
   return 'pink'
 }
 export function colorInfo(hex: string) {
@@ -87,6 +90,6 @@ export function colorInfo(hex: string) {
   if (group === 'gray' && l < 0.42) name = 'charcoal'
   if (group === 'beige' && l > 0.89) name = 'cream'
   if (group === 'red' && l < 0.44) name = 'burgundy'
-  if (group === 'pink' && h >= 325 && h < 355 && c >= 0.15 && l < 0.72) name = 'magenta'
+  if (group === 'pink' && (h >= 325 || h < 6) && c >= 0.15 && l < 0.72) name = 'magenta'
   return { l, a, b, c, h, family: group, tone, name }
 }

@@ -33,17 +33,32 @@ export function pairFinding(
   requested?: Relationship,
 ): Finding | null {
   if (first.piece.category === second.piece.category || (first.accent && second.accent)) return null
+  const relation = colorRelation(first, second, mode, requested)
+  return relation ? { ...relation, first, second } : null
+}
+
+// A fabric can be compared before it belongs to a garment. Keeping that
+// shape separate prevents a transient sample acquiring a wardrobe ID.
+type Fabric = Pick<Sample, 'shade' | 'accent'> & Partial<Pick<Sample, 'piece'>>
+type Relation = Pick<Finding, 'kind' | 'rank'>
+
+export function colorRelation(
+  first: Fabric,
+  second: Fabric,
+  mode: PaletteChoice,
+  requested?: Relationship,
+): Relation | null {
   const a = first.shade,
     b = second.shade
   const distance = hueGap(a, b)
   const light = Math.abs(a.l - b.l)
   const detail = first.accent || second.accent
   const quiet = mode === 'quiet'
-  let best: Finding | null = null
+  let best: Relation | null = null
   function consider(kind: Relationship, score: number) {
     if (requested && requested !== kind) return
     const rank = score - (detail && kind !== 'complementary' && kind !== 'echo' ? 1.5 : 0)
-    if (!best || best.rank < rank) best = { kind, first, second, rank }
+    if (!best || best.rank < rank) best = { kind, rank }
   }
   if (
     detail &&
@@ -102,12 +117,26 @@ export function findingSamples({ first, second, third }: Finding) {
   return third ? [first, second, third] : [first, second]
 }
 
-export function reference(sample: Sample) {
+export function reference(sample: Fabric) {
+  if (!sample.piece) return `this ${sample.shade.name} shade`
+  // Auto-named pieces already contain the shade in their title.
+  if (!sample.accent && sample.piece.name.toLowerCase().startsWith(`${sample.shade.name} `))
+    return `“${sample.piece.name}”`
   return `the ${sample.shade.name}${sample.accent ? ' accent' : ''} in “${sample.piece.name}”`
 }
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-export function describe({ kind, first, second, third }: Finding) {
+export function describe({
+  kind,
+  first,
+  second,
+  third,
+}: {
+  kind: Relationship
+  first: Fabric
+  second: Fabric
+  third?: Sample
+}) {
   const a = reference(first),
     b = reference(second)
   const pair = sentence(`${a} and ${b}`)
@@ -119,6 +148,9 @@ export function describe({ kind, first, second, third }: Finding) {
     case 'complementary':
       return `${pair} sit roughly opposite on the color wheel. Each makes the other stand out.`
     case 'echo': {
+      const gap = hueGap(first.shade, second.shade)
+      if (first.shade.family !== second.shade.family && (gap === null || gap > 18))
+        return `${pair} are similar in lightness. That shared depth ties the pieces together.`
       const [small, large] = first.accent ? [a, b] : [b, a]
       return `${sentence(large)} picks up ${small}. The repeated color ties the pieces together.`
     }

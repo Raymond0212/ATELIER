@@ -70,8 +70,18 @@ test('a fresh offline window opens every editorial, stores a photo and exports a
   offline.on('pageerror', (e) => errors.push(e.message))
   await offline.goto(url)
   await expect(offline.getByRole('button', { name: 'Photograph your first piece' })).toBeVisible()
-  await offline.getByRole('button', { name: /^(View look|Open The Edit)$/ }).click()
+  await expect(offline.getByRole('button', { name: /The Edit/ })).toHaveCount(0)
   const dialog = offline.getByRole('dialog')
+  await offline.getByRole('button', { name: 'Add piece' }).click()
+  await dialog.getByLabel('Garment photo').setInputFiles('public/garments/c1.jpg')
+  await offline.getByRole('button', { name: 'Use photo', exact: true }).click()
+  await dialog.getByLabel('Piece name').fill('Travel shirt')
+  await dialog.getByRole('button', { name: 'Save piece' }).click()
+  const userPhoto = offline.getByRole('button', { name: 'View Travel shirt' }).locator('img')
+  await expect(userPhoto).toHaveAttribute('src', /^blob:/)
+  await offline.reload()
+  await userPhoto.evaluate((image) => (image as HTMLImageElement).decode())
+  await offline.getByRole('button', { name: /^(Read The Edit|Open The Edit)$/ }).click()
   for (const title of [
     'Tonal dressing',
     'Analogous colors',
@@ -83,15 +93,6 @@ test('a fresh offline window opens every editorial, stores a photo and exports a
     await dialog.getByRole('button', { name: 'Next guide' }).click()
   }
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
-  await offline.getByRole('button', { name: 'Add piece' }).click()
-  await dialog.getByLabel('Garment photo').setInputFiles('public/garments/c1.jpg')
-  await offline.getByRole('button', { name: 'Use photo', exact: true }).click()
-  await dialog.getByLabel('Piece name').fill('Travel shirt')
-  await dialog.getByRole('button', { name: 'Save piece' }).click()
-  const userPhoto = offline.getByRole('button', { name: 'View Travel shirt' }).locator('img')
-  await expect(userPhoto).toHaveAttribute('src', /^blob:/)
-  await offline.reload()
-  await userPhoto.evaluate((image) => (image as HTMLImageElement).decode())
   await offline.getByRole('button', { name: /^Closet/ }).click()
   await offline.getByRole('button', { name: 'Manage closet' }).click()
   await expect(dialog).toContainText('Available offline')
@@ -105,8 +106,8 @@ test('a fresh offline window opens every editorial, stores a photo and exports a
 test('no generated fashion imagery is fetched or included in the app cache', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
-  await page.getByRole('button', { name: 'Open The Edit' }).click()
-  await expect(page.getByRole('dialog').locator('img')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /The Edit/ })).toHaveCount(0)
+  await expect(page.locator('img')).toHaveCount(0)
   const files = await page.evaluate(async () => {
     const names = await caches.keys()
     return (
@@ -138,4 +139,26 @@ test('updates are checked on request without refreshing the wardrobe or disturbi
   await context.setOffline(false)
   await check.click()
   await expect(page.getByRole('dialog')).toContainText('Your app is up to date')
+})
+
+test('a local reload waits while offline photo files are downloading', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  await page.evaluate(() => {
+    Cache.prototype.addAll = async (requests: RequestInfo[]) => {
+      const signal = (requests[0] as Request).signal
+      return new Promise<void>((_, reject) => {
+        if (signal.aborted) reject(signal.reason)
+        else signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+      })
+    }
+  })
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await button('Manage closet').click()
+  await page.getByText('Storage & offline', { exact: true }).click()
+  await button('Download cutout').click()
+  await expect(button('Stop download')).toBeVisible()
+  await expect(button('Reload app')).toBeDisabled()
+  await button('Stop download').click()
+  await expect(button('Reload app')).toBeEnabled()
 })

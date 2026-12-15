@@ -7,8 +7,9 @@ import {
   Plus,
 } from 'lucide-react'
 import { useState } from 'react'
-import { labels, numberTag } from '../domain/labels'
-import type { Category, Piece } from '../domain/types'
+import { labels, numberTag, titleCase } from '../domain/labels'
+import { contrastWithSkin, nearFace } from '../domain/personal'
+import type { Category, ColorProfile, Piece } from '../domain/types'
 import { Photo } from './Photo'
 import { PieceSwatches } from './PieceSwatches'
 import { useSwipe } from './useSwipe'
@@ -16,6 +17,7 @@ import { useSwipe } from './useSwipe'
 interface Props {
   category: Category
   pool: Piece[]
+  profile?: ColorProfile
   selected: string | null
   locked: boolean
   lockPending: boolean
@@ -29,6 +31,7 @@ export function GarmentRow({
   category,
   pool,
   selected,
+  profile,
   locked,
   lockPending,
   lock,
@@ -38,6 +41,8 @@ export function GarmentRow({
 }: Props) {
   const index = pool.findIndex((piece) => piece.id === selected)
   const piece = pool[index]
+  const main = piece?.colors?.[0]
+  const contrast = profile && main && nearFace(piece) ? contrastWithSkin(main, profile) : undefined
   const label = labels[category]
   const canMove = pool.length > 1 && !locked
   const [direction, setDirection] = useState<1 | -1 | null>(null)
@@ -78,6 +83,11 @@ export function GarmentRow({
             <span className="eyebrow category-name">{label}</span>
             <span className="piece-name">{piece.name}</span>
             <PieceSwatches colors={piece.colors} />
+            {contrast && (
+              <span className="skin-effect" id={`effect-${category}`}>
+                {titleCase(contrast)} contrast<span className="sr-only"> near your face</span>
+              </span>
+            )}
           </label>
           <div className="runway" data-direction={direction}>
             {arrow(-1)}
@@ -86,6 +96,7 @@ export function GarmentRow({
               id={`view-${category}`}
               type="button"
               aria-label={`View ${piece.name}`}
+              aria-describedby={contrast ? `effect-${category}` : undefined}
               onClick={() => view(piece)}
               onKeyDown={(event) => {
                 if (canMove && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {

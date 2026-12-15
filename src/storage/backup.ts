@@ -10,7 +10,7 @@ const maxEntry = 10 * MiB
 const index = 'wardrobe.json'
 const manifest = v.object({
   app: v.literal('ATELIER'),
-  version: v.picklist([1, 2, 3]),
+  version: v.picklist([1, 2, 3, 4]),
   wardrobe: wardrobeSchema,
   selection: v.optional(v.literal(true)),
 })
@@ -27,9 +27,21 @@ export async function createBackup(
   photo: Storage['photo'],
   scope: ExportMode = 'wardrobe',
 ) {
-  const wardrobe = { ...state, profile: scope === 'with-profile' ? state.profile : undefined }
   const selection = scope === 'selection' ? true : undefined
-  const json = strToU8(JSON.stringify({ app: 'ATELIER', version: 3, selection, wardrobe }, null, 2))
+  const wardrobe = {
+    ...state,
+    calendar: selection ? undefined : state.calendar,
+    profile: scope === 'with-profile' ? state.profile : undefined,
+  }
+  // Use v3 for previous readers unless we need dates or the new drape preference.
+  const version = wardrobe.calendar?.length || wardrobe.profile?.intensity ? 4 : 3
+  const json = strToU8(
+    JSON.stringify(
+      { app: 'ATELIER', version, selection, wardrobe },
+      null,
+      version === 4 ? undefined : 2,
+    ),
+  )
   const files: Zippable = { [index]: json }
   let size = json.length
   const tooLarge = selection
@@ -105,9 +117,15 @@ export async function readBackup(input: Blob): Promise<Backup> {
         return true
       },
     })
-    const { wardrobe, selection } = v.parse(manifest, JSON.parse(strFromU8(files[index])), {
-      abortEarly: true,
-    })
+    const { wardrobe, selection, version } = v.parse(
+      manifest,
+      JSON.parse(strFromU8(files[index])),
+      {
+        abortEarly: true,
+      },
+    )
+    if ((wardrobe.calendar?.length || wardrobe.profile?.intensity) && (selection || version < 4))
+      throw invalid
     const keys = userPhotos(wardrobe)
     if (keys.length !== names.size - 1) throw invalid
     const photos = new Map<string, Blob>()

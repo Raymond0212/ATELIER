@@ -6,15 +6,30 @@ import { loadPhoto } from '../storage/photo'
 import { PhotoPicker } from './Capture'
 import { Dialog } from './Dialog'
 import { NearViewport } from './NearViewport'
+import type { PhotoBatch } from './useAutoCutout'
 
-export function shots(files: File[]) {
+interface Shot {
+  file: File
+  id: string
+  automatic?: boolean
+}
+export function shots(files: File[]): Shot[] {
   return files.map((file) => ({ file, id: uniqueId() }))
 }
-type Shots = ReturnType<typeof shots>
+type Shots = Shot[]
 export interface Queue {
   pending: Shots
   change: (next: Shots) => void
 }
+export function captureBatch(queue?: Queue): PhotoBatch | undefined {
+  if (!queue) return
+  return {
+    remaining: queue.pending.length,
+    active: queue.pending.some((item) => item.automatic),
+    carry: (active) => queue.change(queue.pending.map((item) => ({ ...item, automatic: active }))),
+  }
+}
+
 export function QueueButton({ open }: { open: () => void }) {
   return (
     <button type="button" className="queue-trigger" onClick={open}>
@@ -27,7 +42,7 @@ export function QueueButton({ open }: { open: () => void }) {
 // Only one offscreen image is decoded at a time. Keep a small preview while
 // its row is visible and drop the source canvas as soon as it is drawn.
 let pendingDecode = Promise.resolve()
-function Thumbnail({ file }: { file: Blob }) {
+export function Thumbnail({ file }: { file: Blob }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const [broken, fail] = useState(false)
   useEffect(() => {
@@ -104,14 +119,17 @@ export function CaptureQueue({
           </div>
         )}
         <div className="up-next">
-          {pending.map(({ id, file }, index) => (
+          {pending.map(({ id, file, automatic }, index) => (
             <div className="queued" key={id}>
               <div className="shot">
                 <NearViewport>
                   <Thumbnail file={file} />
                 </NearViewport>
               </div>
-              <span>Photo {index + 2}</span>
+              <span>
+                Photo {index + 2}
+                {automatic && <small>Auto cutout</small>}
+              </span>
               {index > 0 ? (
                 <button
                   className="icon-button"

@@ -1,6 +1,8 @@
+import type { Wear } from './calendar'
 import { colorInfo, type Family, families, squaredDistance } from './color'
 import { plurals } from './labels'
-import type { Category, Look, Occasion, Piece, Season } from './types'
+import { faceScore } from './personal'
+import type { Category, ColorProfile, Look, Occasion, Piece, Season } from './types'
 import { swatches } from './wheel'
 
 function normalize(text: string) {
@@ -8,11 +10,9 @@ function normalize(text: string) {
 }
 
 function pieceWords(piece: Piece) {
-  const colors =
-    piece.colors?.flatMap((hex) => {
-      const { family, name } = colorInfo(hex)
-      return [hex, family, name, ...(family === 'gray' ? ['grey'] : [])]
-    }) ?? []
+  const colors = swatches(piece).flatMap(({ hex, family, name }) => {
+    return [hex, family, name, ...(family === 'gray' ? ['grey'] : [])]
+  })
   return [
     piece.name,
     plurals[piece.category],
@@ -53,6 +53,13 @@ export const sortNames = {
   oldest: 'Oldest first',
   name: 'Name (A–Z)',
   color: 'Main color',
+  personal: 'My colors first',
+  least: 'Least worn',
+  most: 'Most worn',
+}
+export interface ClosetOrder {
+  profile?: ColorProfile
+  wears?: ReadonlyMap<string, Wear>
 }
 export interface ClosetFilter {
   category: Category | 'all'
@@ -64,8 +71,7 @@ export interface ClosetFilter {
   occasion?: Occasion
 }
 export const defaultFilter: ClosetFilter = { category: 'all', query: '', sort: 'newest' }
-const hasColor = (p: Piece, family: Family) =>
-  p.colors?.some((hex) => colorInfo(hex).family === family)
+const hasColor = (p: Piece, family: Family) => swatches(p).some((shade) => shade.family === family)
 // A photographed shade can straddle a family boundary. Compare the actual
 // lightness and chroma of both swatches, even on a patterned garment.
 export function nearShade(hex: string) {
@@ -75,11 +81,21 @@ export function nearShade(hex: string) {
 }
 const byName = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 const colorOrder = (p: Piece) =>
-  p.colors?.[0] ? families.indexOf(colorInfo(p.colors[0]).family) : families.length
+  p.colors?.[0] ? families.indexOf(swatches(p)[0].family) : families.length
+
+export function closetPalette(pieces: Piece[]) {
+  const colors = new Map<Family, string>()
+  for (const piece of pieces)
+    for (const { family, hex } of swatches(piece)) {
+      if (!colors.has(family)) colors.set(family, hex)
+    }
+  return colors
+}
 
 export function closetResults(
   pieces: Piece[],
   { category, query, color, near, season, occasion, sort }: ClosetFilter,
+  { profile, wears }: ClosetOrder = {},
 ) {
   const matches = pieceSearch(query)
   const similar = near && nearShade(near)
@@ -92,6 +108,21 @@ export function closetResults(
       (!occasion || p.occasions?.includes(occasion)) &&
       matches(p),
   )
+  // Sorting changes order only. Leave unmeasured garments together and
+  // preserve the source order for equal colors or identical wear histories.
+  if (sort === 'personal' && profile)
+    return results.sort((a, b) => (faceScore(b, profile) ?? -1) - (faceScore(a, profile) ?? -1))
+  if ((sort === 'most' || sort === 'least') && wears) {
+    const direction = sort === 'most' ? -1 : 1
+    return results.sort((a, b) => {
+      const left = wears.get(a.id),
+        right = wears.get(b.id)
+      const count = (left?.count ?? 0) - (right?.count ?? 0)
+      if (count !== 0) return direction * count
+      if (!left || !right || left.last === right.last) return 0
+      return direction * (left.last < right.last ? -1 : 1)
+    })
+  }
   if (sort === 'oldest') return results.reverse()
   if (sort === 'name') return results.sort((a, b) => byName.compare(a.name, b.name))
   if (sort === 'color') return results.sort((a, b) => colorOrder(a) - colorOrder(b))

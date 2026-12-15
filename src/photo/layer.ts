@@ -1,5 +1,6 @@
 import { dimensions, type Frame } from '../domain/framing'
-import { MaskHistory } from '../domain/mask'
+import { type AreaAction, MaskHistory } from '../domain/mask'
+import type { Point } from '../domain/maskView'
 import { frameTransform } from '../storage/photo'
 
 function layer(width: number, height: number) {
@@ -71,7 +72,21 @@ export function editableLayer(photo: HTMLCanvasElement, initial?: HTMLCanvasElem
     }
     output.restore()
   }
-  return { history, mask, draw, sourcePixels }
+  // Use the same closed, even-odd path as the overlay. Work in bitmap
+  // coordinates so zooming or panning never changes which pixels it covers.
+  function outline(points: readonly Point[], action: AreaAction) {
+    if (points.length < 3) return false
+    ctx.clearRect(0, 0, width, height)
+    ctx.beginPath()
+    for (const { x, y } of points) ctx.lineTo(x, y)
+    ctx.closePath()
+    ctx.fill('evenodd')
+    const rgba = ctx.getImageData(0, 0, width, height).data
+    const coverage = new Uint8ClampedArray(width * height)
+    for (let i = 0; i < coverage.length; i++) coverage[i] = rgba[i * 4 + 3]
+    return history.correctArea(action, coverage)
+  }
+  return { history, mask, draw, sourcePixels, outline }
 }
 
 // Inverse projection lets a later crop or quarter turn follow the fabric.

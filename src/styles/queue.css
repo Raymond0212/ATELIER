@@ -101,3 +101,10 @@
     margin-right: 4px;
   }
 }
+
+.queued small {
+  display: block;
+  color: var(--quiet);
+  font-size: 12px;
+  margin-top: 3px;
+}

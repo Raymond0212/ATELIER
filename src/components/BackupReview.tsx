@@ -6,11 +6,17 @@ import { type Merge, mergeBackup } from '../storage/merge'
 
 export type Preview = Awaited<ReturnType<typeof readBackup>> & { base: Wardrobe }
 
-function totals(active: number, archived: number, looks: number) {
-  return `${pieceCount(active)}${archived ? ` · ${archived} archived` : ''} · ${looks} saved ${looks === 1 ? 'look' : 'looks'}`
+function totals(active: number, archived: number, looks: number, days = 0) {
+  const history = days ? ` · ${days} calendar ${days === 1 ? 'day' : 'days'}` : ''
+  return `${pieceCount(active)}${archived ? ` · ${archived} archived` : ''} · ${looks} saved ${looks === 1 ? 'look' : 'looks'}${history}`
 }
 export function counts(wardrobe: Wardrobe) {
-  return totals(wardrobe.closet.length, wardrobe.archived?.length ?? 0, wardrobe.saved.length)
+  return totals(
+    wardrobe.closet.length,
+    wardrobe.archived?.length ?? 0,
+    wardrobe.saved.length,
+    wardrobe.calendar?.length,
+  )
 }
 
 interface Props {
@@ -38,14 +44,20 @@ export function BackupReview({
   const changed = !busy && base !== current
   const adding =
     selection ||
-    (!!(base.closet.length || base.archived?.length || base.saved.length || base.profile) &&
+    (!!(
+      base.closet.length ||
+      base.archived?.length ||
+      base.saved.length ||
+      base.profile ||
+      base.calendar?.length
+    ) &&
       !temporary)
   const additions = useMemo(
     () => (adding ? mergeBackup(base, preview) : null),
     [adding, base, preview],
   )
   const count = additions?.added
-  const hasNew = count && !!(count.active || count.archived || count.looks)
+  const hasNew = count && !!(count.active || count.archived || count.looks || additions?.daysAdded)
   return (
     <div className="review">
       <span className="eyebrow">{selection ? 'Selected pieces' : 'In this backup'}</span>
@@ -69,8 +81,17 @@ export function BackupReview({
         <div className="backup-merge">
           <span className="eyebrow">New to this device</span>
           <strong>
-            {hasNew ? totals(count.active, count.archived, count.looks) : 'Nothing new to add'}
+            {hasNew
+              ? totals(count.active, count.archived, count.looks, additions.daysAdded)
+              : 'Nothing new to add'}
           </strong>
+          {additions.daysSkipped > 0 && (
+            <p>
+              Skipped {additions.daysSkipped} calendar{' '}
+              {additions.daysSkipped === 1 ? 'day' : 'days'} with a date already in use or a
+              conflicting garment. Your calendar stays in place.
+            </p>
+          )}
           {additions.conflicts > 0 && (
             <p>
               {pieceCount(additions.conflicts)} with conflicting edits and any looks that use them
@@ -130,7 +151,7 @@ export function BackupReview({
               : temporary
                 ? 'This will replace the temporary closet in this tab. Changes will be lost when you close it.'
                 : adding
-                  ? 'Replacement removes your local pieces and looks. Download a copy first to keep them.'
+                  ? 'Replacement removes your local pieces, looks and calendar. Download a copy first to keep them.'
                   : 'Restore the pieces, looks and settings in this backup to this device.'}
           </p>
           <div className="form-end">

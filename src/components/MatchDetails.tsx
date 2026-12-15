@@ -6,12 +6,13 @@ import { labels, titleCase } from '../domain/labels'
 import { type Match, weights } from '../domain/matching'
 import { sampleId } from '../domain/pairings'
 import { explainPalette, type PaletteChoice } from '../domain/palette'
-import { frameNote, nearFace } from '../domain/personal'
+import { nearFace } from '../domain/personal'
 import { planLabel } from '../domain/plan'
 import type { Piece, Wardrobe } from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
 import { samples } from '../domain/wheel'
 import { Dialog } from './Dialog'
+import { PersonalFabric } from './FabricNotes'
 import { MyColorsLink } from './MyColors'
 import { ExplorePalette, PaletteControls } from './OutfitPalette'
 import { Photo } from './Photo'
@@ -80,11 +81,14 @@ export function MatchDetails({
 }: Props) {
   const pieces = currentPieces(wardrobe)
   const { preferences } = wardrobe
-  const face = pieces.find((p) => p.category !== 'hat' && nearFace(p)) ?? pieces.find(nearFace)
+  const worn = pieces.find((p) => p.category !== 'hat' && nearFace(p)) ?? pieces.find(nearFace)
   const info = matchNotes(pieces, preferences)
   const colors = samples(pieces)
   const [focus, choose] = useState<string>()
   const selected = colors.find((color) => sampleId(color) === focus)
+  const face = selected && nearFace(selected.piece) ? selected.piece : worn
+  const accent = face === selected?.piece && selected?.accent
+  const faceHex = accent ? selected?.shade.hex : face?.colors?.[0]
   const finding = explainPalette(
     pieces,
     preferences,
@@ -123,17 +127,13 @@ export function MatchDetails({
             {selected && <FindShade sample={selected} closet={wardrobe.closet} find={findShade} />}
           </div>
         </div>
-        {face && (
-          <div className="skin-explainer">
-            <span className="eyebrow">Near your face</span>
-            {wardrobe.profile ? (
-              <p>{frameNote(face, wardrobe.profile)}</p>
-            ) : (
-              <button type="button" className="note-link" onClick={personalize}>
-                Compare with your skin tone <ArrowUpRight size={15} />
-              </button>
-            )}
-          </div>
+        {face && faceHex && (
+          <PersonalFabric
+            profile={wardrobe.profile}
+            hex={faceHex}
+            name={accent ? `The accent in ${face.name}` : face.name}
+            open={personalize}
+          />
         )}
         <button className="wide button outline plan-action" type="button" onClick={plan}>
           <CalendarDays size={16} /> {planLabel(preferences) || 'Plan a look'}

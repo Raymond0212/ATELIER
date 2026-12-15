@@ -1,21 +1,50 @@
-import { ArrowRight, ChevronLeft, ChevronRight, LockKeyhole, Pin } from 'lucide-react'
+import {
+  ArrowRight,
+  CalendarPlus,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LockKeyhole,
+  Pin,
+  RefreshCcw,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { matchNotes } from '../domain/advice'
+import { currentLook, dateLabel, type Wear } from '../domain/calendar'
 import { labels, numberTag, titleCase } from '../domain/labels'
 import { match } from '../domain/matching'
+import { canSave } from '../domain/outfit'
 import { explainPalette } from '../domain/palette'
 import { frameNote, nearFace } from '../domain/personal'
-import { coverage, planConflict, planOutfits } from '../domain/plan'
-import { occasions, type Piece, type Preferences, seasons, type Wardrobe } from '../domain/types'
+import {
+  canCompareBases,
+  coverage,
+  lessWornOption,
+  planConflict,
+  planOutfits,
+} from '../domain/plan'
+import {
+  climates,
+  type Look,
+  occasions,
+  type Piece,
+  type Preferences,
+  seasons,
+  styles,
+  type Wardrobe,
+} from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
 import { Dialog } from './Dialog'
 import { Dropdown } from './Dropdown'
 import { OutfitPalette, PaletteControls } from './OutfitPalette'
+import { OutfitType } from './OutfitType'
 import { Photo } from './Photo'
 
 interface Props {
   wardrobe: Wardrobe
   anchor?: Piece
+  schedule?: (look: Look) => void
+  history?: ReadonlyMap<string, Wear>
   saveColors?: boolean
   filters?: Pick<Preferences, 'season' | 'occasion'>
   close: () => void
@@ -67,14 +96,74 @@ function WhyPlan({ look, pieces, focus }: { look: Wardrobe; pieces: Piece[]; foc
   )
 }
 
-export function PlanLook({ wardrobe, anchor, filters, close, wear, error, saveColors }: Props) {
+function PlanConditions({
+  prefs,
+  update,
+}: {
+  prefs: Preferences
+  update: (fields: Partial<Preferences>) => void
+}) {
+  return (
+    <div className="plan-conditions">
+      <label>
+        <select
+          aria-label="Weather for this look"
+          value={prefs.weather}
+          onChange={(e) => update({ weather: e.currentTarget.value as Preferences['weather'] })}
+        >
+          <option value="all">Any temperature</option>
+          {climates.map((value) => (
+            <option key={value} value={value}>
+              {titleCase(value)} weather
+            </option>
+          ))}
+        </select>
+        <ChevronDown size={15} />
+      </label>
+      <label>
+        <select
+          aria-label="Style for this look"
+          value={prefs.style}
+          onChange={(e) => update({ style: e.currentTarget.value as Preferences['style'] })}
+        >
+          <option value="all">All styles</option>
+          {styles.map((value) => (
+            <option key={value} value={value}>
+              {titleCase(value)} style
+            </option>
+          ))}
+        </select>
+        <ChevronDown size={15} />
+      </label>
+    </div>
+  )
+}
+
+export function PlanLook({
+  wardrobe,
+  anchor,
+  filters,
+  close,
+  wear,
+  error,
+  saveColors,
+  history,
+  schedule,
+}: Props) {
   const [prefs, setPrefs] = useState<Preferences>(() => ({ ...wardrobe.preferences, ...filters }))
   const [index, move] = useState(0)
   const [busy, setBusy] = useState(false)
-  const looks = useMemo(() => planOutfits(wardrobe, prefs, anchor), [wardrobe, prefs, anchor])
+  const [dress, selectDress] = useState<boolean>()
+  const looks = useMemo(
+    () => planOutfits(wardrobe, prefs, anchor, dress),
+    [wardrobe, prefs, anchor, dress],
+  )
+  const rotation = useMemo(() => lessWornOption(looks, history), [looks, history])
   const current = index < looks.length ? index : 0
   const look = looks[current]
   const pieces = look ? currentPieces(look) : []
+  const dated = schedule && canSave(pieces)
+  const revisiting = rotation?.index === current
   const score = match(pieces, prefs, wardrobe.profile)
   const changed = pieces.find((p) => p.id !== looks[0].outfit[p.category])
   const previous =
@@ -119,6 +208,16 @@ export function PlanLook({ wardrobe, anchor, filters, close, wear, error, saveCo
               </span>
             </p>
           )}
+          {canCompareBases(wardrobe, anchor) && (
+            <OutfitType
+              selection={look}
+              change={(next) => {
+                selectDress(next)
+                move(0)
+              }}
+            />
+          )}
+          <PlanConditions prefs={prefs} update={update} />
           {(hasTags || prefs.occasion || prefs.season) && (
             <div className="plan-tags">
               <Dropdown
@@ -148,15 +247,9 @@ export function PlanLook({ wardrobe, anchor, filters, close, wear, error, saveCo
           <div className="plan-switch between">
             <div>
               <span className="eyebrow">
-                {current === 0 ? 'Best fit' : `Option ${current + 1}`}
+                {current === 0 ? 'Best fit' : revisiting ? 'Rediscover' : `Option ${current + 1}`}
                 {score && ` · ${score.total}% match`}
               </span>
-              <p>
-                {prefs.weather === 'all'
-                  ? 'Any temperature'
-                  : `${titleCase(prefs.weather)} weather`}{' '}
-                · {prefs.style === 'all' ? 'All styles' : titleCase(prefs.style)}
-              </p>
             </div>
             {looks.length > 1 && (
               <div className="plan-pages">
@@ -207,6 +300,28 @@ export function PlanLook({ wardrobe, anchor, filters, close, wear, error, saveCo
                 <ArrowRight size={13} /> <strong>{changed.name}</strong>
               </p>
             )}
+            {rotation && (current === 0 || revisiting) && (
+              <button
+                type="button"
+                className="rediscover"
+                aria-pressed={revisiting}
+                onClick={() => move(revisiting ? 0 : rotation.index)}
+              >
+                <RefreshCcw size={17} />
+                <span className="rotation-name">
+                  <strong>
+                    {revisiting ? 'Back to Best Fit' : `Rediscover ${rotation.piece.name}`}
+                  </strong>
+                  <small>
+                    {rotation.wear
+                      ? `${rotation.count} ${rotation.count === 1 ? 'wear' : 'wears'} · Last worn ${dateLabel(rotation.wear.last, 'dated')}`
+                      : 'No wears logged'}
+                    {revisiting ? ` for ${rotation.piece.name}` : ''}
+                  </small>
+                </span>
+                <ChevronRight size={15} />
+              </button>
+            )}
             <WhyPlan look={look} pieces={pieces} focus={changed ?? anchor} />
             {saveColors && (
               <p className="hint save-colors-note">
@@ -220,10 +335,23 @@ export function PlanLook({ wardrobe, anchor, filters, close, wear, error, saveCo
               {error}
             </p>
           )}
-          <div className="form-end">
+          <div className="form-end" data-dated={!!dated}>
             <button className="button plain" type="button" disabled={busy} onClick={close}>
               Cancel
             </button>
+            {schedule && dated && (
+              <button
+                className="button outline date-action"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  const snapshot = currentLook(look)
+                  if (snapshot) schedule(snapshot)
+                }}
+              >
+                <CalendarPlus size={15} /> Pick a date
+              </button>
+            )}
             <button
               className="button solid"
               type="button"

@@ -217,3 +217,115 @@ describe('Alternatives for prints and trim', () => {
     expect(photoColors(raster(() => [28, 61, 68, 0]))).toEqual([])
   })
 })
+
+describe('Cutout patterns under changing light', () => {
+  const clear = [0, 0, 0, 0]
+  it('counts the same red thread across shadows as one color, with a second dark thread', () => {
+    // This repeating check sees three different exposures of the same dye.
+    const dye = [
+      [127, 32, 34, 255],
+      [175, 51, 50, 255],
+      [216, 75, 74, 255],
+    ]
+    for (const shift of [0, 1, 3, 6]) {
+      const image = raster((x, y) => {
+        if (x < 8 + shift || x >= 51 + shift || y < 6 || y > 56) return clear
+        if ((x + 2 * y) % 8 < 3) return [26, 29, 38, 255]
+        return dye[Math.floor(y / 3) % 3]
+      })
+      const [main, accent] = suggestSwatches(image)
+      expect(colorInfo(main).family).toBe('red')
+      expect(accent).toBe('#1a1d26')
+    }
+  })
+
+  it('chooses the second dye in a print rather than a shadow of the first', () => {
+    const colors = [
+      [91, 15, 58],
+      [184, 21, 95],
+      [207, 38, 107],
+      [92, 15, 54],
+      [22, 51, 121],
+      [41, 53, 116],
+    ]
+    const image = raster((x, y) =>
+      x < 8 || x >= 56 || y < 5 || y >= 59 ? clear : [...colors[(x + y) % 6], 255],
+    )
+    const [main, accent] = suggestSwatches(image)
+    expect(colorInfo(main).family).toBe('pink')
+    expect(colorInfo(accent).name).toBe('navy')
+    expect(
+      photoColors(image)
+        .slice(0, 2)
+        .map(({ hex }) => hex),
+    ).toEqual([main, accent])
+  })
+
+  it('rejects small flecks of hanger color concentrated on the top edge of a cutout', () => {
+    const image = raster((x, y) => {
+      if (y < 4 && x > 15 && x < 48) return [233, 174, 61, 255]
+      return x >= 8 && x < 56 && y >= 4 && y < 59 ? [49, 55, 63, 255] : clear
+    })
+    expect(suggestSwatches(image)).toEqual(['#31373f'])
+  })
+
+  it('keeps two strong stripes of the same hue when their values differ', () => {
+    const image = raster((x, y) => {
+      if (x < 8 || x >= 56 || y < 6 || y >= 58) return clear
+      return x % 6 < 4 ? [22, 49, 133, 255] : [70, 147, 235, 255]
+    })
+    expect(suggestSwatches(image)).toEqual(['#163185', '#4693eb'])
+  })
+
+  it('does not promote narrow saturated trim ahead of the base color', () => {
+    const image = raster((x, y) =>
+      x < 5 || x >= 59 || y < 5 || y >= 59
+        ? clear
+        : x % 7 < 2
+          ? [238, 32, 46, 255]
+          : [200, 202, 199, 255],
+    )
+    expect(suggestSwatches(image)).toEqual(['#c8cac7', '#ee202e'])
+  })
+
+  it('keeps magenta around the hue seam and deep wine red distinct', () => {
+    for (const hex of ['#b41663', '#bc1e6c', '#c0196b']) expect(colorInfo(hex).name).toBe('magenta')
+    expect(colorInfo('#660a3d').name).toBe('burgundy')
+    expect(colorInfo('#cf252c').name).toBe('red')
+  })
+})
+
+it('distinguishes olive and khaki fabric from brighter yellows', () => {
+  for (const hex of ['#808000', '#3f3a1d', '#888268']) expect(colorInfo(hex).name).toBe('olive')
+  for (const hex of ['#ffca21', '#f1d544', '#efcb6d']) expect(colorInfo(hex).name).toBe('yellow')
+  expect(colorInfo('#cbb99b').family).toBe('beige')
+  expect(colorInfo('#838383').family).toBe('gray')
+})
+
+it('groups a muted lilac on either side of the pink seam under purple', () => {
+  expect(colorInfo('#bd9fba').family).toBe('purple')
+  expect(colorInfo('#c8a4c6').family).toBe('purple')
+  expect(colorInfo('#f3a5c9').family).toBe('pink')
+})
+
+it('rejects a small brown hanger supported only at the neck', () => {
+  const image = raster((x, y) => {
+    if (y === 9 || y === 10) return x >= 14 && x < 50 ? [157, 94, 41, 255] : [0, 0, 0, 0]
+    return x > 7 && x <= 55 && y >= 12 && y < 62 ? [179, 150, 176, 255] : [0, 0, 0, 0]
+  })
+  expect(suggestSwatches(image)).toEqual(['#b396b0'])
+})
+
+it('keeps the muted dye in a mix of similar-value threads instead of matching gray in between', () => {
+  const threads = [
+    [204, 167, 203, 255],
+    [187, 197, 189, 255],
+    [191, 181, 195, 255],
+  ]
+  const cloth = raster((x, y) =>
+    x < 6 || x >= 58 || y < 5 || y >= 59
+      ? [0, 0, 0, 0]
+      : threads[x % 5 < 2 ? 0 : x % 5 < 4 ? 1 : 2],
+  )
+  expect(suggestSwatches(cloth)).toEqual(['#cca7cb'])
+})

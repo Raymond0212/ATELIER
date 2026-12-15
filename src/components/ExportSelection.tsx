@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { pieceCount } from '../domain/labels'
 import { selectWardrobe } from '../domain/selection'
 import type { Piece, Wardrobe } from '../domain/types'
+import { downloadBackup } from '../storage/backup'
 import { userPhotos } from '../storage/database'
 import { useStorage } from '../storage/session'
 import { Dialog } from './Dialog'
@@ -30,7 +31,6 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
     setBusy(true)
     setError('')
     try {
-      const { downloadBackup } = await import('../storage/backup')
       await downloadBackup(include ? slice : { ...slice, saved: [] }, storage.photo, 'selection')
       finish()
     } catch (e) {

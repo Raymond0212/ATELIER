@@ -51,10 +51,14 @@ function affinity(shade: Shade, profile: ColorProfile) {
       : Math.abs(difference - (profile.effect === 'soft' ? 0.105 : 0.26))
   const fit = 100 - Math.min(85, Math.max(0, delta - 0.035) * 245)
   const preference = profile.warmth
-  if (preference === 'any') return fit
   const temperature = warmthOf(shade)
   const warmth = temperature === null ? 65 : temperature === preference ? 100 : 20
-  return 0.72 * fit + 0.28 * warmth
+  const tonalFit = preference === 'any' ? fit : 0.72 * fit + 0.28 * warmth
+  if (!profile.intensity) return tonalFit
+  // Keep warmth, value and clarity independent. A dark fabric can be vivid.
+  const clarity = Math.min(1, Math.max(0, (shade.c - 0.035) / 0.09))
+  const intensity = profile.intensity === 'clear' ? clarity : 1 - clarity
+  return 0.8 * tonalFit + 20 * intensity
 }
 
 const scored = new WeakMap<ColorProfile, WeakMap<Piece, number>>()
@@ -90,6 +94,17 @@ function contrastLabel(difference: number) {
 }
 export function contrastWithSkin(hex: string, profile: ColorProfile) {
   return contrastLabel(separation(colorInfo(profile.swatch), shadeOf(hex)).difference)
+}
+
+export function targetContrast(profile: ColorProfile) {
+  return profile.effect === 'balanced' ? 'moderate' : profile.effect
+}
+
+export function contrastExample(profile: ColorProfile, paints: string[]) {
+  return paints
+    .filter((hex) => contrastWithSkin(hex, profile) === targetContrast(profile))
+    .map((hex) => ({ hex, fit: affinity(shadeOf(hex), profile) }))
+    .sort((a, b) => b.fit - a.fit)[0]?.hex
 }
 
 export function frameNote(piece: Piece, profile: ColorProfile) {

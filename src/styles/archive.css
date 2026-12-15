@@ -1,3 +1,90 @@
+.quick-colors,
+.filter-paints,
+.colors-first,
+.card-paints {
+  display: flex;
+  align-items: center;
+}
+.quick-colors {
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.card-paints {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 3px;
+}
+.card-paints :where(.piece-swatches) {
+  margin-top: 0;
+}
+.filter-paints {
+  min-width: 0;
+  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.filter-paints button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  width: clamp(33px, 9.5vw, 44px);
+}
+.filter-paints :where(button:focus-visible) {
+  outline-offset: -2px;
+}
+.filter-paints > .eyebrow {
+  color: var(--quiet);
+  margin-right: 8px;
+}
+.filter-paints i,
+.colors-first i {
+  border: 1px solid #17151021;
+  display: block;
+  border-radius: 50%;
+  width: 21px;
+  height: 21px;
+}
+.filter-paints :where(button[aria-pressed="true"]) i {
+  box-shadow:
+    0 0 0 3px white,
+    0 0 0 4px var(--ink);
+}
+.colors-first {
+  min-height: 44px;
+  gap: 7px;
+  flex: none;
+  font-weight: 500;
+  font-size: 14px;
+}
+.colors-first i {
+  width: 16px;
+  height: 16px;
+}
+.card-note,
+.last-worn {
+  display: flex;
+  align-items: center;
+  line-height: 1.4;
+  gap: 7px;
+}
+.last-worn {
+  flex: none;
+  font-size: 14px;
+  min-height: 44px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.card-note {
+  color: var(--quiet);
+  font-size: 12px;
+}
+.color-results .browse-palette {
+  margin-top: 18px;
+}
 .archive {
   margin: 0 auto;
   width: 100%;
@@ -495,4 +582,8 @@
   pointer-events: auto;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+.archive-tools:has(+ .quick-colors) {
+  margin-bottom: 3px;
 }

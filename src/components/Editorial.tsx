@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react'
-import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { guides } from '../domain/guides'
 import { describe as describeFinding, findingSamples } from '../domain/harmony'
 import { numberTag, titleCase } from '../domain/labels'
@@ -9,6 +9,7 @@ import { currentPieces } from '../domain/wardrobe'
 import type { Sample } from '../domain/wheel'
 import { Dialog } from './Dialog'
 import { GuideDiagram } from './GuideDiagram'
+import { LiveSpread } from './LiveSpread'
 import { MyColorsLink } from './MyColors'
 import { Photo } from './Photo'
 import { useSwipe } from './useSwipe'
@@ -71,25 +72,27 @@ function Guide({
     </section>
   )
 }
-export function Editorial({ wardrobe, preview, ...props }: Props & { preview: () => void }) {
-  const pieces = currentPieces(wardrobe)
-  const photos = pieces.filter((piece) => piece.photo)
-  const subject =
-    photos.find((piece) => piece.category === 'top' || piece.category === 'dress') ??
-    photos[0] ??
-    pieces[0]
+const wide = window.matchMedia('(min-width: 900px) and (min-height: 551px)')
+function subscribeToWidth(refresh: () => void) {
+  wide.addEventListener('change', refresh)
+  return () => wide.removeEventListener('change', refresh)
+}
+
+export function Editorial({
+  index,
+  setIndex,
+  preview,
+  ...spread
+}: Props & {
+  preview: () => void
+  board: () => void
+  explain: () => void
+  view: (piece: Piece) => void
+}) {
+  const visible = useSyncExternalStore(subscribeToWidth, () => wide.matches)
+  if (!visible) return null
   return (
-    <Guide
-      {...props}
-      compact
-      photo={
-        subject && (
-          <div className="editorial-photo">
-            <Photo piece={subject} alt={subject.name} />
-          </div>
-        )
-      }
-    >
+    <Guide index={index} setIndex={setIndex} compact photo={<LiveSpread {...spread} />}>
       <button type="button" className="view-edit eyebrow" onClick={preview}>
         Read The Edit <ArrowUpRight size={16} />
       </button>

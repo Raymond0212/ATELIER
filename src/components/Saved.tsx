@@ -1,4 +1,4 @@
-import { ArrowRight, Bookmark, BookmarkMinus, Pencil } from 'lucide-react'
+import { ArrowRight, Bookmark, BookmarkMinus, CalendarPlus, Expand, Pencil } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import { isEarlierLook } from '../domain/collection'
 import { pieceCount } from '../domain/labels'
@@ -19,7 +19,7 @@ export function lookTitle(look: Look) {
   )
 }
 
-function Pieces({ look }: { look: Look }) {
+export function Pieces({ look }: { look: Look }) {
   return (
     <div className="saved-pieces">
       {look.pieces.map((piece) => (
@@ -34,12 +34,14 @@ function Pieces({ look }: { look: Look }) {
 interface Props {
   wardrobe: Wardrobe
   wear: (look: Look) => void
+  board: (look: Look) => void
+  schedule: (look: Look) => void
   forget: (look: Look) => void
   rename: (look: Look) => void
   explore: () => void
 }
 
-export function Saved({ wardrobe, wear, forget, rename, explore }: Props) {
+export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule }: Props) {
   const [query, setQuery] = useState('')
   const personal = wardrobe.saved.filter((look) => !isEarlierLook(look))
   const earlier = wardrobe.saved.filter(isEarlierLook)
@@ -74,17 +76,44 @@ export function Saved({ wardrobe, wear, forget, rename, explore }: Props) {
               )}
             </div>
           </div>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={`Remove ${title} from Saved`}
-            title="Remove saved look"
-            onClick={() => forget(look)}
-          >
-            <BookmarkMinus size={21} />
-          </button>
+          <div className="look-actions">
+            {!previewOnly && (
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Schedule ${title}`}
+                title="Add to calendar"
+                onClick={() => schedule(look)}
+              >
+                <CalendarPlus size={20} />
+              </button>
+            )}
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Remove ${title} from Saved`}
+              title="Remove saved look"
+              onClick={() => forget(look)}
+            >
+              <BookmarkMinus size={21} />
+            </button>
+          </div>
         </div>
-        <Pieces look={look} />
+        <div className="saved-art">
+          <Pieces look={look} />
+          {!previewOnly && (
+            <button
+              type="button"
+              className="saved-preview"
+              aria-label={`Preview ${title}`}
+              onClick={() => board(look)}
+            >
+              <span>
+                <Expand size={16} />
+              </span>
+            </button>
+          )}
+        </div>
         <OutfitPalette pieces={look.pieces} />
         <div className="look-footer">
           <p>

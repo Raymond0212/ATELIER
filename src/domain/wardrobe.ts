@@ -2,6 +2,7 @@ import { isEarlierLook, studioPhotos } from './collection'
 import { samePiece, uniqueId } from './identity'
 import { bestFit, eligiblePieces } from './matching'
 import { canSave, compatible, conflicts, emptyOutfit, rowsFor } from './outfit'
+import { updateLinks } from './references'
 import {
   type Category,
   categories,
@@ -106,7 +107,7 @@ export function putPiece(state: Wardrobe, piece: Piece): Wardrobe {
     ...state,
     outfit,
     closet: state.closet.map(update),
-    saved: state.saved.map((look) => ({ ...look, pieces: look.pieces.map(update) })),
+    ...updateLinks(state, update),
   }
 }
 

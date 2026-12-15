@@ -219,7 +219,7 @@ main {
 .brand {
   min-height: 44px;
   font-family: var(--brand);
-  font-size: clamp(22px, 6.6vw, 32px);
+  font-size: clamp(20px, 6.1vw, 32px);
   font-weight: 500;
   line-height: 1;
   letter-spacing: 0.138em;
@@ -231,10 +231,13 @@ main {
   align-items: center;
 }
 .header-actions {
-  gap: clamp(10px, 4.3vw, 20px);
+  gap: clamp(4px, 1.45vw, 20px);
 }
 .open-edit {
+  justify-content: center;
   gap: 7px;
+  min-width: 38px;
+  white-space: nowrap;
   min-height: 44px;
   letter-spacing: 0.09em;
   font-size: 10px;
@@ -397,6 +400,13 @@ main {
   opacity: 0;
   transform: translate(-50%, 8px);
 }
+.retry-undo {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding-inline: 10px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .toast.error {
   display: flex;
   align-items: center;
@@ -423,15 +433,23 @@ main {
     background: #1717120b;
   }
 }
+@media (max-width: 355px) {
+  .header-actions .add {
+    width: 44px;
+  }
+  .header-actions .add > span {
+    display: none;
+  }
+}
 @media (max-width: 370px) {
   :root {
     --inset: 14px;
   }
-  .palette-icon {
-    display: none;
-  }
   .header-actions {
-    gap: 12px;
+    gap: 0;
+  }
+  .add {
+    padding-inline: 9px;
   }
   .eyebrow {
     font-size: 10px;
@@ -473,9 +491,6 @@ main {
   }
   .brand {
     font-size: clamp(30px, 2.65vw, 41px);
-  }
-  .header-actions[data-empty="false"] .open-edit {
-    display: none;
   }
   .navigation {
     grid-area: header;

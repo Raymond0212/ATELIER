@@ -1,0 +1,157 @@
+.edit-photo {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: var(--paper);
+  min-height: 44px;
+  font-size: 13px;
+  padding-inline: 14px;
+}
+.edit-photo-actions {
+  padding-bottom: 12px;
+}
+.photo-review:has(.edit-photo-actions) {
+  --photo-space: clamp(156px, min(48dvh, 100dvh - 376px), 480px);
+}
+.photo-review:has(.edit-photo-actions) .frame-tools {
+  margin: 0;
+}
+.edit-photo-actions .between {
+  gap: 12px;
+  padding-block: 12px;
+}
+.edit-photo-actions .between > div {
+  min-width: 0;
+}
+.edit-photo-actions .suggested-shades {
+  flex-shrink: 0;
+}
+.edit-photo-actions strong,
+.photo-change-name strong {
+  font-size: 15px;
+  display: block;
+  font-weight: 550;
+  margin-bottom: 4px;
+}
+.edit-photo-actions strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edit-photo-actions .hint {
+  margin: 0;
+  display: block;
+  font-size: 12px;
+}
+.photo-changes-body {
+  padding: var(--pad) var(--pad) 0;
+}
+.photo-changes-body > p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+.photo-change {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1.5fr) minmax(90px, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.photo-change input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+.photo-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+}
+.photo-change[data-include="false"] .photo-pair {
+  opacity: 0.45;
+}
+.photo-pair .garment-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.photo-change-name {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.new-swatches {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin-top: 7px;
+}
+.new-swatches .piece-swatches {
+  margin: 0;
+  gap: 3px;
+}
+.new-swatches .piece-swatches > span {
+  width: 12px;
+  height: 12px;
+}
+.finish-edits {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding: 14px 0 18px;
+}
+.finish-edits .form-end {
+  margin-top: 12px;
+}
+@media (max-width: 1060px) {
+  .selection-ops .button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .selection-ops .button {
+    padding-inline: 5px;
+    gap: 5px;
+    letter-spacing: 0.06em;
+  }
+}
+@media (max-width: 427px) {
+  .selection-ops:has([aria-label="Edit selected photos"]) svg {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .photo-change {
+    gap: 8px;
+  }
+  .selection-ops {
+    gap: 4px;
+  }
+  .selection-ops .button {
+    letter-spacing: 0.03em;
+    padding-inline: 3px;
+  }
+  .finish-edits .form-end .solid {
+    padding-inline: 10px;
+  }
+  .edit-photo-actions .suggested-shades {
+    gap: 4px;
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 510px) {
+  .finish-edits {
+    position: static;
+  }
+}

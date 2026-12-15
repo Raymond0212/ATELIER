@@ -70,6 +70,38 @@
 .plan-tags .field {
   min-width: 0;
 }
+.plan-body .silhouette {
+  margin: -9px 0 8px;
+  flex: none;
+}
+.plan-body .silhouette button {
+  flex: 1;
+}
+.plan-conditions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.plan-conditions label {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.plan-conditions select {
+  appearance: none;
+  min-height: 44px;
+  width: 100%;
+  padding-right: 19px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.plan-conditions svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
 .plan-tags + .palette-choice {
   margin-top: 18px;
 }
@@ -83,11 +115,7 @@
   letter-spacing: 0.095em;
   line-height: 1.5;
 }
-.plan-switch p {
-  color: var(--quiet);
-  margin-top: 4px;
-  font-size: 12px;
-}
+
 .plan-pages {
   white-space: nowrap;
   margin-right: -10px;
@@ -138,6 +166,32 @@
   margin: 14px 0;
   height: 22px;
 }
+.rediscover {
+  width: 100%;
+  min-height: 48px;
+  padding: 9px 12px;
+  margin-top: 12px;
+  background: var(--tile);
+  font-size: 14px;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  line-height: 1.42;
+}
+.rotation-name {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.rediscover strong {
+  font-weight: 550;
+}
+.rediscover small {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--quiet);
+}
 .why-plan {
   margin-block: 16px 18px;
   overflow-wrap: anywhere;
@@ -166,7 +220,23 @@
 .plan-body .form-end .solid {
   flex: 1;
 }
+.plan-body .date-action {
+  padding-inline: 12px;
+}
+@media (max-width: 410px) {
+  .plan-body .form-end[data-dated="true"] .button {
+    font-size: 10px;
+    padding-inline: 8px;
+    letter-spacing: 0.05em;
+  }
+  .plan-conditions select {
+    font-size: 13px;
+  }
+}
 @media (max-width: 380px) {
+  .plan-body .date-action svg {
+    display: none;
+  }
   .look-context .silhouette button {
     padding-inline: 6px;
     font-size: 9px;

@@ -1,103 +1,88 @@
 import { Check, RefreshCw } from 'lucide-react'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import type { AppVersion } from '../pwa/useAppUpdates'
 
-function listen(changed: () => void) {
-  navigator.serviceWorker?.addEventListener('controllerchange', changed)
-  return () => navigator.serviceWorker?.removeEventListener('controllerchange', changed)
+export function OfflineBadge({ ready }: { ready: boolean }) {
+  return ready ? (
+    <span className="offline-ready">
+      <Check size={15} />
+      Available offline
+    </span>
+  ) : null
 }
-const available = () => !!navigator.serviceWorker?.controller
-
-export function OfflineBadge() {
-  const ready = useSyncExternalStore(listen, available)
+const status = {
+  idle: 'Reload to reopen your saved wardrobe and refresh the interface.',
+  checking: 'Checking for updates…',
+  current: 'Your app is up to date.',
+  installing: 'Downloading new app files…',
+  waiting:
+    'Update ready. Reload for the latest interface and features. Your clothes, photos and looks stay on this device.',
+  reload: 'An update is active in another window. Reload to use it here.',
+  offline: 'Reconnect to check for updates. You can keep using your closet offline.',
+  error: 'Couldn’t check for updates. Retry or reload the version stored on this device.',
+  broken: 'Couldn’t prepare the new version. Your current app is still available.',
+}
+function label(version: AppVersion) {
+  return version.applying
+    ? 'Reloading…'
+    : version.phase === 'reload'
+      ? 'Reload now'
+      : version.available
+        ? 'Update now'
+        : 'Reload app'
+}
+export function UpdatePrompt({ version }: { version: AppVersion }) {
+  if (!version.available || version.later || version.busy || !version.enabled) return null
   return (
-    ready && (
-      <span className="offline-ready">
-        <Check size={15} />
-        Available offline
+    <div className="version-prompt">
+      <span role="status">
+        {version.notice ||
+          (version.phase === 'reload' ? 'App updated in another window' : 'App update ready')}
       </span>
-    )
+      <div>
+        <button
+          type="button"
+          className="update-action"
+          disabled={version.applying}
+          onClick={() => void version.refresh()}
+        >
+          {label(version)}
+        </button>
+        <button type="button" disabled={version.applying} onClick={version.dismiss}>
+          Later
+        </button>
+      </div>
+    </div>
   )
 }
 
-const updates = {
-  idle: '',
-  checking: 'Checking for updates…',
-  current: 'Your app is up to date.',
-  installing: 'Preparing a new version…',
-  waiting:
-    'A new version is ready. Finish your edits, close all ATELIER tabs and windows, then reopen the app.',
-  offline: 'Reconnect to check for updates. You can keep using your closet offline.',
-  error: 'Couldn’t check for updates. Try again when your connection is stable.',
-}
-
-// Leave an installed update waiting. Forcing activation or a refresh here
-// could interrupt an unfinished photo queue in another window.
-export function AppUpdates() {
-  const ready = useSyncExternalStore(listen, available)
-  const [status, setStatus] = useState<keyof typeof updates>('idle')
-  const [registration, register] = useState<ServiceWorkerRegistration>()
-  useEffect(() => {
-    if (!ready) return
-    let active = true
-    void navigator.serviceWorker
-      .getRegistration()
-      .then((value) => {
-        if (active) register(value)
-      })
-      .catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [ready])
-  useEffect(() => {
-    if (!registration) return
-    let worker: ServiceWorker | null = null
-    function progress() {
-      if (worker?.state === 'installed') setStatus('waiting')
-      if (worker?.state === 'redundant') setStatus('error')
-      if (worker?.state === 'activated') setStatus('current')
-    }
-    function watch() {
-      worker?.removeEventListener('statechange', progress)
-      worker = registration?.installing ?? null
-      if (worker) {
-        setStatus('installing')
-        worker.addEventListener('statechange', progress)
-        progress()
-      } else if (registration?.waiting) setStatus('waiting')
-    }
-    watch()
-    registration.addEventListener('updatefound', watch)
-    return () => {
-      registration.removeEventListener('updatefound', watch)
-      worker?.removeEventListener('statechange', progress)
-    }
-  }, [registration])
-  if (!registration || !ready) return null
-  async function check(app: ServiceWorkerRegistration) {
-    if (app.waiting) return setStatus('waiting')
-    if (!navigator.onLine) return setStatus('offline')
-    setStatus('checking')
-    try {
-      await app.update()
-      setStatus(app.waiting ? 'waiting' : app.installing ? 'installing' : 'current')
-    } catch {
-      setStatus(navigator.onLine ? 'error' : 'offline')
-    }
-  }
+export function AppUpdates({ version, inactive }: { version: AppVersion; inactive: boolean }) {
+  if (!version.enabled) return null
+  const pending = version.phase === 'checking' || version.phase === 'installing' || version.applying
   return (
-    <div className="app-updates">
-      {status !== 'waiting' && (
+    <section className="app-updates" aria-label="App updates" data-ready={version.available}>
+      <span className="eyebrow">App updates</span>
+      <p role="status">{version.notice || status[version.phase]}</p>
+      <div>
+        {!version.available && (
+          <button
+            type="button"
+            className="button plain"
+            disabled={pending || inactive}
+            onClick={() => void version.check()}
+          >
+            <RefreshCw size={15} />
+            Check for updates
+          </button>
+        )}
         <button
           type="button"
-          className="button plain wide"
-          disabled={status === 'checking' || status === 'installing'}
-          onClick={() => void check(registration)}
+          className={version.available ? 'button solid wide' : 'button outline'}
+          disabled={pending || version.busy || inactive}
+          onClick={() => void version.refresh()}
         >
-          <RefreshCw size={15} /> Check for updates
+          {label(version)}
         </button>
-      )}
-      <p role="status">{updates[status]}</p>
-    </div>
+      </div>
+    </section>
   )
 }

@@ -34,10 +34,12 @@ export interface Preferences {
 export type Outfit = Record<Category, string | null>
 export const effects = ['soft', 'balanced', 'bold'] as const
 export const warmthChoices = ['any', 'warm', 'cool'] as const
+export const intensities = ['muted', 'clear'] as const
 export interface ColorProfile {
   swatch: string
   effect: (typeof effects)[number]
   warmth: (typeof warmthChoices)[number]
+  intensity?: (typeof intensities)[number]
 }
 
 export interface Selection {
@@ -53,7 +55,13 @@ export interface Look {
   preferences: Preferences
   created: number
 }
+export interface CalendarEntry {
+  date: string
+  status: 'planned' | 'worn'
+  look: Look
+}
 export interface Wardrobe extends Selection {
+  calendar?: CalendarEntry[]
   closet: Piece[]
   archived?: Piece[]
   saved: Look[]

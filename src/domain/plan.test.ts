@@ -3,7 +3,7 @@ import { parseSnapshot } from '../storage/schema'
 import { canSuggest } from './advice'
 import { initial } from './collection'
 import { bestFit, shuffle } from './matching'
-import { coverage, planConflict, planOutfits } from './plan'
+import { canCompareBases, coverage, lessWornOption, planConflict, planOutfits } from './plan'
 import type { Piece, Preferences, Wardrobe } from './types'
 import { currentPieces, putPiece, saveLook, wearLook } from './wardrobe'
 
@@ -120,5 +120,76 @@ describe('Planning an outfit around a piece', () => {
       { tag: 'winter', matches: 3, untagged: 0, other: 0 },
     ])
     expect(coverage([blue], initial.preferences)).toEqual([])
+  })
+})
+
+describe('Less-worn pieces among the planner choices', () => {
+  const state = wardrobe([blue, mist, ink, warm, sport, shoes])
+  const looks = planOutfits(state, work, blue)
+  const history = new Map([[ink.id, { count: 3, last: '2026-12-14' }]])
+  it('only recommends an alternate with fewer recorded wears and leaves Best Fit alone', () => {
+    expect(lessWornOption(looks, new Map())).toBeUndefined()
+    const pick = lessWornOption(looks, history)
+    expect(pick?.piece).toEqual(mist)
+    expect(pick?.index).toEqual(1)
+    expect(pick?.previous).toEqual(ink)
+    expect(pick?.wear).toBeUndefined()
+    expect(looks[0].outfit.bottom).toEqual(ink.id)
+    expect(
+      lessWornOption(looks, new Map([...history, [mist.id, { count: 3, last: '2026-11-12' }]])),
+    ).toBeUndefined()
+  })
+  it('keeps locks, chosen pieces, occasion and temperature restrictions', () => {
+    expect(
+      lessWornOption(planOutfits({ ...state, locks: ['bottom'] }, work), history),
+    ).toBeUndefined()
+    expect(lessWornOption(planOutfits(state, work, ink), history)).toBeUndefined()
+    expect(
+      lessWornOption(planOutfits(wardrobe([blue, ink, warm, sport]), work), history),
+    ).toBeUndefined()
+    expect(lessWornOption([], history)).toBeUndefined()
+  })
+  it('uses count first, then last wear, leaving equally worn clothes in match order', () => {
+    const sand = { ...mist, id: 'sand', name: 'Sand skirt', colors: ['#cebe93'] }
+    const options = planOutfits(wardrobe([blue, ink, mist, sand]), work)
+    const stats = new Map(history)
+    stats.set(mist.id, { count: 1, last: '2026-12-01' })
+    stats.set(sand.id, { count: 1, last: '2026-11-30' })
+    expect(lessWornOption(options, stats)?.piece).toEqual(sand)
+    stats.set(sand.id, { count: 2, last: '2026-11-30' })
+    expect(lessWornOption(options, stats)?.piece).toEqual(mist)
+  })
+})
+
+describe('Previewing dress and separates in one plan', () => {
+  it('preserves an accessory, preferences and real pins without writing to the active look', () => {
+    const winter = { ...dress, id: 'wool', name: 'Wool dress' }
+    const state: Wardrobe = {
+      ...wardrobe([winter, { ...dress, weather: 'warm' }, blue, mist, ink, shoes, hat]),
+      locks: ['shoes'],
+    }
+    const before = structuredClone(state)
+    expect(canCompareBases(state, hat)).toBe(true)
+    const preview = planOutfits(state, work, hat, true)[0]
+    expect(currentPieces(preview)).toEqual([hat, winter, shoes])
+    expect(preview.locks).toEqual(['shoes'])
+    expect(preview.preferences).toEqual(work)
+    const back = planOutfits(preview, work, hat, false)[0]
+    expect(back.outfit).toEqual(before.outfit)
+    expect(state).toEqual(before)
+  })
+  it('never loses a fixed base, even when a lock arrives from another window', () => {
+    const state = wardrobe([dress, blue, mist, ink, shoes])
+    const locked: Wardrobe = { ...state, locks: ['bottom'] }
+    expect(canCompareBases(locked)).toBe(false)
+    expect(planOutfits(locked, work, undefined, true)[0].outfit.bottom).toBe(state.outfit.bottom)
+    for (const anchor of [mist, dress, blue]) {
+      expect(canCompareBases(state, anchor)).toBe(false)
+      expect(planOutfits(state, work, anchor, anchor !== dress)[0].outfit[anchor.category]).toBe(
+        anchor.id,
+      )
+    }
+    expect(canCompareBases(wardrobe([blue, shoes, dress]))).toBe(false)
+    expect(canCompareBases(wardrobe([mist, blue, shoes]))).toBe(false)
   })
 })

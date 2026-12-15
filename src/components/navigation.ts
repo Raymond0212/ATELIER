@@ -1,15 +1,43 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState } from 'react'
 
-export type Page = 'lookbook' | 'closet' | 'saved'
+export type Page = 'lookbook' | 'closet' | 'saved' | 'calendar'
 
 function currentPage(): Page {
   if (location.hash === '#closet') return 'closet'
   if (location.hash === '#saved') return 'saved'
+  if (location.hash === '#calendar') return 'calendar'
   return 'lookbook'
 }
 
+function keepSheetEntry() {
+  if (history.state?.atelierSheet) return true
+  try {
+    history.pushState({ atelierSheet: true }, '')
+    return true
+  } catch {
+    return false
+  }
+}
+
+// history.back() traverses asynchronously. A fast tap can open another
+// sheet or select a new section before the previous sheet's popstate.
+let releasing: { url?: URL } | undefined
 function releaseSheetEntry() {
-  if (history.state?.atelierSheet && !document.querySelector('dialog[open]')) history.back()
+  if (releasing || !history.state?.atelierSheet || document.querySelector('dialog[open]')) return
+  releasing = {}
+  function complete() {
+    const next = releasing?.url
+    releasing = undefined
+    if (next && next.href !== location.href) history.pushState(null, '', next)
+    if (document.querySelector('dialog[open]')) keepSheetEntry()
+  }
+  window.addEventListener('popstate', complete, { capture: true, once: true })
+  try {
+    history.back()
+  } catch {
+    releasing = undefined
+    window.removeEventListener('popstate', complete, true)
+  }
 }
 
 // The URL only identifies a section. Personal details and form drafts stay
@@ -34,7 +62,8 @@ export function usePage() {
     const url = new URL(location.href)
     url.hash = to === 'lookbook' ? '' : to
     try {
-      if (history.state?.atelierSheet) history.replaceState(null, '', url)
+      if (releasing) releasing.url = url
+      else if (history.state?.atelierSheet) history.replaceState(null, '', url)
       else history.pushState(null, '', url)
     } catch {
       // Sandboxed webviews may restrict history. In-app navigation still works.
@@ -49,13 +78,7 @@ export function usePage() {
 export function useSheetHistory(close: () => void) {
   const dismiss = useEffectEvent(close)
   useLayoutEffect(() => {
-    if (!history.state?.atelierSheet) {
-      try {
-        history.pushState({ atelierSheet: true }, '')
-      } catch {
-        return
-      }
-    }
+    if (!keepSheetEntry()) return
     function onBack() {
       if (!history.state?.atelierSheet) dismiss()
     }

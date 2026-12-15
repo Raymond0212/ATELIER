@@ -2,10 +2,19 @@ import { Crop, Pipette, Trash2 } from 'lucide-react'
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { nameForPhoto } from '../domain/capture'
 import { colorInfo, validColor } from '../domain/color'
-import type { Frame } from '../domain/framing'
 import { samePiece, uniqueId } from '../domain/identity'
 import type { TagSet } from '../domain/organize'
-import { type Category, categories, climates, type Piece, styles, tones } from '../domain/types'
+import { nearFace } from '../domain/personal'
+import {
+  type Category,
+  type ColorProfile,
+  categories,
+  climates,
+  type Piece,
+  styles,
+  tones,
+} from '../domain/types'
+import { useUnloadWarning } from '../pwa/activation'
 import { useStorage } from '../storage/session'
 import { PhotoPicker } from './Capture'
 import { CaptureQueue, type Queue, QueueButton, shots } from './CaptureQueue'
@@ -13,16 +22,18 @@ import { ColorFields } from './ColorFields'
 import { ColorSampler } from './ColorSampler'
 import { Dialog, DiscardChanges } from './Dialog'
 import { Dropdown } from './Dropdown'
+import { SkinPreview } from './FabricNotes'
 import { Photo, studioPhoto } from './Photo'
-import { PhotoReview, type ReviewedPhoto } from './PhotoReview'
+import { type PhotoAdjustments, PhotoReview, type ReviewedPhoto } from './PhotoReview'
 import { PieceTags } from './Tags'
 
 interface Props {
+  profile?: ColorProfile
   existing: Piece[]
   piece?: Piece
   category: Category
   close: () => void
-  save: (piece: Piece, photos?: Map<string, Blob>) => Promise<boolean>
+  save: (piece: Piece, photos?: Map<string, Blob>, quick?: boolean) => Promise<boolean>
   error: string
   conflict: string
 }
@@ -30,10 +41,12 @@ export function PieceForm({ files, ...props }: Props & { files?: File[] }) {
   const [file, setFile] = useState(files?.[0])
   const [pending, change] = useState(() => shots(files?.slice(1) ?? []))
   const [index, setIndex] = useState(0)
+  const [automatic, prepare] = useState(false)
   const [tags, carry] = useState<TagSet>()
   function next() {
     if (!pending.length) return props.close()
     setFile(pending[0].file)
+    prepare(!!pending[0].automatic)
     change(pending.slice(1))
     setIndex(index + 1)
   }
@@ -43,6 +56,7 @@ export function PieceForm({ files, ...props }: Props & { files?: File[] }) {
       key={index}
       {...props}
       file={file}
+      automatic={automatic}
       next={next}
       position={total > 1 ? `Piece ${index + 1} of ${total}` : undefined}
       queue={{ pending, change }}
@@ -53,6 +67,7 @@ export function PieceForm({ files, ...props }: Props & { files?: File[] }) {
 }
 interface EntryProps extends Props {
   file?: File
+  automatic: boolean
   position?: string
   next: () => void
   queue: Queue
@@ -61,12 +76,14 @@ interface EntryProps extends Props {
 }
 function PieceEntry({
   piece,
+  profile,
   category,
   close,
   save,
   error,
   conflict,
   file,
+  automatic,
   position,
   next,
   existing,
@@ -77,8 +94,7 @@ function PieceEntry({
   const storage = useStorage()
   const [review, setReview] = useState<Blob | undefined>(file)
   const [source, setSource] = useState<Blob>()
-  const [frame, setFrame] = useState<Frame>()
-  const [mask, setMask] = useState<HTMLCanvasElement>()
+  const [adjustments, setAdjustments] = useState<PhotoAdjustments>()
   const [sample, setSample] = useState<Blob>()
   const [manualColors, setManualColors] = useState(!!piece?.colors?.length)
   const [suggestions, setSuggestions] = useState<string[]>([])
@@ -110,7 +126,7 @@ function PieceEntry({
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
   const [writing, setWriting] = useState(false)
-  const name = photo && suggestedName ? suggestedName : draft.name
+  const name = suggestedName || draft.name
   useEffect(() => {
     if (!photo) {
       setPreview('')
@@ -144,11 +160,11 @@ function PieceEntry({
       setBusy(false)
     }
   }
-  function accept({ blob, colors, frame, mask }: ReviewedPhoto) {
-    setFrame(frame)
-    setMask(mask)
+  function accept({ blob, colors, suggestions, adjustments }: ReviewedPhoto) {
+    setAdjustments(adjustments)
     setSource(review)
-    setSuggestions(colors)
+    setSuggestions(suggestions ?? colors)
+    if (suggestions) setManualColors(true)
     setPhoto(blob)
     if (!manualColors && colors.length)
       setDraft({ ...draft, colors, tone: colorInfo(colors[0]).tone })
@@ -163,26 +179,36 @@ function PieceEntry({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (writing || busy || problem || conflict || !name.trim() || !validColors) return
+    await store({ ...draft, name: name.trim() }, photo)
+  }
+  async function quickSave({ blob, colors }: ReviewedPhoto, category: Category) {
+    const name = nameForPhoto(category, colors[0], names)
+    return store({ ...draft, category, colors, name }, blob, true)
+  }
+  async function store(item: Piece, image: Blob | null, quick = false) {
     setWriting(true)
     const newKey = uniqueId()
     const saved = await save(
       {
-        ...draft,
-        name: name.trim(),
-        photo: photo ? newKey : draft.photo,
-        tone: draft.colors?.[0] ? colorInfo(draft.colors[0]).tone : draft.tone,
+        ...item,
+        photo: image ? newKey : item.photo,
+        tone: item.colors?.[0] ? colorInfo(item.colors[0]).tone : item.tone,
       },
-      photo ? new Map([[newKey, photo]]) : undefined,
+      image ? new Map([[newKey, image]]) : undefined,
+      quick && !queue.pending.length,
     )
     if (saved) {
       const { seasons, occasions } = draft
       carry(repeat && (seasons?.length || occasions?.length) ? { seasons, occasions } : undefined)
       next()
     } else setWriting(false)
+    return saved
   }
+  const changed = !!photo || !samePiece(draft, original.current)
+  useUnloadWarning(changed || !!review || queue.pending.length > 0)
   function dismiss() {
     if (writing) return
-    if (busy || photo || position || !samePiece(draft, original.current)) setDiscard(true)
+    if (busy || position || changed) setDiscard(true)
     else close()
   }
   if (discard) return <DiscardChanges resume={() => setDiscard(false)} discard={close} />
@@ -191,14 +217,21 @@ function PieceEntry({
   if (review)
     return (
       <PhotoReview
+        profile={profile}
         file={review}
+        automatic={automatic && review === file && !source}
         queue={piece ? undefined : queue}
-        initialFrame={review === source ? frame : undefined}
-        initialMask={review === source ? mask : undefined}
+        initial={review === source ? adjustments : undefined}
         skip={next}
         position={position}
         cancel={() => setReview(undefined)}
         accept={accept}
+        quickSave={
+          !piece && !photo && !typed && !manualColors && samePiece(draft, original.current)
+            ? quickSave
+            : undefined
+        }
+        saveError={error}
         fail={(message) => {
           setProblem(message)
           setReview(undefined)
@@ -264,7 +297,7 @@ function PieceEntry({
                 disabled={busy || writing}
                 onClick={() => {
                   setSource(undefined)
-                  setMask(undefined)
+                  setAdjustments(undefined)
                   setPhoto(null)
                   setDraft({ ...draft, photo: null })
                   setProblem('')
@@ -287,7 +320,7 @@ function PieceEntry({
         <label className="field full">
           <span className="between">
             <span className="eyebrow">Piece name</span>
-            {photo && suggestedName && (
+            {suggestedName && (
               <span className="hint auto-name" aria-hidden="true">
                 Suggested
               </span>
@@ -300,7 +333,7 @@ function PieceEntry({
             maxLength={80}
             value={name}
             onFocus={(e) => {
-              if (photo && suggestedName) e.currentTarget.select()
+              if (suggestedName) e.currentTarget.select()
             }}
             onChange={(e) => {
               rename(true)
@@ -326,6 +359,7 @@ function PieceEntry({
           <p className="hint full">A dress takes the place of both a top and a bottom.</p>
         )}
         <ColorFields
+          showPalette={!showPhoto}
           colors={draft.colors ?? []}
           change={changeColors}
           suggested={!!photo && !manualColors && suggestions.length > 0}
@@ -338,6 +372,7 @@ function PieceEntry({
               : undefined
           }
         />
+        {draft.colors && nearFace(draft) && <SkinPreview profile={profile} colors={draft.colors} />}
         {!draft.colors && (
           <Dropdown
             title="Color tone"
@@ -378,7 +413,8 @@ function PieceEntry({
         )}
         {piece && (
           <p className="hint full">
-            Edits also update saved looks. Changing category keeps the original in those looks.
+            Edits also update saved looks and calendar entries. Changing category keeps the original
+            in those looks.
           </p>
         )}
         {(conflict || error) && (

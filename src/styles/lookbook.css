@@ -658,3 +658,21 @@
     gap: 6px;
   }
 }
+
+.skin-effect {
+  display: none;
+}
+@media (max-width: 899px) and (min-height: 716px) {
+  .slot:has(.skin-effect) {
+    container-type: size;
+  }
+  @container (min-height: 116px) {
+    .skin-effect {
+      display: block;
+      color: var(--quiet);
+      font-size: 11px;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+  }
+}

@@ -1,16 +1,22 @@
 import { ChevronRight, Download, FolderOpen } from 'lucide-react'
 import { useState } from 'react'
 import type { Wardrobe } from '../domain/types'
+import { useUpdateGuard } from '../pwa/activation'
+import type { AppVersion } from '../pwa/useAppUpdates'
+// A second tab may still show the previous release after an update. Keep
+// ZIP I/O available even after its old service worker cache is retired.
+import { downloadBackup, readBackup } from '../storage/backup'
 import { recoverWardrobe } from '../storage/database'
 import type { Merge } from '../storage/merge'
 import { useStorage, type Write } from '../storage/session'
-import { OfflineBadge } from './AppUpdates'
+import { AppUpdates, OfflineBadge } from './AppUpdates'
 import { BackupReview, ConfirmReplacement, counts, type Preview } from './BackupReview'
 import { Dialog } from './Dialog'
 import { MyColorsLink } from './MyColors'
 import { OfflineTools } from './OfflineTools'
 
 interface Props {
+  version: AppVersion
   personalize: () => void
   wardrobe: Wardrobe
   write: Write
@@ -35,6 +41,7 @@ async function checkPhoto(blob: Blob) {
 }
 
 export function ManageCloset({
+  version,
   wardrobe,
   personalize,
   write,
@@ -46,10 +53,12 @@ export function ManageCloset({
 }: Props) {
   const storage = useStorage()
   const [includeProfile, include] = useState(false)
+  const [filesBusy, setFilesBusy] = useState(false)
   const [waiting, setWaiting] = useState('')
   const [problem, setProblem] = useState('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [confirm, setConfirm] = useState(false)
+  useUpdateGuard(!!preview || !!waiting)
   const confirming = confirm && preview && (waiting || preview.base === wardrobe)
   async function run(label: string, action: () => Promise<void>) {
     if (waiting) return
@@ -65,14 +74,12 @@ export function ManageCloset({
   }
   function download() {
     void run('Preparing backup…', async () => {
-      const { downloadBackup } = await import('../storage/backup')
       await downloadBackup(wardrobe, storage.photo, includeProfile ? 'with-profile' : 'wardrobe')
     })
   }
   function review(file?: File) {
     if (!file) return
     void run('Checking backup…', async () => {
-      const { readBackup } = await import('../storage/backup')
       const backup = await readBackup(file)
       for (const photo of backup.photos.values()) await checkPhoto(photo)
       setPreview({ ...backup, base: wardrobe })
@@ -141,6 +148,7 @@ export function ManageCloset({
                 base.closet.length ||
                 base.archived?.length ||
                 base.saved.length ||
+                base.calendar?.length ||
                 base.profile
               )
                 setConfirm(true)
@@ -159,21 +167,27 @@ export function ManageCloset({
                     ? 'Storage is unavailable. Download a backup before closing this tab.'
                     : 'Your wardrobe lives in this browser. Download a backup before switching devices or clearing site data.'}
               </p>
-              <OfflineBadge />
+              <OfflineBadge ready={version.enabled} />
+              {!!wardrobe.calendar?.length && (
+                <p>Full backups include your calendar and wear history.</p>
+              )}
             </div>
+            {version.available && (
+              <AppUpdates version={version} inactive={!!waiting || filesBusy} />
+            )}
             {wardrobe.profile && (
               <label className="profile-export">
                 <input
                   type="checkbox"
                   checked={includeProfile}
                   onChange={(e) => include(e.currentTarget.checked)}
-                  disabled={!!waiting}
+                  disabled={!!waiting || version.applying}
                 />
                 Include my skin swatch and color preferences in this ZIP
               </label>
             )}
             <div className="settings-list">
-              <button type="button" onClick={download} disabled={!!waiting}>
+              <button type="button" onClick={download} disabled={!!waiting || version.applying}>
                 <Download size={19} />
                 Download backup
                 <ChevronRight size={16} />
@@ -186,7 +200,7 @@ export function ManageCloset({
                   className="sr-only"
                   aria-label="Restore backup"
                   accept=".zip,application/zip"
-                  disabled={!!waiting}
+                  disabled={!!waiting || version.applying}
                   onChange={(event) => {
                     review(event.target.files?.[0])
                     event.target.value = ''
@@ -198,7 +212,12 @@ export function ManageCloset({
             <p className="hint">
               The ZIP includes your uploaded photos. Keep it somewhere private.
             </p>
-            {!temporary && <OfflineTools wardrobe={wardrobe} />}
+            {!temporary && (
+              <OfflineTools wardrobe={wardrobe} onBusy={setFilesBusy} inactive={version.applying} />
+            )}
+            {!version.available && (
+              <AppUpdates version={version} inactive={!!waiting || filesBusy} />
+            )}
           </>
         )}
         {waiting && (

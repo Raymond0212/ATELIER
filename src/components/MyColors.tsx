@@ -1,7 +1,9 @@
-import { Check, ChevronRight, Trash2 } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Pipette, SwatchBook, Trash2 } from 'lucide-react'
 import { Fragment, useState } from 'react'
 import { validColor } from '../domain/color'
+import { skinLabel } from '../domain/draping'
 import { titleCase } from '../domain/labels'
+import { nearFace } from '../domain/personal'
 import { closestReference, skinGrid } from '../domain/skinSample'
 import {
   type ColorProfile,
@@ -11,21 +13,34 @@ import {
   warmthChoices,
 } from '../domain/types'
 import { PhotoPicker } from './Capture'
+import { ColorCard } from './ColorCard'
+import { ColorDrapes, DrapeLink } from './ColorDrapes'
 import { Dialog } from './Dialog'
+import { FabricCheck } from './FabricCheck'
 import { type Comparison, FabricComparison } from './FabricComparison'
+import { FabricPairs } from './FabricPairs'
 import { PlanLook } from './PlanLook'
 import { SkinSampler } from './SkinSampler'
 
-type Step = 'choose' | 'compare' | 'sample' | 'remove'
+type Step = 'choose' | 'compare' | 'sample' | 'remove' | 'drapes' | 'fabric' | 'card' | 'pair'
 interface Props {
+  focus?: string
   wardrobe: Wardrobe
   wear: (look: Wardrobe) => Promise<void>
-  save: (profile?: ColorProfile) => Promise<void>
+  save: (profile?: ColorProfile, browse?: boolean) => Promise<void>
   error: string
   close: () => void
 }
 
-export function MyColorsLink({ profile, open }: { profile?: ColorProfile; open: () => void }) {
+export function MyColorsLink({
+  profile,
+  open,
+  label = 'My colors',
+}: {
+  profile?: ColorProfile
+  open: () => void
+  label?: string
+}) {
   return (
     <button
       type="button"
@@ -34,7 +49,7 @@ export function MyColorsLink({ profile, open }: { profile?: ColorProfile; open: 
       title="Choose your skin swatch and clothing colors"
     >
       <i style={{ backgroundColor: profile?.swatch }} aria-hidden="true" />
-      My colors
+      {label}
     </button>
   )
 }
@@ -109,7 +124,7 @@ function Controls({
   return (
     <div className="contrast-controls">
       <fieldset>
-        <legend className="eyebrow">Contrast with my skin swatch</legend>
+        <legend className="eyebrow">Contrast near your face</legend>
         <div>
           {effects.map((effect) => (
             <button
@@ -124,7 +139,7 @@ function Controls({
         </div>
       </fieldset>
       <fieldset>
-        <legend className="eyebrow">Colors I like to wear</legend>
+        <legend className="eyebrow">Fabric temperature</legend>
         <div>
           {warmthChoices.map((warmth) => (
             <button
@@ -138,13 +153,35 @@ function Controls({
           ))}
         </div>
       </fieldset>
+      {profile.intensity && (
+        <fieldset>
+          <legend className="eyebrow">Fabric intensity</legend>
+          <div>
+            {([undefined, 'muted', 'clear'] as const).map((intensity) => (
+              <button
+                type="button"
+                key={intensity ?? 'either'}
+                aria-pressed={profile.intensity === intensity}
+                onClick={() => change({ ...profile, intensity })}
+              >
+                {intensity ? titleCase(intensity) : 'Any'}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
     </div>
   )
 }
 function sameProfile(a?: ColorProfile, b?: ColorProfile) {
-  return a?.swatch === b?.swatch && a?.effect === b?.effect && a?.warmth === b?.warmth
+  return (
+    a?.swatch === b?.swatch &&
+    a?.effect === b?.effect &&
+    a?.warmth === b?.warmth &&
+    a?.intensity === b?.intensity
+  )
 }
-export function MyColors({ wardrobe, save, wear, error, close }: Props) {
+export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
   const [original] = useState(wardrobe.profile)
   const [profile, setProfile] = useState<ColorProfile>(
     original ?? { swatch: '', effect: 'balanced', warmth: 'any' },
@@ -152,20 +189,20 @@ export function MyColors({ wardrobe, save, wear, error, close }: Props) {
   const [step, show] = useState<Step>(original ? 'compare' : 'choose')
   const [file, load] = useState<File>()
   const [portrait, preview] = useState<HTMLCanvasElement>()
-  const [selection, change] = useState<Comparison>({})
+  const initialChoice: Comparison = focus ? { left: focus.replace(/:main$/, ''), side: 'left' } : {}
+  const [selection, change] = useState<Comparison>(initialChoice)
   const [anchor, tryPiece] = useState<Piece>()
   const [busy, setBusy] = useState(false)
   const conflict = !busy && !sameProfile(original, wardrobe.profile)
   const unchanged = sameProfile(profile, original)
   const valid = validColor(profile.swatch)
-  const nearest = closestReference(profile.swatch)
   const problem = conflict
     ? 'Your colors changed in another window. Close this panel and reopen My colors.'
     : error
   function compare(swatch: string, photo?: HTMLCanvasElement) {
     setProfile({ ...profile, swatch: swatch.toLowerCase() })
     load(undefined)
-    change({})
+    change(initialChoice)
     preview(photo)
     show('compare')
   }
@@ -174,12 +211,12 @@ export function MyColors({ wardrobe, save, wear, error, close }: Props) {
     load(undefined)
     show('choose')
   }
-  async function commit(value?: ColorProfile) {
+  async function commit(value?: ColorProfile, browse = false) {
     if (busy || conflict) return
-    if (sameProfile(value, original)) return close()
+    if (sameProfile(value, original)) return browse ? save(original, true) : close()
     setBusy(true)
     try {
-      await save(value)
+      await save(value, browse)
     } finally {
       setBusy(false)
     }
@@ -199,6 +236,58 @@ export function MyColors({ wardrobe, save, wear, error, close }: Props) {
           } finally {
             setBusy(false)
           }
+        }}
+      />
+    )
+  if (step === 'pair' && selection.right && validColor(selection.right))
+    return (
+      <FabricPairs
+        wardrobe={wardrobe}
+        profile={profile}
+        hex={selection.right}
+        sampled={selection.sample === selection.right}
+        portrait={selection.hide ? undefined : portrait}
+        close={() => show('compare')}
+      />
+    )
+  if (step === 'card')
+    return (
+      <ColorCard
+        wardrobe={wardrobe}
+        profile={profile}
+        close={() => show('compare')}
+        choose={(hex, id) => {
+          change(
+            id
+              ? { hide: selection.hide, left: id, side: 'left' }
+              : { hide: selection.hide, right: hex, side: 'right' },
+          )
+          show('compare')
+        }}
+      />
+    )
+  if (step === 'fabric')
+    return (
+      <FabricCheck
+        profile={profile}
+        sample={selection.sample}
+        close={() => show('compare')}
+        compare={(hex) => {
+          change({ ...selection, sample: hex, right: hex, side: 'right' })
+          show('compare')
+        }}
+      />
+    )
+  if (step === 'drapes')
+    return (
+      <ColorDrapes
+        profile={profile}
+        portrait={selection.hide ? undefined : portrait}
+        close={() => show('compare')}
+        apply={(draft) => {
+          setProfile(draft)
+          change({ hide: selection.hide })
+          show('compare')
         }}
       />
     )
@@ -236,6 +325,13 @@ export function MyColors({ wardrobe, save, wear, error, close }: Props) {
       key={step}
       title="My colors"
       className="color-sheet"
+      action={
+        step === 'compare' && (
+          <button type="button" className="queue-trigger" onClick={() => show('card')}>
+            <SwatchBook size={16} /> Color card{' '}
+          </button>
+        )
+      }
       close={step === 'sample' ? choose : close}
     >
       {step === 'sample' && file ? (
@@ -246,26 +342,29 @@ export function MyColors({ wardrobe, save, wear, error, close }: Props) {
             Find your <em>skin tone.</em>
           </h3>
           <p>
-            Choose a swatch or tap a photo taken in soft daylight. Compare tops, dresses and hats
-            against your skin before you decide.
+            Tap your cheek in a daylight photo. We’ll suggest a shade and show how fabrics look
+            beside it.
           </p>
           <PhotoPicker
-            skin
+            purpose="skin"
             onFiles={(files) => {
               load(files[0])
               show('sample')
             }}
           />
           <div className="between tone-label">
-            <span className="eyebrow">Choose a close match</span>
+            <span className="eyebrow">Or choose a swatch</span>
+            <span className="depth-scale">
+              Light <ArrowRight size={14} aria-hidden="true" /> Deep
+            </span>
           </div>
           <SwatchChoice
             color={profile.swatch}
             change={(swatch) => setProfile({ ...profile, swatch })}
           />
           <p className="hint">
-            Lighting can shift the color. Your photo stays on this device and ATELIER discards it
-            when you leave My colors.
+            Pick the closest shade in natural light. These are color references. Your photo stays on
+            this device and is discarded when you leave My colors.
           </p>
           <button
             className="button solid wide"
@@ -281,23 +380,44 @@ export function MyColors({ wardrobe, save, wear, error, close }: Props) {
           <div className="reference-line">
             <i style={{ backgroundColor: profile.swatch }} />
             <span>
-              Skin swatch <span>{profile.swatch.toUpperCase()}</span>
-              {nearest && <small>Closest swatch · {nearest.label}</small>}
+              <strong>{skinLabel(profile.swatch)}</strong>
+              <small>Skin swatch · {profile.swatch.toUpperCase()}</small>
             </span>
             <button type="button" onClick={choose} aria-label="Edit skin swatch">
               Edit <ChevronRight size={15} />
             </button>
           </div>
-          <Controls profile={profile} change={setProfile} />
+          <div className="color-tools">
+            <DrapeLink profile={profile} open={() => show('drapes')} />
+            <button type="button" className="fabric-check-link" onClick={() => show('fabric')}>
+              <Pipette size={18} />
+              <span>
+                Check a fabric<small>Photo or hex</small>
+              </span>
+            </button>
+          </div>
           <FabricComparison
             wardrobe={wardrobe}
             profile={profile}
             portrait={portrait}
             selection={selection}
             change={change}
+            pair={() => show('pair')}
             preview={tryPiece}
             disabled={busy || conflict}
           />
+          {wardrobe.closet.some(nearFace) && (
+            <button
+              type="button"
+              className="button outline wide browse-palette"
+              disabled={busy || conflict}
+              onClick={() => void commit(profile, true)}
+            >
+              {unchanged ? 'See my colors in Closet' : 'Save colors & see closet'}{' '}
+              <ChevronRight size={14} />
+            </button>
+          )}
+          <Controls profile={profile} change={setProfile} />
           <p className="hint">
             Best Fit uses these preferences for tops, dresses and hats. Only your swatch and choices
             are saved in this browser.

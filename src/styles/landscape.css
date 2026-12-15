@@ -26,8 +26,7 @@
     font-size: 10px;
   }
   .nav-link svg,
-  .add .more,
-  .palette-icon {
+  .add .more {
     display: none;
   }
   .nav-link::before {
@@ -35,15 +34,15 @@
     top: auto;
     bottom: -1px;
   }
-  .header-actions[data-empty="false"] .open-edit {
-    display: flex;
-  }
   .add {
     min-height: 34px;
     padding: 0 12px;
   }
   .header-actions {
-    gap: 14px;
+    gap: 5px;
+  }
+  .app .navigation {
+    margin-right: 86px;
   }
   .spread > .editorial {
     display: none;
@@ -153,7 +152,7 @@
     display: none;
   }
   .header-actions {
-    gap: 9px;
+    gap: 0;
   }
   .add {
     padding-inline: 9px;
@@ -174,7 +173,6 @@
   ) {
   .navigation {
     gap: 12px;
-    margin-right: 23px;
   }
   .nav-link,
   .open-edit {
@@ -187,7 +185,16 @@
   .actions .button {
     min-width: 44px;
   }
-  .header-actions {
-    gap: 8px;
+  .header-actions .add {
+    width: 44px;
+  }
+  .header-actions .add > span {
+    display: none;
+  }
+  .header-actions .my-colors {
+    font-size: 12px;
+  }
+  .app .navigation {
+    margin-right: 76px;
   }
 }

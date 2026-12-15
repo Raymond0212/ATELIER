@@ -1,4 +1,4 @@
-import { type Crop, fullFrame } from './framing'
+import { type Crop, type Frame, fullFrame } from './framing'
 
 export interface Point {
   x: number
@@ -24,6 +24,22 @@ export function reposition(view: View, from: Point, to: Point, scale = view.zoom
     x: clamp(fixed.x - to.x / zoom, 0, 1 - 1 / zoom),
     y: clamp(fixed.y - to.y / zoom, 0, 1 - 1 / zoom),
   }
+}
+
+// Touch points rarely land exactly on the outside of the canvas. Snap
+// nearby outline vertices to the actual boundary to avoid a fringe.
+export function outlinePoint(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  zoom: number,
+): Point {
+  const snap = (value: number, size: number) => {
+    const edge = Math.max(1, (0.012 * size) / zoom)
+    return value <= edge ? 0 : value >= size - edge ? size : value
+  }
+  return { x: snap(x, width), y: snap(y, height) }
 }
 
 export function selectedArea(crop: Crop, area: Crop): Crop {
@@ -69,4 +85,12 @@ export function fitToMask(
   const [x, w] = range(left, right, width)
   const [y, h] = range(top, bottom, height)
   return { x, y, w, h }
+}
+
+export function fittedFrame(
+  frame: Frame,
+  mask: { alpha: Uint8ClampedArray; width: number; height: number },
+) {
+  const area = fitToMask(mask.alpha, mask.width, mask.height)
+  if (area.w !== 1 || area.h !== 1) return { ...frame, crop: selectedArea(frame.crop, area) }
 }

@@ -110,11 +110,16 @@ test('all eight guides have offline examples and the hue selector changes the su
   page,
   context,
 }) => {
+  await seed(page, {
+    ...initial,
+    closet: [piece('Oxford', 'top', 8)],
+    outfit: { ...initial.outfit, top: 'Oxford' },
+  })
   await page.goto('/')
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
   await context.setOffline(true)
   await page.reload()
-  await page.getByRole('button', { name: 'Open The Edit' }).click()
+  await page.getByRole('button', { name: /^(Read|Open) The Edit$/ }).click()
   const dialog = page.getByRole('dialog')
   const selector = dialog.getByLabel('Styling guide')
   await expect(selector.locator('option')).toHaveCount(8)

@@ -1,13 +1,21 @@
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { colorInfo, type Family, families } from '../domain/color'
 import { titleCase } from '../domain/labels'
-import { type ClosetFilter, closetResults, defaultFilter, sortNames } from '../domain/search'
+import {
+  type ClosetFilter,
+  type ClosetOrder,
+  closetPalette,
+  closetResults,
+  defaultFilter,
+  sortNames,
+} from '../domain/search'
 import { occasions, type Piece, seasons } from '../domain/types'
 import { Dialog } from './Dialog'
 import { TagOptions } from './Tags'
 
 interface Props {
+  order: ClosetOrder
   filter: ClosetFilter
   pieces: Piece[]
   change: (filter: ClosetFilter) => void
@@ -17,16 +25,10 @@ function shadeLabel(hex: string) {
   return `Near ${colorInfo(hex).name} ${hex.toUpperCase()}`
 }
 
-function Options({ filter, pieces, change, close }: Props & { close: () => void }) {
+function Options({ filter, pieces, change, close, order }: Props & { close: () => void }) {
   const [draft, set] = useState(filter)
   const count = closetResults(pieces, draft).length
-  // Show the user's actual swatches, including accents.
-  const colors = new Map<Family, string>()
-  for (const piece of pieces)
-    for (const hex of piece.colors ?? []) {
-      const group = colorInfo(hex).family
-      if (!colors.has(group)) colors.set(group, hex)
-    }
+  const colors = closetPalette(pieces)
   return (
     <Dialog title="Filter & sort" close={close} className="filters-sheet">
       <div className="filter-body">
@@ -37,11 +39,19 @@ function Options({ filter, pieces, change, close }: Props & { close: () => void 
               value={draft.sort}
               onChange={(e) => set({ ...draft, sort: e.target.value as ClosetFilter['sort'] })}
             >
-              {Object.entries(sortNames).map(([value, title]) => (
-                <option key={value} value={value}>
-                  {title}
-                </option>
-              ))}
+              {Object.entries(sortNames)
+                .filter(([value]) =>
+                  value === 'personal'
+                    ? !!order.profile
+                    : value === 'least' || value === 'most'
+                      ? !!order.wears?.size
+                      : true,
+                )
+                .map(([value, title]) => (
+                  <option key={value} value={value}>
+                    {title}
+                  </option>
+                ))}
             </select>
             <ChevronDown size={16} />
           </span>
@@ -144,14 +154,76 @@ export function ClosetFilters(props: Props) {
   )
 }
 
-export function ActiveFilters({ filter, change }: Omit<Props, 'pieces'>) {
+// Retain the other colors while one is selected so a single tap can
+// change family. Counts and color order still follow the active category.
+export function QuickColors({
+  pieces,
+  filter,
+  change,
+  order,
+  personalize,
+}: Props & { personalize: () => void }) {
+  const { category, query, season, occasion, sort, color } = filter
+  const colors = useMemo(
+    () =>
+      closetPalette(closetResults(pieces, { ...defaultFilter, category, query, season, occasion })),
+    [pieces, query, category, season, occasion],
+  )
+  if (!pieces.length || (!colors.size && !order.profile)) return null
+  const sorted = sort === 'personal'
+  function pick(family: Family) {
+    change({ ...filter, near: undefined, color: color === family ? undefined : family })
+  }
+  return (
+    <div className="quick-colors">
+      <fieldset aria-label="Quick color filters" className="filter-paints">
+        {colors.size > 0 && <span className="eyebrow">Color</span>}
+        {families
+          .filter((key) => colors.has(key))
+          .map((key) => (
+            <button
+              type="button"
+              key={key}
+              aria-label={`Filter by ${key}`}
+              aria-pressed={color === key}
+              title={titleCase(key)}
+              onClick={() => pick(key)}
+            >
+              <i style={{ backgroundColor: colors.get(key) }} />
+            </button>
+          ))}
+      </fieldset>
+      {order.profile && (
+        <button
+          type="button"
+          className="colors-first"
+          aria-label={sorted ? 'Adjust my colors' : 'My colors first'}
+          onClick={() => (sorted ? personalize() : change({ ...filter, sort: 'personal' }))}
+        >
+          <i style={{ backgroundColor: order.profile.swatch }} />
+          {sorted ? 'Adjust' : 'My colors'}
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function ActiveFilters({
+  filter,
+  change,
+  order,
+}: Pick<Props, 'filter' | 'change' | 'order'>) {
   const { color, near, season, occasion, sort } = filter
   if (!color && !near && !season && !occasion && sort === 'newest') return null
   const labels = [color, season, occasion]
     .filter((v): v is NonNullable<typeof v> => !!v)
     .map(titleCase)
   if (near) labels.unshift(shadeLabel(near))
-  if (sort !== 'newest') labels.push(sortNames[sort])
+  if (sort === 'personal' && order.profile) {
+    labels.push(sortNames[sort], `${titleCase(order.profile.effect)} contrast`)
+    if (order.profile.warmth !== 'any') labels.push(titleCase(order.profile.warmth))
+    if (order.profile.intensity) labels.push(titleCase(order.profile.intensity))
+  } else if (sort !== 'newest') labels.push(sortNames[sort])
   return (
     <div className="active-filters">
       <span>

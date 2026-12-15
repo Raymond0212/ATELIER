@@ -5,27 +5,59 @@ import {
   Check,
   CheckSquare2,
   Download,
+  Images,
   Plus,
   Shirt,
   Tags,
   X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { dateLabel } from '../domain/calendar'
 import { labels, pieceCount, plurals, titleCase } from '../domain/labels'
 import type { Organize } from '../domain/organize'
-import { type ClosetFilter, closetResults, defaultFilter } from '../domain/search'
+import { contrastWithSkin, nearFace } from '../domain/personal'
+import { type ClosetFilter, type ClosetOrder, closetResults, defaultFilter } from '../domain/search'
 import { type Category, categories, type Piece } from '../domain/types'
-import { ActiveFilters, ClosetFilters } from './ClosetFilters'
+import { ActiveFilters, ClosetFilters, QuickColors } from './ClosetFilters'
 import { Photo } from './Photo'
 import { PieceSwatches } from './PieceSwatches'
 import { SearchField } from './SearchField'
 
 const batchSize = 100
 
+function CardNote({
+  piece,
+  order,
+  sort,
+}: {
+  piece: Piece
+  order: ClosetOrder
+  sort: ClosetFilter['sort']
+}) {
+  const { profile, wears } = order
+  if (sort === 'personal' && profile && nearFace(piece) && piece.colors?.length) {
+    return (
+      <span className="card-note">
+        {titleCase(contrastWithSkin(piece.colors[0], profile))} contrast
+      </span>
+    )
+  }
+  if (sort !== 'least' && sort !== 'most') return null
+  const wear = wears?.get(piece.id)
+  return (
+    <span className="card-note">
+      {wear
+        ? `${wear.count} ${wear.count === 1 ? 'wear' : 'wears'} · ${dateLabel(wear.last)}`
+        : 'No wears logged'}
+    </span>
+  )
+}
+
 // Limit the number of DOM nodes up front. Search, sort, count and selection
 // all operate on the full list above this view. NearViewport still releases
 // individual image URLs as cards move away from the screen.
 function ClosetGrid({
+  order,
   filter,
   results,
   ids,
@@ -33,6 +65,7 @@ function ClosetGrid({
   toggle,
 }: {
   results: Piece[]
+  order: ClosetOrder
   filter: ClosetFilter
   ids: Set<string> | null
   archived: boolean
@@ -87,7 +120,10 @@ function ClosetGrid({
               {labels[piece.category]} · {titleCase(piece.style)}
             </span>
             <span className="item-name">{piece.name}</span>
-            <PieceSwatches colors={piece.colors} />
+            <span className="card-paints">
+              <PieceSwatches colors={piece.colors} />
+              <CardNote piece={piece} order={order} sort={filter.sort} />
+            </span>
           </button>
         ))}
       </div>
@@ -109,6 +145,8 @@ function ClosetGrid({
 }
 
 interface Props {
+  order: ClosetOrder
+  personalize: () => void
   pieces: Piece[]
   archived: boolean
   archiveCount: number
@@ -119,12 +157,15 @@ interface Props {
   add: (category: Category) => void
   selected: Piece[] | null
   select: (selected: Piece[] | null) => void
+  editPhotos: (items: Piece[]) => void
   transfer: (items: Piece[]) => void
   organize: (operation: Organize['kind'], items: Piece[]) => void
 }
 
 export function Closet({
   pieces,
+  order,
+  personalize,
   archived,
   archiveCount,
   switchList,
@@ -135,10 +176,11 @@ export function Closet({
   selected,
   select,
   organize,
+  editPhotos,
   transfer,
 }: Props) {
   const { category, query } = filter
-  const results = useMemo(() => closetResults(pieces, filter), [pieces, filter])
+  const results = useMemo(() => closetResults(pieces, filter, order), [pieces, filter, order])
   const filtering = query || filter.color || filter.near || filter.season || filter.occasion
   const ids = new Set(selected?.map((item) => item.id))
   const selectedHere = results.filter((piece) => ids.has(piece.id)).length
@@ -220,10 +262,17 @@ export function Closet({
                 query={query}
                 change={(query) => change({ ...filter, query })}
               />
-              <ClosetFilters pieces={pieces} filter={filter} change={change} />
+              <ClosetFilters order={order} pieces={pieces} filter={filter} change={change} />
             </div>
           </div>
-          <ActiveFilters filter={filter} change={change} />
+          <QuickColors
+            pieces={pieces}
+            filter={filter}
+            change={change}
+            order={order}
+            personalize={personalize}
+          />
+          <ActiveFilters filter={filter} change={change} order={order} />
         </>
       )}
       {selected && (
@@ -254,6 +303,17 @@ export function Closet({
             </button>
           </div>
           <div className="selection-ops">
+            {!archived && (
+              <button
+                type="button"
+                disabled={!selected.some((piece) => piece.photo)}
+                className="button outline"
+                aria-label="Edit selected photos"
+                onClick={() => editPhotos(selected.filter((piece) => piece.photo))}
+              >
+                <Images size={16} /> Photos
+              </button>
+            )}
             <button
               type="button"
               disabled={!ids.size}
@@ -299,6 +359,7 @@ export function Closet({
       )}
       {results.length ? (
         <ClosetGrid
+          order={order}
           key={archived ? 'archive' : 'closet'}
           filter={filter}
           results={results}

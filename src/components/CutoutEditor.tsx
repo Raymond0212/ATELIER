@@ -1,6 +1,7 @@
-import { Eraser, Scissors } from 'lucide-react'
+import { Contrast, Eraser, Scissors } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Frame } from '../domain/framing'
+import { fittedFrame, type Point } from '../domain/maskView'
 import { cutoutReady, removeBackground } from '../photo/assistant'
 import { editableLayer, modelLayer, projectMask } from '../photo/layer'
 import { renderFrame } from '../storage/photo'
@@ -12,11 +13,12 @@ interface Props {
   source: HTMLCanvasElement
   frame: Frame
   mask?: HTMLCanvasElement
-  apply: (mask?: HTMLCanvasElement) => void
+  refit: boolean
+  apply: (mask?: HTMLCanvasElement, fitted?: Frame) => void
   cancel: () => void
 }
 
-export function CutoutEditor({ source, frame, mask, apply, cancel }: Props) {
+export function CutoutEditor({ source, frame, mask, refit, apply, cancel }: Props) {
   const run = useRef<AbortController | null>(null)
   const [photo, setPhoto] = useState<HTMLCanvasElement>()
   const [local, setLocal] = useState(false)
@@ -25,6 +27,8 @@ export function CutoutEditor({ source, frame, mask, apply, cancel }: Props) {
   const [editor, setEditor] = useState<ReturnType<typeof editableLayer>>()
   const [original, setOriginal] = useState(false)
   const [warning, setWarning] = useState(false)
+  const [dark, setDark] = useState(false)
+  const [path, trace] = useState<Point[] | null>(null)
 
   useLayoutEffect(() => {
     const framed = document.createElement('canvas')
@@ -94,25 +98,44 @@ export function CutoutEditor({ source, frame, mask, apply, cancel }: Props) {
 
   function finish() {
     if (!editor) return
+    // Leave both the original mask resolution and the fitted crop intact
+    // when someone only checks the edges or undoes every adjustment.
+    if (mask && !editor.history.canUndo) return cancel()
     if (!editor.history.alpha.some((alpha) => alpha >= 128)) {
       setError('The whole photo is erased. Undo a stroke or restore part of the garment.')
       return
     }
     try {
-      apply(projectMask(source, frame, editor.mask(), mask))
+      apply(
+        projectMask(source, frame, editor.mask(), mask),
+        refit ? fittedFrame(frame, editor.history) : undefined,
+      )
     } catch (e) {
       setError((e as Error).message)
     }
   }
 
   return (
-    <Dialog title="Cutout" close={cancel} className="review-sheet">
-      <div className="photo-review cutout">
+    <Dialog title="Cutout" close={() => (path ? trace(null) : cancel())} className="review-sheet">
+      <div className="photo-review cutout" data-dark={dark && !original}>
         {editor ? (
           <>
-            <PhotoComparison original={original} toggle={setOriginal} label="Cutout" />
+            <PhotoComparison original={original} toggle={setOriginal} label="Cutout">
+              <button
+                className="dark-mat"
+                type="button"
+                disabled={original}
+                aria-pressed={dark}
+                aria-description="Check pale edges against a dark background. This does not affect your photo."
+                onClick={() => setDark(!dark)}
+              >
+                <Contrast size={15} /> Dark mat
+              </button>
+            </PhotoComparison>
             <MaskBrush
               layer={editor}
+              path={path}
+              trace={trace}
               warning={warning}
               original={original}
               onChange={() => {
@@ -147,7 +170,12 @@ export function CutoutEditor({ source, frame, mask, apply, cancel }: Props) {
           </p>
         )}
         {editor ? (
-          <button type="button" className="button solid wide" disabled={original} onClick={finish}>
+          <button
+            type="button"
+            className="button solid wide"
+            disabled={original || !!path?.length}
+            onClick={finish}
+          >
             Apply cutout
           </button>
         ) : busy ? (

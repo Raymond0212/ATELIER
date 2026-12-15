@@ -1,15 +1,26 @@
+import type { ReactNode } from 'react'
+
 interface Props {
   original: boolean
   toggle: (show: boolean) => void
   label?: string
+  children?: ReactNode
+  disabled?: boolean
 }
 
-export function PhotoComparison({ original, toggle, label = 'Preview' }: Props) {
+export function PhotoComparison({
+  original,
+  toggle,
+  label = 'Preview',
+  children,
+  disabled,
+}: Props) {
   return (
     <div className="review-comparison">
       <button
         type="button"
         className="eyebrow"
+        disabled={disabled}
         aria-pressed={original}
         onClick={() => toggle(true)}
       >
@@ -18,11 +29,13 @@ export function PhotoComparison({ original, toggle, label = 'Preview' }: Props) 
       <button
         type="button"
         className="eyebrow"
+        disabled={disabled}
         aria-pressed={!original}
         onClick={() => toggle(false)}
       >
         {label}
       </button>
+      {children}
     </div>
   )
 }

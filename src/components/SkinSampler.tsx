@@ -1,5 +1,6 @@
 import { Undo2 } from 'lucide-react'
 import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
+import { skinLabel } from '../domain/draping'
 import { closestReference, combinePatches, type Patch, readPatch } from '../domain/skinSample'
 import { SampleLoupe } from './SampleLoupe'
 import { useRaster } from './useRaster'
@@ -184,7 +185,11 @@ export function SkinSampler({ file, cancel, select }: Props) {
               <Undo2 size={18} />
             </button>
           </div>
-          {nearest && <p className="nearest-skin">Closest swatch · {nearest.label}</p>}
+          {nearest && result && (
+            <p className="nearest-skin">
+              <strong>{skinLabel(result.hex)}</strong> · Closest swatch · {nearest.label}
+            </p>
+          )}
           {result?.quality === 'surroundings' && (
             <p className="sample-warning" role="status">
               Light changes near this spot. Tap a second area to check the color.

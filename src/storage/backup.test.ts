@@ -27,6 +27,25 @@ function archive(contents: unknown) {
 }
 
 describe('Private backups', () => {
+  it('round trips new drape preferences only in an explicitly personalized v4 backup', async () => {
+    const profile = {
+      swatch: '#d8ab90',
+      effect: 'bold',
+      warmth: 'cool',
+      intensity: 'muted',
+    } as const
+    const state = { ...initial, profile }
+    const standard = await file(state)
+    expect((await readBackup(standard)).wardrobe.profile).toBeUndefined()
+    const included = await createBackup(state, async () => undefined, 'with-profile')
+    const manifest = JSON.parse(
+      new TextDecoder().decode(
+        unzipSync(new Uint8Array(await included.arrayBuffer()))['wardrobe.json'],
+      ),
+    )
+    expect(manifest.version).toBe(4)
+    expect((await readBackup(included)).wardrobe.profile).toEqual(profile)
+  })
   it('exports only selected records, eligible looks and their photos, leaving private settings behind', async () => {
     const dress = {
       ...user,

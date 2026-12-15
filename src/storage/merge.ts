@@ -1,5 +1,6 @@
 import { samePiece } from '../domain/identity'
 import { compatible } from '../domain/outfit'
+import { retainedLooks } from '../domain/references'
 import type { Look, Piece, Wardrobe } from '../domain/types'
 import type { readBackup } from './backup'
 import { userPhotos } from './database'
@@ -8,7 +9,7 @@ type Backup = Awaited<ReturnType<typeof readBackup>>
 const records = (state: Wardrobe) => [
   ...state.closet,
   ...(state.archived ?? []),
-  ...state.saved.flatMap((look) => look.pieces),
+  ...retainedLooks(state).flatMap((look) => look.pieces),
 ]
 const combination = (look: Look) => JSON.stringify(look.pieces.map((p) => p.id).sort())
 
@@ -38,6 +39,11 @@ export function mergeBackup(local: Wardrobe, backup: Backup) {
     keys.add(key)
     return true
   })
+  const occupied = new Set(local.calendar?.map((entry) => entry.date))
+  const days =
+    incoming.calendar?.filter(
+      (day) => !occupied.has(day.date) && !day.look.pieces.some((p) => conflicts.has(p.id)),
+    ) ?? []
   let outfit = local.outfit
   if (!local.closet.length && active.length) {
     outfit = { ...outfit }
@@ -51,6 +57,7 @@ export function mergeBackup(local: Wardrobe, backup: Backup) {
     closet: [...active, ...local.closet],
     archived: archived.length ? [...archived, ...(local.archived ?? [])] : local.archived,
     saved: [...looks, ...local.saved],
+    calendar: days.length ? [...(local.calendar ?? []), ...days] : local.calendar,
   }
   const needed = new Set(userPhotos(wardrobe))
   const photos = new Map(
@@ -60,6 +67,8 @@ export function mergeBackup(local: Wardrobe, backup: Backup) {
     wardrobe,
     photos,
     conflicts: conflicts.size,
+    daysAdded: days.length,
+    daysSkipped: (incoming.calendar?.length ?? 0) - days.length,
     added: { active: active.length, archived: archived.length, looks: looks.length },
   }
 }

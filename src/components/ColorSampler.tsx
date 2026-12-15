@@ -1,4 +1,11 @@
-import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
 import { colorInfo, hexColor, validColor } from '../domain/color'
 import { titleCase } from '../domain/labels'
 import { sampleOptions } from '../storage/photo'
@@ -9,6 +16,7 @@ import { useRaster } from './useRaster'
 interface Props {
   file: Blob
   main?: string
+  compare?: boolean
   close: () => void
   select: (color: string, accent: boolean) => void
 }
@@ -21,13 +29,18 @@ const offsets: Record<string, [number, number]> = {
   ArrowRight: [1, 0],
 }
 
-export function ColorSampler({ file, main, close, select }: Props) {
-  const [error, setError] = useState('')
-  const source = useRaster(file, setError)
+interface EyedropperProps {
+  source: HTMLCanvasElement
+  color: string
+  choose: (hex: string) => void
+  startOnFirst?: boolean
+}
+
+export function PhotoEyedropper({ source, color, choose, startOnFirst }: EyedropperProps) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const [point, setPoint] = useState({ x: 0.5, y: 0.5 })
+  const [point, setPoint] = useState<{ x: number; y: number }>()
   const [choices, offer] = useState<ReturnType<typeof sampleOptions>>([])
-  const [color, setColor] = useState('')
+  const setColor = useEffectEvent(choose)
   useLayoutEffect(() => {
     const canvas = ref.current
     if (!canvas || !source) return
@@ -36,10 +49,10 @@ export function ColorSampler({ file, main, close, select }: Props) {
     canvas.getContext('2d')?.drawImage(source, 0, 0)
     const options = sampleOptions(source)
     offer(options)
-    if (options[0]) setPoint(options[0])
-  }, [source])
+    if (startOnFirst && options[0]) setPoint(options[0])
+  }, [source, startOnFirst])
   useLayoutEffect(() => {
-    if (!source) return
+    if (!point) return
     const x = Math.round(point.x * (source.width - 1))
     const y = Math.round(point.y * (source.height - 1))
     const pixel = source.getContext('2d')?.getImageData(x, y, 1, 1).data
@@ -62,60 +75,82 @@ export function ColorSampler({ file, main, close, select }: Props) {
     if (!source || !delta) return
     event.preventDefault()
     const step = event.shiftKey ? 10 : 1
+    const origin = point ?? choices.find((item) => item.hex === color) ?? { x: 0.5, y: 0.5 }
     setPoint({
-      x: clamp(point.x + (delta[0] * step) / source.width),
-      y: clamp(point.y + (delta[1] * step) / source.height),
+      x: clamp(origin.x + (delta[0] * step) / source.width),
+      y: clamp(origin.y + (delta[1] * step) / source.height),
     })
   }
 
   return (
-    <Dialog title="Pick a color" close={close} className="review-sheet">
+    <>
+      <p id="sample-help" className="hint">
+        Tap a swatch or drag over the fabric. Arrow keys fine-tune the point.
+      </p>
+      <div className="photo-mat with-loupe">
+        <button
+          type="button"
+          className="photo-stage"
+          aria-label="Sample a color"
+          aria-describedby="sample-help"
+          style={{
+            width: `min(100%, calc(var(--photo-space) * ${source.width / source.height}))`,
+          }}
+          onPointerDown={move}
+          onPointerMove={move}
+          onKeyDown={adjust}
+        >
+          <canvas ref={ref} />
+          {point && (
+            <span
+              className="sample-target"
+              style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
+            />
+          )}
+        </button>
+        {point && <SampleLoupe source={source} x={point.x} y={point.y} />}
+      </div>
+      {!!choices.length && (
+        <fieldset aria-label="Colors in photo" className="photo-colors">
+          {choices.map((item) => (
+            <button
+              type="button"
+              key={item.hex}
+              style={{ backgroundColor: item.hex }}
+              aria-pressed={item.hex === color}
+              aria-label={`${titleCase(colorInfo(item.hex).name)} ${item.hex.toUpperCase()}`}
+              title={titleCase(colorInfo(item.hex).name)}
+              onClick={() => setPoint({ ...item })}
+            />
+          ))}
+        </fieldset>
+      )}
+    </>
+  )
+}
+
+export function ColorSampler({ file, main, compare, close, select }: Props) {
+  const [error, setError] = useState('')
+  const source = useRaster(file, setError)
+  const [color, setColor] = useState('')
+  return (
+    <Dialog
+      title={compare ? 'Sample fabric' : 'Pick a color'}
+      close={close}
+      className="review-sheet"
+    >
       {!source ? (
         <p className="preparing" role="status">
           {error || 'Preparing photo…'}
+          {error && (
+            <button type="button" className="note-link" onClick={close}>
+              Choose another photo
+            </button>
+          )}
         </p>
       ) : (
         <div className="photo-review sampler">
-          <p id="sample-help" className="hint">
-            Tap a swatch to see its source. Drag over the fabric or use the arrow keys for a precise
-            match.
-          </p>
-          <div className="photo-mat with-loupe">
-            <button
-              type="button"
-              className="photo-stage"
-              aria-label="Sample a color"
-              aria-describedby="sample-help"
-              style={{
-                width: `min(100%, calc(var(--photo-space) * ${source.width / source.height}))`,
-              }}
-              onPointerDown={move}
-              onPointerMove={move}
-              onKeyDown={adjust}
-            >
-              <canvas ref={ref} />
-              <span
-                className="sample-target"
-                style={{ left: `${point.x * 100}%`, top: `${point.y * 100}%` }}
-              />
-            </button>
-            <SampleLoupe source={source} x={point.x} y={point.y} />
-          </div>
-          {!!choices.length && (
-            <fieldset aria-label="Colors in photo" className="photo-colors">
-              {choices.map((item) => (
-                <button
-                  type="button"
-                  key={item.hex}
-                  style={{ backgroundColor: item.hex }}
-                  aria-pressed={item.hex === color}
-                  aria-label={`${titleCase(colorInfo(item.hex).name)} ${item.hex.toUpperCase()}`}
-                  title={titleCase(colorInfo(item.hex).name)}
-                  onClick={() => setPoint(item)}
-                />
-              ))}
-            </fieldset>
-          )}
+          <PhotoEyedropper source={source} color={color} choose={setColor} startOnFirst />
           <div role="status" className="sample-result">
             {color ? (
               <>
@@ -127,21 +162,27 @@ export function ColorSampler({ file, main, close, select }: Props) {
             )}
           </div>
           <div className="form-end">
-            <button
-              type="button"
-              className="button plain"
-              disabled={!color || !main || !validColor(main)}
-              onClick={() => select(color, true)}
-            >
-              Use as accent
-            </button>
+            {compare ? (
+              <button type="button" className="button plain" onClick={close}>
+                Back
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button plain"
+                disabled={!color || !main || !validColor(main)}
+                onClick={() => select(color, true)}
+              >
+                Use as accent
+              </button>
+            )}
             <button
               type="button"
               className="button solid"
               disabled={!color}
               onClick={() => select(color, false)}
             >
-              Use as main
+              {compare ? 'Compare with skin' : 'Use as main'}
             </button>
           </div>
         </div>

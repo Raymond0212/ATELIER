@@ -1,6 +1,7 @@
 import { samePiece } from './identity'
 import { eligiblePieces } from './matching'
 import { compatible } from './outfit'
+import { updateLinks } from './references'
 import { categories, occasions, type Piece, seasons, type Wardrobe } from './types'
 import { replaceMissingBase } from './wardrobe'
 
@@ -41,10 +42,7 @@ function applyTags(state: Wardrobe, items: Piece[], action: Extract<Organize, { 
   return {
     ...state,
     closet: state.closet.map(update),
-    saved: state.saved.map((look) => ({
-      ...look,
-      pieces: look.pieces.map(update),
-    })),
+    ...updateLinks(state, update),
   }
 }
 

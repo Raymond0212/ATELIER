@@ -1,5 +1,5 @@
 import { ChevronDown, Download, HardDrive, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Wardrobe } from '../domain/types'
 import {
   type CutoutStatus,
@@ -7,8 +7,8 @@ import {
   downloadCutout,
   removeCutoutFiles,
 } from '../photo/assistant'
+import { useUpdateGuard } from '../pwa/activation'
 import { userPhotos } from '../storage/database'
-import { AppUpdates } from './AppUpdates'
 
 const messages = {
   unavailable: 'Offline downloads need browser storage. Reopen ATELIER online to try again.',
@@ -32,10 +32,66 @@ function siteUsage() {
     .catch(() => '')
 }
 
-function LocalFiles({ wardrobe }: { wardrobe: Wardrobe }) {
+const retention = {
+  optional: 'Ask your browser to keep your wardrobe if this device runs low on space.',
+  pending: 'Requesting persistent storage…',
+  granted: 'Persistent storage is on. Clearing site data still removes your wardrobe.',
+  denied: 'Browser declined the request. You can still use your wardrobe and download backups.',
+  error: 'Couldn’t request persistent storage. Keep a backup of your wardrobe.',
+}
+
+function Retention() {
+  const [status, setStatus] = useState<keyof typeof retention>()
+  useEffect(() => {
+    const storage = navigator.storage
+    if (!storage?.persisted || !storage.persist) return
+    let live = true
+    void storage
+      .persisted()
+      .then((saved) => {
+        if (live) setStatus(saved ? 'granted' : 'optional')
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [])
+  if (!status) return null
+
+  async function request() {
+    setStatus('pending')
+    try {
+      setStatus((await navigator.storage.persist()) ? 'granted' : 'denied')
+    } catch {
+      setStatus('error')
+    }
+  }
+  return (
+    <div className="retention">
+      <p role="status">{retention[status]}</p>
+      {status === 'optional' && (
+        <button type="button" onClick={() => void request()}>
+          Request persistent storage
+        </button>
+      )}
+    </div>
+  )
+}
+
+interface FilesProps {
+  wardrobe: Wardrobe
+  onBusy: (busy: boolean) => void
+}
+function LocalFiles({ wardrobe, onBusy }: FilesProps) {
   const count = userPhotos(wardrobe).length
   const [status, setStatus] = useState<CutoutStatus>()
   const [busy, setBusy] = useState<'download' | 'remove'>()
+  useUpdateGuard(!!busy)
+  useLayoutEffect(() => {
+    if (!busy) return
+    onBusy(true)
+    return () => onBusy(false)
+  }, [busy, onBusy])
   const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState('')
   const [space, setSpace] = useState('')
@@ -85,7 +141,11 @@ function LocalFiles({ wardrobe }: { wardrobe: Wardrobe }) {
       <strong>
         {count} local {count === 1 ? 'photo' : 'photos'}
       </strong>
-      <p>{space} This count includes saved looks and archived pieces. Each photo counts once.</p>
+      <p>
+        {space} This count includes calendar entries, saved looks and archived pieces. Each photo
+        counts once.
+      </p>
+      <Retention />
       <div className="device-cutout">
         <span className="eyebrow">Automatic cutout</span>
         <p role="status">{messages[busy ?? status ?? 'checking']}</p>
@@ -155,21 +215,24 @@ function LocalFiles({ wardrobe }: { wardrobe: Wardrobe }) {
           </p>
         )}
       </div>
-      <AppUpdates />
     </div>
   )
 }
 
-export function OfflineTools({ wardrobe }: { wardrobe: Wardrobe }) {
+export function OfflineTools({ inactive, ...props }: FilesProps & { inactive: boolean }) {
   const [open, toggle] = useState(false)
   return (
-    <details className="offline-tools" onToggle={(event) => toggle(event.currentTarget.open)}>
+    <details
+      inert={inactive}
+      className="offline-tools"
+      onToggle={(event) => toggle(event.currentTarget.open)}
+    >
       <summary>
         <HardDrive size={19} />
         Storage &amp; offline
         <ChevronDown className="device-chevron" size={16} />
       </summary>
-      {open && <LocalFiles wardrobe={wardrobe} />}
+      {open && <LocalFiles {...props} />}
     </details>
   )
 }

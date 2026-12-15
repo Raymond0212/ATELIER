@@ -1,15 +1,18 @@
-import { Archive, ArrowRight, ArrowUpRight, Trash2 } from 'lucide-react'
+import { Archive, ArrowRight, ArrowUpRight, Crop, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { canSuggest, rankSwaps } from '../domain/advice'
+import { dateLabel, type Wear } from '../domain/calendar'
 import { labels, plurals, titleCase } from '../domain/labels'
 import { match } from '../domain/matching'
 import { compatible, conflicts } from '../domain/outfit'
 import { sampleId } from '../domain/pairings'
+import { nearFace } from '../domain/personal'
 import { pieceSearch } from '../domain/search'
 import type { Piece, Wardrobe } from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
 import { samples } from '../domain/wheel'
 import { Dialog } from './Dialog'
+import { PersonalFabric } from './FabricNotes'
 import { Photo } from './Photo'
 import { FindShade } from './PieceSwatches'
 import { SearchField } from './SearchField'
@@ -20,9 +23,14 @@ interface DetailProps {
   place: 'closet' | 'lookbook'
   close: () => void
   edit: () => void
+  editPhoto: () => void
   explore: (anchor: string) => void
   findShade: (hex: string) => void
+  wearHistory?: Wear
+  visitDay: (date: string) => void
   plan: () => void
+  personalize: (sample: string) => void
+  selectedSample?: string
   choose: (piece: Piece | null) => Promise<void>
   remove: () => void
   archive: () => void
@@ -38,9 +46,19 @@ function DetailColors({
   wardrobe,
   explore,
   findShade,
-}: Pick<DetailProps, 'piece' | 'wardrobe' | 'explore' | 'findShade'>) {
-  const [index, setIndex] = useState(0)
+  personalize,
+  selectedSample,
+}: Pick<
+  DetailProps,
+  'selectedSample' | 'piece' | 'wardrobe' | 'explore' | 'findShade' | 'personalize'
+>) {
   const entries = samples([piece])
+  const [index, setIndex] = useState(() =>
+    Math.max(
+      0,
+      entries.findIndex((item) => sampleId(item) === selectedSample),
+    ),
+  )
   const selected = entries[index] ?? entries[0]
   if (!selected) return null
   const canStyle = canSuggest(
@@ -90,6 +108,14 @@ function DetailColors({
         )}
         <FindShade sample={selected} closet={wardrobe.closet} find={findShade} />
       </div>
+      {nearFace(piece) && (
+        <PersonalFabric
+          profile={wardrobe.profile}
+          name={selected.accent ? `The accent in ${piece.name}` : piece.name}
+          hex={selected.shade.hex}
+          open={() => personalize(sampleId(selected))}
+        />
+      )}
     </>
   )
 }
@@ -100,10 +126,15 @@ export function PieceDetail({
   place,
   close,
   edit,
+  editPhoto,
   choose,
   explore,
   findShade,
   plan,
+  personalize,
+  selectedSample,
+  wearHistory,
+  visitDay,
   remove,
   archive,
   error,
@@ -144,10 +175,28 @@ export function PieceDetail({
       <div className="detail-body">
         <div className="detail-photo">
           <Photo piece={piece} alt={piece.name} />
+          {piece.photo && (
+            <button type="button" className="edit-photo" disabled={busy} onClick={editPhoto}>
+              <Crop size={15} /> Edit photo
+            </button>
+          )}
         </div>
         <h3>{piece.name}</h3>
         <p className="hint">{attributes(piece)}</p>
-        <DetailColors piece={piece} wardrobe={wardrobe} explore={explore} findShade={findShade} />
+        {wearHistory && (
+          <button type="button" className="last-worn" onClick={() => visitDay(wearHistory.last)}>
+            {wearHistory.count} {wearHistory.count === 1 ? 'wear' : 'wears'} · Last worn{' '}
+            {dateLabel(wearHistory.last, 'dated')} <ArrowUpRight size={15} />
+          </button>
+        )}
+        <DetailColors
+          personalize={personalize}
+          selectedSample={selectedSample}
+          piece={piece}
+          wardrobe={wardrobe}
+          explore={explore}
+          findShade={findShade}
+        />
         {piece.seasons?.length || piece.occasions?.length ? (
           <p className="hint">
             {[...(piece.seasons ?? []), ...(piece.occasions ?? [])].map(titleCase).join(' · ')}

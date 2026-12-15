@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { fitToMask, fullView, projectPoint, reposition, selectedArea } from './maskView'
+import {
+  fitToMask,
+  fullView,
+  outlinePoint,
+  projectPoint,
+  reposition,
+  selectedArea,
+} from './maskView'
 
 const middle = { x: 0.5, y: 0.5 }
 describe('Cutout detail tools', () => {
+  it('lets a fingertip reach the outermost pixel, with a narrower snap when magnified', () => {
+    expect(outlinePoint(3, 597, 400, 600, 1)).toEqual({ x: 0, y: 600 })
+    expect(outlinePoint(3, 597, 400, 600, 5)).toEqual({ x: 3, y: 597 })
+    expect(outlinePoint(399, 1, 400, 600, 5)).toEqual({ x: 400, y: 0 })
+    expect(outlinePoint(205, 149, 400, 600, 1)).toEqual({ x: 205, y: 149 })
+  })
   it('keeps the fabric between two fingers under their midpoint as the scale changes', () => {
     const point = { x: 0.4, y: 0.7 }
     const next = { x: 0.38, y: 0.63 }

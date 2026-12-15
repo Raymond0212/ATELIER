@@ -224,6 +224,103 @@ export function photoColors(input: Raster) {
   return choices.map(({ index, hex }) => ({ index, hex }))
 }
 
+// Once there is an opacity mask, the area of a dye is more meaningful
+// than its distance from the middle. Count related hues together so the
+// same thread in three lighting conditions can outrank a dark check.
+//
+// Pick a real pixel near a typical well-lit part of each group. The slight
+// preference for clear color only influences which pixel is picked. It
+// never changes that pixel, the stored photograph or a manual swatch.
+function representative(sorted: Pixel[], kind: 'light' | 'muted' | 'vivid') {
+  const quantile = kind === 'light' ? 0.62 : kind === 'muted' ? 0.58 : 0.7
+  const clarity = kind === 'light' ? 1 : 1.15
+  let a = 0,
+    b = 0
+  let weight = 0
+  for (const pixel of sorted) {
+    // In a mixed band of muted threads, weight a consistent hue more
+    // than gray pixels between threads. Keep a floor for actual neutrals.
+    const w = kind === 'muted' ? 0.025 ** 2 + pixel.a ** 2 + pixel.b ** 2 : 1
+    a += w * pixel.a
+    b += w * pixel.b
+    weight += w
+  }
+  const center = {
+    l: sorted[Math.floor(sorted.length * quantile)].l,
+    a: (clarity * a) / weight,
+    b: (clarity * b) / weight,
+  }
+  return sorted.reduce((best, pixel) =>
+    squaredDistance(pixel, center) < squaredDistance(best, center) ? pixel : best,
+  )
+}
+
+function maskedSwatches(pixels: Pixel[]) {
+  // Muted fabrics have unreliable hue. Use three value bands for them
+  // and twelve circular 30° sectors for stronger colors.
+  const bands = Array.from({ length: 15 }, () => [] as Pixel[])
+  for (const p of pixels) {
+    const sector = Math.round((Math.atan2(p.b, p.a) * 6) / Math.PI)
+    const band =
+      Math.hypot(p.a, p.b) > 0.07 ? 3 + ((sector + 12) % 12) : p.l < 0.37 ? 0 : p.l < 0.68 ? 1 : 2
+    bands[band].push(p)
+  }
+  function measure(points: Pixel[], vivid: boolean) {
+    const pixel = representative(points, vivid ? 'vivid' : 'muted')
+    const c = Math.hypot(pixel.a, pixel.b)
+    // In near ties let a colorful stripe lead. A small bright badge
+    // still cannot displace the body of the garment.
+    const score = points.length * (1 + Math.min(0.13, c) * 4)
+    return { points, pixel, c, score }
+  }
+  const groups = bands
+    .flatMap((points, index) => {
+      if (!points.length) return []
+      points.sort((a, b) => a.l - b.l)
+      // A clear gap, e.g. two blue stripes, is different from a smooth fold.
+      const min = Math.ceil(pixels.length * 0.1)
+      for (let i = min; i <= points.length - min; i++) {
+        if (points[i].l - points[i - 1].l > 0.14) {
+          return [measure(points.slice(0, i), index >= 3), measure(points.slice(i), index >= 3)]
+        }
+      }
+      return [measure(points, index >= 3)]
+    })
+    .sort((a, b) => b.score - a.score)
+  const [main, ...others] = groups
+  let accent: Pixel | undefined
+  let best = 0
+  for (const { pixel, points, score, c } of others) {
+    // A small pop should repeat inside the garment. Hardware or a hanger
+    // left on the edge of a cutout is rarely part of its palette.
+    const size = points.length / pixels.length
+    if (size < 0.012) continue
+    if (size < 0.05 && points.filter((p) => p.tile < 16 || p.edge).length > points.length * 0.8)
+      continue
+    if (score < main.score * 0.125) {
+      if (c < 0.09 || main.c > 0.08) continue
+      const counts = new Uint16Array(64)
+      for (const p of points) if (!p.edge) counts[p.tile]++
+      const tiles = Array.from(counts.keys()).filter((i) => counts[i] >= 2)
+      const rows = new Set(tiles.map((i) => Math.floor(i / 8)))
+      const columns = new Set(tiles.map((i) => i % 8))
+      if (Math.max(rows.size, columns.size) < 3) continue
+    }
+    const hue = Math.hypot(pixel.a - main.pixel.a, pixel.b - main.pixel.b)
+    const value = Math.abs(pixel.l - main.pixel.l)
+    if (hue < 0.05 && value < 0.19) continue
+    if (squaredDistance(main.pixel, pixel) < 0.1 ** 2) continue
+    const difference = Math.min(0.65, Math.hypot(value, 3 * hue))
+    const print = c > 0.085 ? (main.c < 0.07 ? 4 : 1.5) : 1
+    const priority = Math.sqrt(score) * difference * print * (1 + Math.min(0.2, c) * 3)
+    if (priority > best) {
+      best = priority
+      accent = pixel
+    }
+  }
+  return accent ? [main.pixel.hex, accent.hex] : [main.pixel.hex]
+}
+
 export function suggestSwatches(input: Raster) {
   const { width, height } = input
   const { pixels, cutout, border } = collect(input)
@@ -247,9 +344,12 @@ export function suggestSwatches(input: Raster) {
     center.filter((p) => p.l < 0.35).length < center.length * 0.025
   ) {
     light.sort((a, b) => a.l - b.l)
-    return [light[Math.floor(light.length * 0.62)].hex]
+    return [
+      cutout ? representative(light, 'light').hex : light[Math.floor(light.length * 0.62)].hex,
+    ]
   }
-  const colors = ranked(pixels, cutout, border, 7)
+  if (cutout) return maskedSwatches(pixels)
+  const colors = ranked(pixels, false, border, 7)
   const main = colors[0]
   // Without a mask, isolated areas of flooring or bedding are easy to
   // confuse with accents. A fabric pattern recurs alongside the main color.
@@ -265,7 +365,7 @@ export function suggestSwatches(input: Raster) {
   function isPrint(item: typeof main) {
     if (
       !neutralMain ||
-      (!cutout && item.borderShare > 0.35) ||
+      item.borderShare > 0.35 ||
       item.points.length < pixels.length * 0.01 ||
       Math.hypot(item.pixel.a, item.pixel.b) < 0.087
     )
@@ -276,10 +376,9 @@ export function suggestSwatches(input: Raster) {
     if (item.weight < main.weight * 0.13 && !isPrint(item)) return false
     const hueDifference = Math.hypot(item.pixel.a - main.pixel.a, item.pixel.b - main.pixel.b)
     const lightDifference = Math.abs(item.pixel.l - main.pixel.l)
-    const check = !cutout && item.weight > main.weight * 0.5 && lightDifference > 0.19
+    const check = item.weight > main.weight * 0.5 && lightDifference > 0.19
     if (!check && hueDifference < 0.048 && lightDifference < 0.235) return false
     if (squaredDistance(main.pixel, item.pixel) < 0.1 ** 2) return false
-    if (cutout) return true
     const shared = item.areas.filter(
       (n, i) => n >= tileThreshold && main.areas[i] >= tileThreshold,
     ).length

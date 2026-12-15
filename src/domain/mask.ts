@@ -103,6 +103,7 @@ export function toMask(scores: Float32Array) {
 }
 
 export type Brush = 'erase' | 'restore'
+export type AreaAction = Brush | 'keep'
 interface Stroke {
   x: number
   y: number
@@ -146,6 +147,25 @@ export class MaskHistory {
     this.remember(this.alpha.slice())
     for (let i = 0; i < area.length; i++) this.alpha[area[i]] = value
     return 'changed'
+  }
+  // Mix only the alpha plane. Keeping a shape clips the current mask,
+  // restoring reveals the original photo inside it. No RGB pixels change.
+  correctArea(action: AreaAction, coverage: Uint8ClampedArray) {
+    this.cancel()
+    if (coverage.length !== this.alpha.length || !coverage.some((a) => a > 0)) return false
+    const next = new Uint8ClampedArray(coverage.length)
+    let changed = false
+    for (let i = 0; i < coverage.length; i++) {
+      const old = this.alpha[i]
+      const strength = coverage[i] / 255
+      const amount = action === 'keep' ? 1 - strength : strength
+      next[i] = old + ((action === 'restore' ? 255 : 0) - old) * amount
+      if (next[i] !== old) changed = true
+    }
+    if (!changed || !next.some((a) => a >= 128)) return false
+    this.remember(this.alpha.slice())
+    this.alpha.set(next)
+    return true
   }
   begin(brush: Brush, x: number, y: number, radius: number) {
     this.cancel()

@@ -286,3 +286,30 @@ test('Undo keeps the current look visible until storage has accepted the earlier
   await page.reload()
   await expect.poll(names).toEqual(start)
 })
+
+test('a missing app script has a recovery path which preserves local clothes', async ({ page }) => {
+  await page.route('**/assets/index-*.js', (route) => route.abort())
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'Reload ATELIER' })).toBeVisible({ timeout: 7000 })
+  await page.unroute('**/assets/index-*.js')
+  await page.getByRole('link', { name: 'Reload ATELIER' }).click()
+  await expect(page.getByRole('button', { name: 'Closet (10)' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Reload ATELIER' })).toHaveCount(0)
+})
+test('returning from a suspended page re-reads saved items when messaging is unavailable', async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'BroadcastChannel', { value: undefined })
+  })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Closet (10)' })).toBeVisible()
+  const other = await context.newPage()
+  await other.goto('/')
+  await addPiece(other, 'Added while suspended')
+  await page.evaluate(() =>
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+  )
+  await expect(page.getByRole('button', { name: 'Closet (11)' })).toBeVisible()
+})
