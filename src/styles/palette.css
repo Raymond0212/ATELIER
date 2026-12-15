@@ -1,0 +1,118 @@
+.outfit-palette {
+  display: flex;
+  height: 55px;
+  margin: 20px 0;
+  border: 1px solid #0e100e0d;
+}
+.outfit-palette > * {
+  flex: 3;
+}
+.outfit-palette > [data-accent="true"] {
+  flex: 1;
+}
+.look .outfit-palette {
+  height: 8px;
+  margin: 0 0 12px;
+}
+.explore-palette .outfit-palette {
+  min-width: 0;
+  margin-bottom: 0;
+  gap: 2px;
+  border: 0;
+}
+.explore-color {
+  min-width: min(44px, 11%);
+  box-shadow: inset 0 0 0 1px #1919160c;
+}
+.explore-color[aria-pressed="true"] {
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    inset 0 0 0 4px var(--paper);
+}
+.explore-color:focus-visible {
+  z-index: 1;
+  outline-color: var(--ink);
+  box-shadow: inset 0 0 0 3px var(--paper);
+}
+.swatch-reading {
+  color: var(--quiet);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 9px 0 16px;
+  overflow-wrap: anywhere;
+}
+.swatch-reading .between {
+  gap: 8px;
+}
+.swatch-reading strong {
+  color: var(--ink);
+  font-weight: 550;
+  font-size: 14px;
+}
+.swatch-reading .between > :last-child {
+  flex-shrink: 0;
+}
+.swatch-reading button {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 36px;
+}
+@media (hover: hover) {
+  .explore-color:hover {
+    box-shadow:
+      inset 0 0 0 2px var(--ink),
+      inset 0 0 0 3px var(--paper);
+  }
+}
+.palette-choice {
+  border: 0;
+  min-width: 0;
+}
+.palette-choice legend {
+  font-size: 10px;
+  padding: 0;
+  margin-bottom: 12px;
+}
+.palette-choice > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--border);
+}
+.palette-choice button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 6px 4px;
+}
+.palette-choice button[aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+}
+.style-note,
+.swap-why {
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  margin-top: 10px;
+}
+.swap-why {
+  font-size: 14px;
+  color: var(--quiet);
+}
+.suggestion .piece-swatches {
+  margin-top: 8px;
+}
+.why-score {
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.why-score summary {
+  padding-block: 17px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.why-score .hint {
+  margin: 0;
+  padding: 0;
+  border: none;
+}

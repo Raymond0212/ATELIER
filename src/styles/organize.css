@@ -1,0 +1,230 @@
+.closet-heading {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 18px;
+}
+.closet-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 14px;
+}
+.closet-title .eyebrow {
+  color: var(--quiet);
+}
+.closet-actions,
+.scope-link,
+.selection-state,
+.selection-ops,
+.selection-summary,
+.selection-photos,
+.tag-modes {
+  display: flex;
+  align-items: center;
+}
+.closet-actions {
+  margin-left: auto;
+  gap: 20px;
+}
+.scope-link,
+.select-all {
+  min-height: 44px;
+  font-size: 14px;
+  gap: 7px;
+}
+.selection-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  border-block: 1px solid var(--line);
+  padding: 6px 0;
+  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 24px;
+  font-size: 14px;
+}
+.selection-state {
+  gap: 10px;
+}
+.selection-state .icon-button {
+  margin-left: -10px;
+}
+.select-all {
+  margin-left: auto;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+.scope-link:hover,
+.select-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.selection-ops {
+  gap: 8px;
+}
+.selection-ops .button {
+  padding-inline: 20px;
+  min-height: 44px;
+}
+.closet-item[aria-pressed] {
+  scroll-margin-top: 68px;
+}
+.closet-item[aria-pressed="true"] .closet-photo {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.selection-tick {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 25px;
+  height: 25px;
+  background: var(--paper);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid #66645f;
+}
+[aria-pressed="true"] .selection-tick {
+  color: var(--paper);
+  background: var(--ink);
+  border: 1px solid var(--paper);
+}
+.organize-body {
+  display: grid;
+  gap: 18px;
+  padding: var(--pad);
+  line-height: 1.55;
+  font-size: 15px;
+}
+.organize-sheet {
+  scroll-padding-block: 76px calc(76px + var(--safe-b));
+}
+.organize-sheet .form-end {
+  margin-top: 0;
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  position: sticky;
+  bottom: 0;
+  padding: 14px var(--pad);
+}
+.tag-modes {
+  border-bottom: 1px solid var(--line);
+}
+.tag-modes button {
+  min-height: 44px;
+  flex: 1;
+  font-size: 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--quiet);
+}
+.tag-modes button[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.export-list {
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+}
+.export-list summary {
+  cursor: pointer;
+  padding-block: 13px;
+}
+.export-list ul {
+  list-style: none;
+  padding: 0 0 12px;
+  color: var(--quiet);
+}
+.export-list li {
+  overflow-wrap: anywhere;
+}
+.selection-summary {
+  gap: 18px;
+  font: 26px / 1.1 var(--serif);
+  overflow-wrap: anywhere;
+}
+.selection-photos {
+  gap: 3px;
+  flex-shrink: 0;
+}
+.selection-photos span {
+  width: clamp(36px, 12vw, 57px);
+  height: clamp(48px, 14vw, 68px);
+  padding: 2px;
+  background: var(--tile);
+}
+.selection-photos span:only-child {
+  width: 84px;
+  height: 100px;
+}
+.archive-piece {
+  display: flex;
+  margin: 9px auto 0;
+  color: var(--quiet);
+}
+@media (max-width: 840px) {
+  .closet-title {
+    flex-direction: column;
+  }
+  .closet-heading {
+    gap: 4px 10px;
+  }
+  .closet-actions {
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+  .scope-link {
+    font-size: 13px;
+  }
+  .selection-bar {
+    grid-template-columns: 1fr;
+    margin-top: -10px;
+    gap: 4px;
+    padding-bottom: 10px;
+  }
+  .selection-state {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .select-all {
+    font-size: 13px;
+  }
+  .selection-ops .button {
+    flex: 1;
+    padding-inline: 8px;
+  }
+  .closet-item[aria-pressed] {
+    scroll-margin-top: 124px;
+  }
+}
+@media (max-width: 400px) {
+  .selection-ops .button {
+    letter-spacing: 0.05em;
+    padding-inline: 4px;
+    gap: 6px;
+  }
+}
+@media (max-width: 368px) {
+  .selection-ops .button svg {
+    display: none;
+  }
+  .closet-actions {
+    gap: 12px;
+  }
+  .closet-actions .select-pieces svg {
+    display: none;
+  }
+  .scope-link {
+    font-size: 12px;
+  }
+  .organize-sheet .form-end .solid {
+    padding-inline: 11px;
+  }
+}
+@media (min-width: 760px) {
+  .closet-heading {
+    margin-bottom: 32px;
+  }
+}

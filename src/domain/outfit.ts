@@ -1,0 +1,29 @@
+import type { Category, Outfit, Piece } from './types'
+
+export const separateRows = ['hat', 'top', 'bottom', 'shoes'] as const
+const dressRows = ['hat', 'dress', 'shoes'] as const
+
+export function rowsFor(outfit: Outfit): readonly Category[] {
+  return outfit.dress ? dressRows : separateRows
+}
+
+export function emptyOutfit(): Outfit {
+  return { hat: null, top: null, bottom: null, dress: null, shoes: null }
+}
+
+export function conflicts(category: Category, other: Category) {
+  return (
+    (category === 'dress' && (other === 'top' || other === 'bottom')) ||
+    (other === 'dress' && (category === 'top' || category === 'bottom'))
+  )
+}
+
+export function compatible(outfit: Outfit, category: Category) {
+  return category === 'dress'
+    ? !outfit.top && !outfit.bottom
+    : !outfit.dress || !conflicts(category, 'dress')
+}
+
+export function canSave(pieces: Piece[]) {
+  return pieces.length >= 2 || (pieces.length === 1 && pieces[0].category === 'dress')
+}

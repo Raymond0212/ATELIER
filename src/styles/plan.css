@@ -1,0 +1,228 @@
+.look-context,
+.plan-open,
+.plan-pages,
+.plan-anchor,
+.plan-change {
+  display: flex;
+  align-items: center;
+}
+.look-context {
+  justify-content: space-between;
+  padding: 0 var(--inset);
+  min-width: 0;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.look-context .silhouette {
+  flex-shrink: 0;
+  gap: 2px;
+}
+.look-context .silhouette button {
+  padding: 0 10px;
+}
+.plan-open {
+  min-height: 44px;
+  min-width: 0;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-align: left;
+}
+.plan-open:only-child {
+  margin-left: auto;
+}
+.plan-open span {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.plan-action,
+.build-around {
+  margin-top: 18px;
+}
+.build-around + .detail-actions {
+  margin-top: 9px;
+}
+.plan-sheet {
+  scroll-padding-block: 84px;
+  height: min(860px, calc(100dvh - max(16px, var(--safe-t))));
+}
+.plan-body {
+  min-height: calc(100% - 69px);
+  display: flex;
+  flex-direction: column;
+  padding: var(--pad) var(--pad) 0;
+}
+.plan-anchor,
+.plan-change {
+  font-size: 14px;
+  gap: 8px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.plan-anchor {
+  margin-bottom: 16px;
+}
+.plan-tags {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.plan-tags .field {
+  min-width: 0;
+}
+.plan-tags + .palette-choice {
+  margin-top: 18px;
+}
+.plan-switch {
+  margin: 18px 0 12px;
+  min-height: 44px;
+  gap: 8px;
+}
+.plan-switch .eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.095em;
+  line-height: 1.5;
+}
+.plan-switch p {
+  color: var(--quiet);
+  margin-top: 4px;
+  font-size: 12px;
+}
+.plan-pages {
+  white-space: nowrap;
+  margin-right: -10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.plan-pieces {
+  display: flex;
+  gap: 6px;
+}
+.plan-pieces > div {
+  flex: 1;
+  min-width: 0;
+}
+.plan-photo {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: clamp(100px, 18dvh, 170px);
+  background: var(--tile);
+  padding: 6px;
+}
+.plan-lock {
+  display: inline-flex;
+  border-radius: 50%;
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 5px;
+}
+.plan-pieces > div > span {
+  font-size: 13px;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.plan-body .outfit-palette {
+  margin: 14px 0;
+  height: 22px;
+}
+.why-plan {
+  margin-block: 16px 18px;
+  overflow-wrap: anywhere;
+}
+.why-plan h3 {
+  font-size: clamp(28px, 7vw, 36px);
+}
+.why-plan p {
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.why-plan .plan-coverage {
+  font-size: 13px;
+  color: var(--quiet);
+}
+.plan-body .form-end {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  z-index: 1;
+}
+.plan-body .form-end .solid {
+  flex: 1;
+}
+@media (max-width: 380px) {
+  .look-context .silhouette button {
+    padding-inline: 6px;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+  }
+  .plan-open {
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    gap: 4px;
+  }
+  .plan-open svg:last-child {
+    display: none;
+  }
+  .plan-tags {
+    gap: 8px;
+  }
+  .plan-tags .select-wrap select {
+    padding: 9px 25px 9px 9px;
+  }
+  .plan-tags .select-wrap svg {
+    right: 7px;
+  }
+  .plan-pages .icon-button {
+    min-width: 38px;
+    width: 38px;
+  }
+  .plan-pieces > div > span {
+    font-size: 12px;
+  }
+}
+@media (min-width: 580px) {
+  .plan-body {
+    min-height: calc(100% - 80px);
+  }
+}
+@media (max-width: 579px) {
+  .plan-sheet {
+    height: min(822px, calc(100dvh - max(16px, var(--safe-t))));
+  }
+}
+@media (max-height: 710px) {
+  .plan-body {
+    padding-top: 14px;
+  }
+  .plan-switch {
+    margin: 12px 0 8px;
+  }
+  .plan-anchor {
+    margin-bottom: 12px;
+  }
+  .plan-tags + .palette-choice {
+    margin-top: 12px;
+  }
+}
+@media (min-width: 900px) {
+  .look-context {
+    padding: 0;
+  }
+}

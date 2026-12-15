@@ -1,0 +1,67 @@
+import { samePiece } from '../domain/identity'
+import { compatible } from '../domain/outfit'
+import type { Look, Piece, Wardrobe } from '../domain/types'
+import type { readBackup } from './backup'
+import { userPhotos } from './database'
+
+type Backup = Awaited<ReturnType<typeof readBackup>>
+const records = (state: Wardrobe) => [
+  ...state.closet,
+  ...(state.archived ?? []),
+  ...state.saved.flatMap((look) => look.pieces),
+]
+const combination = (look: Look) => JSON.stringify(look.pieces.map((p) => p.id).sort())
+
+// Additions only. An archived piece or one kept solely by a saved look is
+// still known. Never reintroduce it into the active closet or silently let
+// an incoming photo ID change the image used by an existing garment.
+export function mergeBackup(local: Wardrobe, backup: Backup) {
+  const known = new Map(records(local).map((piece) => [piece.id, piece]))
+  const localPhotos = new Set(userPhotos(local))
+  const incoming = backup.wardrobe
+  const conflicts = new Set<string>()
+  for (const item of records(incoming)) {
+    const existing = known.get(item.id)
+    if (existing ? !samePiece(existing, item) : item.photo && localPhotos.has(item.photo)) {
+      conflicts.add(item.id)
+    }
+  }
+  const unseen = (item: Piece) => !known.has(item.id) && !conflicts.has(item.id)
+  const active = incoming.closet.filter(unseen)
+  const archived = incoming.archived?.filter(unseen) ?? []
+  const ids = new Set(local.saved.map((item) => item.id))
+  const keys = new Set(local.saved.map(combination))
+  const looks = incoming.saved.filter((look) => {
+    if (ids.has(look.id) || look.pieces.some((p) => conflicts.has(p.id))) return false
+    const key = combination(look)
+    if (keys.has(key)) return false
+    keys.add(key)
+    return true
+  })
+  let outfit = local.outfit
+  if (!local.closet.length && active.length) {
+    outfit = { ...outfit }
+    for (const { category, id } of active) {
+      if (compatible(outfit, category)) outfit[category] ??= id
+    }
+  }
+  const wardrobe: Wardrobe = {
+    ...local,
+    outfit,
+    closet: [...active, ...local.closet],
+    archived: archived.length ? [...archived, ...(local.archived ?? [])] : local.archived,
+    saved: [...looks, ...local.saved],
+  }
+  const needed = new Set(userPhotos(wardrobe))
+  const photos = new Map(
+    [...backup.photos].filter(([key]) => !localPhotos.has(key) && needed.has(key)),
+  )
+  return {
+    wardrobe,
+    photos,
+    conflicts: conflicts.size,
+    added: { active: active.length, archived: archived.length, looks: looks.length },
+  }
+}
+
+export type Merge = ReturnType<typeof mergeBackup>
