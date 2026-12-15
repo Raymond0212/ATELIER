@@ -40,4 +40,9 @@ ATELIER starts empty and stores your wardrobe in this browser on this device. On
 
 **Back up before switching devices or clearing browser data.** Choose **Manage closet → Download backup** and keep the unencrypted ZIP private. Personal color preferences are included only if you opt in. Use **Restore backup** to bring your wardrobe to another device.
 
+## License
+
+ATELIER is available for **noncommercial use only**. You may use, modify and share it for free under the [ATELIER Noncommercial License](LICENSE). Commercial use, including internal business use and ad-supported hosting, requires prior written permission.
+
+
 [Setup and instructions for developers and coding agents](AGENTS.md)
