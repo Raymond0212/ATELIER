@@ -1,4 +1,6 @@
+import { t } from '../i18n'
 import { colorInfo, squaredDistance } from './color'
+import { term } from './labels'
 import type { ColorProfile, Piece } from './types'
 import { type Shade, shadeOf, swatches } from './wheel'
 
@@ -113,13 +115,21 @@ export function frameNote(piece: Piece, profile: ColorProfile) {
   const { light, difference } = separation(colorInfo(profile.swatch), shade)
   const intensity = contrastLabel(difference)
   const change =
-    Math.abs(light) < 0.075 ? 'close in lightness to' : light > 0 ? 'lighter than' : 'darker than'
+    Math.abs(light) < 0.075
+      ? t('depth.similar')
+      : light > 0
+        ? t('depth.lighter')
+        : t('depth.darker')
   const warmth = warmthOf(shade)
   const extra =
-    warmth && profile.warmth === warmth
-      ? ` It also matches your preference for ${warmth} colors.`
-      : ''
-  return `The ${shade.name} in “${piece.name}” is ${change} your skin swatch. It creates a ${intensity} contrast near your face.${extra}`
+    warmth && profile.warmth === warmth ? t('personal.warmth', { warmth: term(warmth) }) : ''
+  return t('personal.frame', {
+    color: term(shade.name),
+    name: piece.name,
+    comparison: change,
+    level: term(intensity),
+    extra,
+  })
 }
 
 // Each row offers several depths of one color family. Choose at most one

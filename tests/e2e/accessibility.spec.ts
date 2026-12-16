@@ -271,3 +271,32 @@ test('existing garment photos can be edited and reviewed accessibly', async ({ p
   await page.getByRole('checkbox').waitFor()
   await check('Photo changes')
 })
+
+cleanTest('Simplified Chinese has named controls and valid language metadata', async ({ page }) => {
+  const check = scan(page)
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await seed(page, {
+    ...owned,
+    profile: { swatch: '#d8ab90', effect: 'soft', warmth: 'cool' },
+    closet: owned.closet.map((p) => (p.id === 'owned-c1' ? { ...p, colors: ['#14305a'] } : p)),
+  })
+  await page.goto('/')
+  await tap('Manage closet')
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('zh-CN')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+  await check('管理衣橱')
+  await tap('关闭')
+  await check('穿搭')
+  await tap('肤色')
+  await expect(page.getByRole('button', { name: /^预览穿搭，使用/ })).toBeVisible()
+  await check('我的色彩')
+  await tap('完成')
+  await tap('日历')
+  await check('日历')
+  await tap('添加单品')
+  await page.getByRole('dialog').getByLabel('单品照片').setInputFiles('public/garments/c1.jpg')
+  await tap('抠图')
+  await tap('手动擦除')
+  await tap('放大')
+  await check('修整抠图')
+})

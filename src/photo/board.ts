@@ -1,7 +1,8 @@
 import { type Box, boardSize, compose, type Layout } from '../domain/board'
-import { labels, pieceCount } from '../domain/labels'
+import { categoryLabel, pieceCount } from '../domain/labels'
 import { fitToMask } from '../domain/maskView'
 import type { Piece, Tone } from '../domain/types'
+import { t } from '../i18n'
 import { loadPhoto } from '../storage/photo'
 
 export const papers = {
@@ -29,7 +30,7 @@ export async function boardPhoto(file: Blob) {
   const image = await loadPhoto(file)
   const { width, height } = image
   const pixels = image.getContext('2d')?.getImageData(0, 0, width, height)
-  if (!pixels) throw new Error('This image could not be read.')
+  if (!pixels) throw new Error(t('board.unreadable'))
   const crop = fitToMask(pixels.data, width, height, 4)
   return {
     image,
@@ -46,7 +47,7 @@ function rectangle(ctx: Ctx, box: Box, color: string) {
   ctx.fillStyle = color
   ctx.fillRect(box.x, box.y, box.w, box.h)
 }
-function fabric(ctx: Ctx, piece: Piece, rect: Box) {
+function fabric(ctx: Ctx, piece: Piece, rect: Box, language: string) {
   ctx.save()
   const { x, y, w, h } = rect
   const [main, accent] = piece.colors ?? [cloth[piece.tone]]
@@ -79,7 +80,12 @@ function fabric(ctx: Ctx, piece: Piece, rect: Box) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillStyle = '#1c1b17'
-  ctx.fillText(labels[piece.category].toUpperCase(), x + w / 2, y + h / 2, sw * 0.84)
+  ctx.fillText(
+    categoryLabel(piece.category).toLocaleUpperCase(language),
+    x + w / 2,
+    y + h / 2,
+    sw * 0.84,
+  )
   ctx.restore()
 }
 
@@ -87,15 +93,15 @@ export function paintBoard(
   canvas: HTMLCanvasElement,
   pieces: Piece[],
   photos: Map<string, BoardPhoto>,
-  options: { paper: Paper; layout: Layout; title: string },
+  options: { paper: Paper; layout: Layout; title: string; language: string },
 ) {
-  const { paper, layout, title } = options
+  const { paper, layout, title, language } = options
   const { ink, base, tile, rule } = papers[paper]
   const { width, height } = boardSize
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Could not draw the outfit board.')
+  if (!ctx) throw new Error(t('board.cannotDraw'))
   const frames = pieces.map((piece) => {
     const source = piece.photo && photos.get(piece.photo)
     return {
@@ -114,11 +120,11 @@ export function paintBoard(
   ctx.textAlign = 'right'
   ctx.font = small
   ctx.letterSpacing = '4px'
-  ctx.fillText(pieceCount(pieces.length).toUpperCase(), 1025, 90)
+  ctx.fillText(pieceCount(pieces.length).toLocaleUpperCase(language), 1025, 90)
   rectangle(ctx, { x: 56, y: 124, w: 968, h: 2 }, rule)
   for (const { category, cell, photo } of cells) {
     const item = pieces.find((piece) => piece.category === category)
-    if (!item) throw new Error('A garment is missing from this outfit.')
+    if (!item) throw new Error(t('board.incomplete'))
     const src = item.photo && photos.get(item.photo)
     if (layout === 'grid') rectangle(ctx, cell, tile)
     ctx.save()
@@ -139,7 +145,7 @@ export function paintBoard(
         photo.w,
         photo.h,
       )
-    else fabric(ctx, item, photo)
+    else fabric(ctx, item, photo, language)
     ctx.restore()
   }
   ctx.textAlign = 'left'

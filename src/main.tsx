@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
+import { t } from './i18n'
 import { DatabaseContext, type Session, startSession, temporarySession } from './storage/session'
 import './styles/base.css'
 import './styles/lookbook.css'
@@ -22,6 +23,7 @@ import './styles/updates.css'
 import './styles/board.css'
 import './styles/calendar.css'
 import './styles/landscape.css'
+import './styles/chinese.css'
 
 const element = document.getElementById('root')
 if (!element) throw new Error('Missing root')
@@ -32,14 +34,14 @@ const waiting = window.setTimeout(() => {
     <main className="opening">
       <h1 className="brand">ATELIER</h1>
       <p className="hint" role="status">
-        Opening your wardrobe…
+        {t('boot.opening')}
       </p>
       <button
         className="button outline"
         type="button"
         onClick={() => void temporarySession().then(open)}
       >
-        Use a temporary closet
+        {t('boot.temporary')}
       </button>
     </main>,
   )

@@ -5,18 +5,18 @@ import type { Piece } from './types'
 // These anchors are an editorial convention, not a pigment conversion.
 // Measurements of lightness and chroma always use the original Oklab data.
 export const wheel = [
-  { name: 'Red', hex: '#c9332c' },
-  { name: 'Red-orange', hex: '#e0622a' },
-  { name: 'Orange', hex: '#df8020' },
-  { name: 'Yellow-orange', hex: '#d99819' },
-  { name: 'Yellow', hex: '#e5d134' },
-  { name: 'Yellow-green', hex: '#86ac44' },
-  { name: 'Green', hex: '#37844b' },
-  { name: 'Blue-green', hex: '#1e8581' },
-  { name: 'Blue', hex: '#2d60a6' },
-  { name: 'Blue-violet', hex: '#5d51aa' },
-  { name: 'Violet', hex: '#874da1' },
-  { name: 'Red-violet', hex: '#b13d83' },
+  { name: 'wheel.red', hex: '#c9332c' },
+  { name: 'wheel.redOrange', hex: '#e0622a' },
+  { name: 'wheel.orange', hex: '#df8020' },
+  { name: 'wheel.yellowOrange', hex: '#d99819' },
+  { name: 'wheel.yellow', hex: '#e5d134' },
+  { name: 'wheel.yellowGreen', hex: '#86ac44' },
+  { name: 'wheel.green', hex: '#37844b' },
+  { name: 'wheel.blueGreen', hex: '#1e8581' },
+  { name: 'wheel.blue', hex: '#2d60a6' },
+  { name: 'wheel.blueViolet', hex: '#5d51aa' },
+  { name: 'wheel.violet', hex: '#874da1' },
+  { name: 'wheel.redViolet', hex: '#b13d83' },
 ] as const
 const anchors = wheel.map((stop) => colorInfo(stop.hex).h)
 anchors.push(anchors[0] + 360)

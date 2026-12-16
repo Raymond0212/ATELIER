@@ -2,6 +2,7 @@ import { Scissors } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { type Frame, fullFrame } from '../domain/framing'
 import { fittedFrame } from '../domain/maskView'
+import { t } from '../i18n'
 import { cutoutReady, removeBackground } from '../photo/assistant'
 import { editableLayer, modelLayer, projectMask } from '../photo/layer'
 import { renderFrame } from '../storage/photo'
@@ -81,9 +82,7 @@ export function useAutoCutout({ source, frame, group, automatic, apply, fail }: 
     void cutoutReady().then((cached) => {
       if (!current) return
       if (!cached && !navigator.onLine) {
-        failure(
-          'Automatic cutout needs its first download. You can still use Cutout to erase by hand or keep this photo offline.',
-        )
+        failure(t('auto.offline'))
         return
       }
       ready(cached)
@@ -110,15 +109,11 @@ export function useAutoCutout({ source, frame, group, automatic, apply, fail }: 
   }, [source, frame, step])
   const asking = step === 'ask'
   const prompt = asking && (
-    <Dialog title="Auto cutout" close={() => go('idle')} className="confirm">
+    <Dialog title={t('cutout.auto')} close={() => go('idle')} className="confirm">
       <div className="confirm-body cutout-question">
-        <p>
-          {remaining ? 'Review each cutout one at a time.' : 'Preview the cutout before saving.'}{' '}
-          You can touch up edges or keep the original background.
-        </p>
+        <p>{t('auto.preview', { instruction: remaining ? t('auto.each') : t('auto.one') })}</p>
         <p className="hint">
-          {local ? 'Ready offline.' : 'Optional 19.5 MB download on first use.'} Photos stay on this
-          device.
+          {t('auto.privacy', { download: local ? t('cutout.ready') : t('cutout.optional') })}
         </p>
         {!!remaining && (
           <button
@@ -129,7 +124,7 @@ export function useAutoCutout({ source, frame, group, automatic, apply, fail }: 
               go('run')
             }}
           >
-            <Scissors size={16} /> Preview all {remaining + 1}
+            <Scissors size={16} /> {t('auto.all', { count: remaining + 1 })}
           </button>
         )}
         <button
@@ -140,7 +135,7 @@ export function useAutoCutout({ source, frame, group, automatic, apply, fail }: 
             go('run')
           }}
         >
-          {remaining ? 'This photo only' : 'Preview cutout'}
+          {remaining ? t('auto.this') : t('auto.previewCutout')}
         </button>
       </div>
     </Dialog>
@@ -151,11 +146,11 @@ export function useAutoCutout({ source, frame, group, automatic, apply, fail }: 
     prompt,
     notice,
     stop: () => {
-      announce(batch ? 'Batch cutouts stopped.' : 'Auto cutout stopped.')
+      announce(batch ? t('auto.stoppedBatch') : t('auto.stopped'))
       stop()
     },
     busy: step === 'checking' || step === 'run',
-    status: finding ? 'Finding edges on this device…' : 'Preparing cutout…',
+    status: finding ? t('cutout.finding') : t('cutout.preparing'),
     start: () => {
       announce('')
       setFinding(false)

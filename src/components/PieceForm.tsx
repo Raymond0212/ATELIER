@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { nameForPhoto } from '../domain/capture'
 import { colorInfo, validColor } from '../domain/color'
 import { samePiece, uniqueId } from '../domain/identity'
+import { weatherLabel } from '../domain/labels'
 import type { TagSet } from '../domain/organize'
 import { nearFace } from '../domain/personal'
 import {
@@ -14,6 +15,7 @@ import {
   styles,
   tones,
 } from '../domain/types'
+import { t } from '../i18n'
 import { useUnloadWarning } from '../pwa/activation'
 import { useStorage } from '../storage/session'
 import { PhotoPicker } from './Capture'
@@ -58,7 +60,7 @@ export function PieceForm({ files, ...props }: Props & { files?: File[] }) {
       file={file}
       automatic={automatic}
       next={next}
-      position={total > 1 ? `Piece ${index + 1} of ${total}` : undefined}
+      position={total > 1 ? t('piece.progress', { index: index + 1, total }) : undefined}
       queue={{ pending, change }}
       tags={tags}
       carry={carry}
@@ -155,7 +157,7 @@ function PieceEntry({
       if (!file) throw new Error()
       show(file)
     } catch {
-      setProblem('This photo is unavailable. Choose a replacement or keep the current entry.')
+      setProblem(t('piece.photoMissing'))
     } finally {
       setBusy(false)
     }
@@ -254,7 +256,7 @@ function PieceEntry({
   const showPhoto = preview || draft.photo
   return (
     <Dialog
-      title={piece ? 'Edit piece' : 'Add to Closet'}
+      title={piece ? t('piece.edit') : t('piece.addToCloset')}
       close={dismiss}
       className="piece-form"
       action={
@@ -266,7 +268,7 @@ function PieceEntry({
           <div className="between queue-position full">
             <span className="eyebrow">{position}</span>
             <button className="button plain" type="button" disabled={writing} onClick={next}>
-              Skip piece
+              {t('piece.skip')}
             </button>
           </div>
         )}
@@ -275,25 +277,25 @@ function PieceEntry({
             <div className="chosen-photo">
               <button
                 type="button"
-                aria-label="Adjust photo"
+                aria-label={t('piece.adjust')}
                 className="adjust"
                 onClick={() => void openPhoto('frame')}
                 disabled={busy || writing}
               >
                 {preview ? (
-                  <img src={preview} alt="Garment preview" />
+                  <img src={preview} alt={t('piece.preview')} />
                 ) : (
                   piece && <Photo piece={piece} />
                 )}
                 <span className="eyebrow">
                   <Crop size={14} />
-                  Adjust
+                  {t('common.adjust')}
                 </span>
               </button>
               <button
                 type="button"
                 className="icon-button"
-                aria-label="Remove photo"
+                aria-label={t('piece.removePhoto')}
                 disabled={busy || writing}
                 onClick={() => {
                   setSource(undefined)
@@ -313,21 +315,21 @@ function PieceEntry({
           <div className="problem">
             <p role="alert">{problem}</p>
             <button type="button" className="photo-recovery" onClick={() => setProblem('')}>
-              {showPhoto ? 'Keep current photo' : 'Continue without a photo'}
+              {showPhoto ? t('piece.keepPhoto') : t('piece.withoutPhoto')}
             </button>
           </div>
         )}
         <label className="field full">
           <span className="between">
-            <span className="eyebrow">Piece name</span>
+            <span className="eyebrow">{t('piece.name')}</span>
             {suggestedName && (
               <span className="hint auto-name" aria-hidden="true">
-                Suggested
+                {t('piece.suggested')}
               </span>
             )}
           </span>
           <input
-            placeholder="e.g. Cream linen overshirt"
+            placeholder={t('piece.example')}
             name="name"
             required
             maxLength={80}
@@ -342,22 +344,20 @@ function PieceEntry({
           />
         </label>
         <Dropdown
-          title="Category"
+          title={t('piece.category')}
           options={categories}
           name="category"
           value={draft.category}
           change={(category) => setDraft({ ...draft, category })}
         />
         <Dropdown
-          title="Style"
+          title={t('piece.style')}
           options={styles}
           name="style"
           value={draft.style}
           change={(style) => setDraft({ ...draft, style })}
         />
-        {draft.category === 'dress' && (
-          <p className="hint full">A dress takes the place of both a top and a bottom.</p>
-        )}
+        {draft.category === 'dress' && <p className="hint full">{t('piece.dressHint')}</p>}
         <ColorFields
           showPalette={!showPhoto}
           colors={draft.colors ?? []}
@@ -375,7 +375,7 @@ function PieceEntry({
         {draft.colors && nearFace(draft) && <SkinPreview profile={profile} colors={draft.colors} />}
         {!draft.colors && (
           <Dropdown
-            title="Color tone"
+            title={t('piece.tone')}
             options={tones}
             name="tone"
             value={draft.tone}
@@ -383,8 +383,9 @@ function PieceEntry({
           />
         )}
         <Dropdown
-          title="Weather"
+          title={t('piece.weather')}
           options={climates}
+          label={weatherLabel}
           name="weather"
           value={draft.weather}
           change={(weather) => setDraft({ ...draft, weather })}
@@ -397,7 +398,7 @@ function PieceEntry({
             onClick={() => void openPhoto('color')}
           >
             <Pipette size={17} />
-            Pick from photo
+            {t('piece.sample')}
           </button>
         )}
         <PieceTags tags={draft} change={(tags) => setDraft({ ...draft, ...tags })} />
@@ -408,15 +409,10 @@ function PieceEntry({
               checked={repeat}
               onChange={(e) => repeatTags(e.currentTarget.checked)}
             />
-            Use these tags for the rest of the queue
+            {t('piece.carry')}
           </label>
         )}
-        {piece && (
-          <p className="hint full">
-            Edits also update saved looks and calendar entries. Changing category keeps the original
-            in those looks.
-          </p>
-        )}
+        {piece && <p className="hint full">{t('piece.editHint')}</p>}
         {(conflict || error) && (
           <p className="problem full" role="alert">
             {conflict || error}
@@ -429,14 +425,14 @@ function PieceEntry({
             disabled={writing}
             onClick={position ? dismiss : close}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
           <button
             className="button solid"
             type="submit"
             disabled={busy || !!problem || !!conflict || writing || !name.trim() || !validColors}
           >
-            {piece ? 'Save changes' : 'Save piece'}
+            {piece ? t('common.saveChanges') : t('piece.save')}
           </button>
         </div>
       </form>

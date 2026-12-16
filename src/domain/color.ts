@@ -83,7 +83,8 @@ export function colorInfo(hex: string) {
   if (group === 'black' || group === 'white' || group === 'gray') tone = 'neutral'
   else if (group === 'brown' || group === 'beige' || (group === 'green' && h < 150)) tone = 'earth'
   else if (group === 'blue' || group === 'green' || group === 'purple') tone = 'cool'
-  let name: string = group
+  let name: Family | 'navy' | 'olive' | 'teal' | 'charcoal' | 'cream' | 'burgundy' | 'magenta' =
+    group
   if (group === 'blue' && l < 0.43) name = 'navy'
   if (group === 'green' && h < 138 && l < 0.72) name = 'olive'
   if (group === 'green' && h >= 179) name = 'teal'

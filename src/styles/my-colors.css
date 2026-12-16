@@ -38,6 +38,9 @@
   .header-actions .add .more {
     display: none;
   }
+  .header-actions .add .compact {
+    display: inline;
+  }
   .header-actions .add {
     padding-inline: 12px;
   }
@@ -367,6 +370,7 @@
   text-underline-offset: 3px;
 }
 .personal-plan {
+  position: relative;
   display: grid;
   align-items: center;
   grid-template-columns: 68px minmax(0, 1fr);
@@ -392,6 +396,12 @@
   gap: 5px;
   font-size: 13px;
   align-items: center;
+}
+/* Let the preview action cover the card while its name follows the visible link. */
+.personal-plan .plan-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 .personal-plan .eyebrow {
   font-size: 10px;

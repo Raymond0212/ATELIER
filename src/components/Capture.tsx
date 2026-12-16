@@ -1,5 +1,7 @@
 import { Camera, Images } from 'lucide-react'
 import { type ChangeEvent, useRef } from 'react'
+import { t } from '../i18n'
+import { Emphasis } from './Emphasis'
 
 interface CaptureProps {
   onFiles: (files: File[]) => void
@@ -28,7 +30,13 @@ export function PhotoPicker({ onFiles, first, multiple, purpose = 'garment' }: C
         hidden
         accept="image/*"
         capture={skin ? 'user' : 'environment'}
-        aria-label={skin ? 'Skin tone camera' : fabric ? 'Fabric camera' : 'Camera photo'}
+        aria-label={
+          skin
+            ? t('capture.skinCamera')
+            : fabric
+              ? t('capture.fabricCamera')
+              : t('capture.cameraPhoto')
+        }
         onChange={pick}
       />
       <input
@@ -37,7 +45,13 @@ export function PhotoPicker({ onFiles, first, multiple, purpose = 'garment' }: C
         hidden
         accept={formats}
         multiple={multiple}
-        aria-label={skin ? 'Skin tone photo' : fabric ? 'Fabric photo' : 'Garment photo'}
+        aria-label={
+          skin
+            ? t('capture.skinPhoto')
+            : fabric
+              ? t('capture.fabricPhoto')
+              : t('capture.garmentPhoto')
+        }
         onChange={pick}
       />
       <button
@@ -46,11 +60,11 @@ export function PhotoPicker({ onFiles, first, multiple, purpose = 'garment' }: C
         onClick={() => camera.current?.click()}
       >
         <Camera size={18} />
-        {first ? 'Photograph your first piece' : skin ? 'Take a selfie' : 'Camera'}
+        {first ? t('capture.first') : skin ? t('capture.selfie') : t('capture.camera')}
       </button>
       <button type="button" className="button outline" onClick={() => library.current?.click()}>
         <Images size={18} />
-        {first ? 'Choose from library' : 'Library'}
+        {first ? t('capture.pick') : t('capture.library')}
       </button>
     </div>
   )
@@ -84,38 +98,33 @@ export function FirstPiece({
     <section className="welcome">
       <SwatchBook />
       <div className="welcome-copy">
-        <span className="eyebrow">Your personal wardrobe</span>
+        <span className="eyebrow">{t('welcome.eyebrow')}</span>
         {archived ? (
           <>
             <h1>
-              Bring a piece <em>back.</em>
+              <Emphasis text={t('welcome.bring')} />
             </h1>
-            <p>
-              All your pieces are archived. Restore a favorite to start a look or add something new.
-            </p>
+            <p>{t('welcome.archived')}</p>
             <button className="button solid wide" type="button" onClick={archived}>
-              View archived pieces
+              {t('welcome.viewArchive')}
             </button>
             <button className="button manual-entry" type="button" onClick={manual}>
-              Add a new piece
+              {t('welcome.add')}
             </button>
           </>
         ) : (
           <>
             <h1>
-              Start with <em>one piece.</em>
+              <Emphasis text={t('welcome.start')} />
             </h1>
-            <p>
-              Add your clothes to see how their colors work together and build looks from what you
-              own.
-            </p>
+            <p>{t('welcome.intro')}</p>
             <PhotoPicker first multiple onFiles={onFiles} />
             <button className="button manual-entry" type="button" onClick={manual}>
-              Add without a photo
+              {t('welcome.manual')}
             </button>
           </>
         )}
-        <p className="privacy">Photos stay on this device.</p>
+        <p className="privacy">{t('welcome.privacy')}</p>
       </div>
     </section>
   )

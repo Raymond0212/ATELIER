@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { emptyOutfit, rowsFor } from './outfit'
 import { pairColorScore } from './palette'
 import { faceScore, personalColor } from './personal'
@@ -106,16 +107,16 @@ export function match(
   const color = Math.round(scores.color / pairs)
   const weather = Math.round(scores.weather / pairs)
   const total = Math.round(weighted(scores) / (100 * pairs))
-  let reason = 'Mixed styles'
-  if (weather < 70) reason = 'Mixed seasons'
-  else if (style < 70) reason = 'Style contrast'
-  else if (color < 86) reason = 'Color contrast'
+  let reason = t('score.mixed')
+  if (weather < 70) reason = t('score.seasons')
+  else if (style < 70) reason = t('score.style')
+  else if (color < 86) reason = t('score.color')
   else if (style === 100) {
-    const shared = { smart: 'Smart dressing', casual: 'Casual ease', street: 'Street style' }
+    const shared = { smart: t('score.smart'), casual: t('score.casual'), street: t('score.street') }
     reason = shared[pieces[0].style]
-  } else if (color >= 96) reason = 'Tonal harmony'
-  else if (style >= 90) reason = 'Cohesive style'
-  else if (weather >= 95) reason = 'Seasonal balance'
+  } else if (color >= 96) reason = t('score.tonal')
+  else if (style >= 90) reason = t('score.cohesive')
+  else if (weather >= 95) reason = t('score.balance')
   return { style, color, weather, total, reason }
 }
 

@@ -1,10 +1,11 @@
 import { ArrowUpRight, Maximize2 } from 'lucide-react'
-import { titleCase } from '../domain/labels'
+import { labelFor, term } from '../domain/labels'
 import { canSave } from '../domain/outfit'
 import { contrastWithSkin, nearFace } from '../domain/personal'
 import type { Piece, Wardrobe } from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
 import { samples } from '../domain/wheel'
+import { t } from '../i18n'
 import { Photo } from './Photo'
 
 interface Props {
@@ -36,10 +37,13 @@ export function LiveSpread({ wardrobe, board, explain, view }: Props) {
   const main = subject?.colors?.[0]
   const note =
     profile && main
-      ? `${titleCase(contrastWithSkin(main, profile))} contrast near your face`
-      : 'Outfit palette'
-  const labels = palette.map(
-    ({ piece, shade, accent }) => `${piece.name}, ${shade.name}${accent ? ' accent' : ''}`,
+      ? t('palette.nearFace', { level: labelFor(contrastWithSkin(main, profile)) })
+      : t('palette.title')
+  const labels = palette.map(({ piece, shade, accent }) =>
+    t('color.piece', {
+      name: piece.name,
+      color: accent ? t('color.detail', { color: term(shade.name) }) : term(shade.name),
+    }),
   )
   const complete = canSave(pieces)
   return (
@@ -47,7 +51,7 @@ export function LiveSpread({ wardrobe, board, explain, view }: Props) {
       <button
         className="spread-preview"
         type="button"
-        aria-label={complete ? 'Open outfit board' : `Inspect ${pieces[0].name}`}
+        aria-label={complete ? t('board.open') : t('board.inspect', { name: pieces[0].name })}
         onClick={complete ? board : () => view(pieces[0])}
       >
         <span className="spread-still">
@@ -68,9 +72,9 @@ export function LiveSpread({ wardrobe, board, explain, view }: Props) {
           className="spread-palette"
           type="button"
           data-fixed
-          aria-label={['Outfit palette', note !== 'Outfit palette' ? note : null, ...labels]
+          aria-label={[t('palette.title'), note !== t('palette.title') ? note : null, ...labels]
             .filter(Boolean)
-            .join('. ')}
+            .join(t('list.period'))}
           onClick={pieces.length > 1 ? explain : () => view(pieces[0])}
         >
           <span className="spread-paints" aria-hidden="true">

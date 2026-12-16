@@ -5,43 +5,43 @@ import { wheel } from './wheel'
 export const guides = [
   {
     kind: 'tonal',
-    title: 'Tonal dressing',
-    text: 'Stay in one color family. Change the depth or texture from top to bottom so the shapes stay distinct.',
+    title: 'guide.tonal',
+    text: 'guide.tonalHint',
   },
   {
     kind: 'analogous',
-    title: 'Analogous colors',
-    text: 'Pick neighbors on the wheel. Let one color lead, then add a little of the next for a softer transition.',
+    title: 'guide.analogous',
+    text: 'guide.analogousHint',
   },
   {
     kind: 'complementary',
-    title: 'Complementary accents',
-    text: 'Look across the wheel for an opposite. Use one color in a small detail to bring the other into focus.',
+    title: 'guide.complement',
+    text: 'guide.complementHint',
   },
   {
     kind: 'contrast',
-    title: 'Light and dark',
-    text: 'Squint at the outfit. If shapes merge, pair a light piece with a darker one. Their outlines will read more clearly.',
+    title: 'guide.contrast',
+    text: 'guide.contrastHint',
   },
   {
     kind: 'split',
-    title: 'Split-complementary',
-    text: 'Find the color across the wheel, then use the two colors on either side of it. Keep one accent small.',
+    title: 'guide.split',
+    text: 'guide.splitHint',
   },
   {
     kind: 'triadic',
-    title: 'Triadic color',
-    text: 'Choose three colors a third of a turn apart. Give one the most space and let the other two play smaller roles.',
+    title: 'guide.triadic',
+    text: 'guide.triadicHint',
   },
   {
     kind: 'echo',
-    title: 'Repeat an accent',
-    text: 'Look for a small color in a print, trim or stitch. Repeat it in a second piece to connect the outfit.',
+    title: 'guide.echo',
+    text: 'guide.echoHint',
   },
   {
     kind: 'neutral',
-    title: 'Neutral foundations',
-    text: 'Use black, gray or white to frame a color. For all neutrals, mix textures or shades for a little definition.',
+    title: 'guide.neutral',
+    text: 'guide.neutralHint',
   },
 ] as const satisfies readonly { kind: Lesson; title: string; text: string }[]
 

@@ -1,6 +1,7 @@
 import { dimensions, type Frame } from '../domain/framing'
 import { type AreaAction, MaskHistory } from '../domain/mask'
 import type { Point } from '../domain/maskView'
+import { t } from '../i18n'
 import { frameTransform } from '../storage/photo'
 
 function layer(width: number, height: number) {
@@ -8,7 +9,7 @@ function layer(width: number, height: number) {
   canvas.width = width
   canvas.height = height
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('The brush is unavailable. You can still use your photo.')
+  if (!ctx) throw new Error(t('brush.unavailable'))
   return ctx
 }
 

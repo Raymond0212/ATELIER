@@ -2,9 +2,10 @@ import { Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { cardFabrics } from '../domain/colorCard'
 import { fabricStory } from '../domain/draping'
-import { titleCase } from '../domain/labels'
+import { capitalize, labelFor, term } from '../domain/labels'
 import { referenceColors } from '../domain/personal'
 import type { ColorProfile, Wardrobe } from '../domain/types'
+import { t } from '../i18n'
 import { downloadColorCard } from '../photo/colorCard'
 import { Dialog } from './Dialog'
 
@@ -26,11 +27,15 @@ export function ColorCard({ profile, wardrobe, close, choose }: Props) {
     : referenceColors(profile)
   const items = colors.map((hex) => {
     const { name, contrast, temperature, direction, intensity } = fabricStory(hex, profile)
-    const depth = direction === 'similar' ? 'Similar depth' : titleCase(direction)
-    const feel = [temperature, intensity === 'moderate' ? undefined : intensity]
-      .filter(Boolean)
-      .join(' & ')
-    return { hex, name, contrast, description: feel ? titleCase(feel) : depth }
+    const depth = direction === 'similar' ? t('card.similar') : labelFor(direction)
+    const strength = intensity === 'moderate' ? undefined : term(intensity)
+    const feel =
+      temperature && strength
+        ? t('color.feel', { temperature: term(temperature), intensity: strength })
+        : temperature
+          ? term(temperature)
+          : strength
+    return { hex, name, contrast, description: feel ? capitalize(feel) : depth }
   })
   async function download() {
     if (busy) return
@@ -41,19 +46,19 @@ export function ColorCard({ profile, wardrobe, close, choose }: Props) {
         items.map(({ hex, contrast, description }) => ({ hex, contrast, description })),
         own,
       )
-      notify('Color card ready. Check your downloads.')
+      notify(t('card.downloaded'))
     } catch {
-      notify('Could not prepare the image. Try again or use the swatches here.')
+      notify(t('card.failed'))
     } finally {
       working(false)
     }
   }
   return (
-    <Dialog title="My color card" close={close} className="color-sheet">
+    <Dialog title={t('card.title')} close={close} className="color-sheet">
       <div className="color-card">
         {pieces.length > 0 && (
-          <fieldset className="card-mode" aria-label="Palette source">
-            {['My closet', 'Examples'].map((title, i) => (
+          <fieldset className="card-mode" aria-label={t('card.source')}>
+            {[t('card.closet'), t('card.examples')].map((title, i) => (
               <button
                 type="button"
                 key={title}
@@ -68,12 +73,7 @@ export function ColorCard({ profile, wardrobe, close, choose }: Props) {
             ))}
           </fieldset>
         )}
-        <p>
-          {own
-            ? 'Main colors from pieces you can wear near your face, in order of preference.'
-            : 'Six example colors based on your skin swatch and preferences.'}{' '}
-          Tap a shade to compare.
-        </p>
+        <p>{own ? t('card.own') : t('card.ideas')}</p>
         <div className="card-fabrics">
           {items.map(({ hex, name, contrast, description }, i) => {
             const piece = own ? pieces[i] : undefined
@@ -86,25 +86,24 @@ export function ColorCard({ profile, wardrobe, close, choose }: Props) {
               >
                 <span style={{ backgroundColor: hex }} />
                 <span className="between">
-                  <strong>{titleCase(name)}</strong>
+                  <strong>{labelFor(name)}</strong>
                   <code>{hex.toUpperCase()}</code>
                 </span>
                 <span className="card-caption">{description}</span>
-                <span className="card-contrast">{titleCase(contrast)} contrast</span>
+                <span className="card-contrast">
+                  {t('color.contrast', { level: labelFor(contrast) })}
+                </span>
                 {piece && <span className="card-piece">{piece.name}</span>}
               </button>
             )
           })}
         </div>
-        <p className="hint">
-          The PNG includes fabric colors, hex codes and contrast. Your photo, skin swatch and
-          garment names stay private.
-        </p>
+        <p className="hint">{t('card.privacy')}</p>
         <div className="card-footer">
           {status && <p role="status">{status}</p>}
           <div className="form-end">
             <button type="button" className="button plain" onClick={close}>
-              Back
+              {t('common.back')}
             </button>
             <button
               type="button"
@@ -112,7 +111,7 @@ export function ColorCard({ profile, wardrobe, close, choose }: Props) {
               disabled={busy}
               onClick={() => void download()}
             >
-              <Download size={16} /> Download color card
+              <Download size={16} /> {t('card.download')}
             </button>
           </div>
         </div>

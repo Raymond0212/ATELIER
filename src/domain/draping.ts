@@ -1,14 +1,22 @@
+import { t } from '../i18n'
 import { colorInfo, hexColor } from './color'
 import { contrastWithSkin, warmthOf } from './personal'
 import { closestReference } from './skinSample'
 import type { ColorProfile } from './types'
 import { hueGap, shadeOf } from './wheel'
 
-const depths = ['Very light', 'Light', 'Medium', 'Medium deep', 'Deep', 'Very deep']
+const depths = [
+  'depth.veryLight',
+  'depth.light',
+  'depth.medium',
+  'depth.mediumDeep',
+  'depth.deep',
+  'depth.veryDeep',
+] as const
 
 export function skinLabel(hex: string) {
   const near = closestReference(hex)
-  return near ? `${depths[near.index]} · ${near.title}` : 'Custom swatch'
+  return near ? `${t(depths[near.index])} · ${t(`tint.${near.title}`)}` : t('skin.customSwatch')
 }
 
 // Convert an illustrative OKLCh fabric to sRGB using the inverse of lab()
@@ -62,48 +70,46 @@ function hueStory(skin: ReturnType<typeof shadeOf>, cloth: ReturnType<typeof sha
   const temperature = warmthOf(cloth)
   if (cloth.angle === null)
     return {
-      relation: 'Neutral fabric',
-      reason: 'With very little hue in the fabric, light and dark do most of the work.',
+      relation: t('story.neutral'),
+      reason: t('story.neutralHint'),
     }
   if (gap === null || skin.c < 0.032)
     return {
       relation: temperature
         ? temperature === 'warm'
-          ? 'Warm fabric'
-          : 'Cool fabric'
-        : 'Color and depth',
-      reason: 'Your swatch has little visible tint. Compare the depth of the fabric first.',
+          ? t('story.warm')
+          : t('story.cool')
+        : t('story.depth'),
+      reason: t('story.depthHint'),
     }
   if (gap <= 25)
     return {
-      relation: 'Color echo',
-      reason: 'The fabric repeats the tint in your swatch, giving the neckline a tonal effect.',
+      relation: t('look.echo'),
+      reason: t('story.echoHint'),
     }
   if (gap <= 65)
     return {
-      relation: 'Neighboring hues',
-      reason:
-        'These hues are neighbors on the color wheel. They blend gently even when one is deeper.',
+      relation: t('story.neighbor'),
+      reason: t('story.neighborHint'),
     }
   if (gap >= 154)
     return {
-      relation: 'Opposite hues',
-      reason:
-        'These hues sit opposite each other on the color wheel. Each makes the other stand out.',
+      relation: t('look.opposite'),
+      reason: t('story.oppositeHint'),
     }
   if (warmthOf(skin) === 'warm' && temperature === 'cool')
     return {
-      relation: 'Cool contrast',
-      reason: 'A cool fabric sets off the warmer tint in your swatch, even at a similar depth.',
+      relation: t('story.coolContrast'),
+      reason: t('story.coolHint'),
     }
   if (warmthOf(skin) === 'cool' && temperature === 'warm')
     return {
-      relation: 'Warm contrast',
-      reason: 'A warm fabric stands out against the cooler tint in your swatch.',
+      relation: t('story.warmContrast'),
+      reason: t('story.warmHint'),
     }
   return {
-    relation: 'Distinct hues',
-    reason: 'These hues are far enough apart to draw attention to the edge of the fabric.',
+    relation: t('story.distinct'),
+    reason: t('story.distinctHint'),
   }
 }
 
@@ -121,5 +127,5 @@ export function fabricStory(hex: string, profile: ColorProfile) {
     contrast,
     name: cloth.name,
     temperature: warmthOf(cloth),
-  }
+  } as const
 }

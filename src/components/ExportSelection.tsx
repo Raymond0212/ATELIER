@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { pieceCount } from '../domain/labels'
 import { selectWardrobe } from '../domain/selection'
 import type { Piece, Wardrobe } from '../domain/types'
+import { LocalizedError, t } from '../i18n'
 import { downloadBackup } from '../storage/backup'
 import { userPhotos } from '../storage/database'
 import { useStorage } from '../storage/session'
@@ -34,14 +35,14 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
       await downloadBackup(include ? slice : { ...slice, saved: [] }, storage.photo, 'selection')
       finish()
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not prepare this ZIP. Try fewer pieces.')
+      setError(e instanceof LocalizedError ? t(e.key) : t('export.failed'))
     } finally {
       setBusy(false)
     }
   }
   return (
     <Dialog
-      title="Export pieces"
+      title={t('export.title')}
       close={() => {
         if (!busy) close()
       }}
@@ -53,8 +54,10 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
           <>
             <details className="export-list">
               <summary>
-                {pieceCount(selected.length)}
-                {archived ? ' archived' : ''} · {count} local {count === 1 ? 'photo' : 'photos'}
+                {archived
+                  ? t('export.archived', { pieces: pieceCount(selected.length) })
+                  : pieceCount(selected.length)}{' '}
+                · {t('count.localPhotos', { count })}
               </summary>
               <ul>
                 {selected.map((piece) => (
@@ -62,10 +65,7 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
                 ))}
               </ul>
             </details>
-            <p>
-              Keep a smaller ZIP of these pieces, their tags and photos. Importing it adds new items
-              only. Your settings and skin swatch stay here.
-            </p>
+            <p>{t('export.info')}</p>
             {!!looks && (
               <label className="profile-export">
                 <input
@@ -74,16 +74,13 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
                   disabled={busy}
                   onChange={(e) => setInclude(e.currentTarget.checked)}
                 />
-                Include {looks} saved {looks === 1 ? 'look' : 'looks'} made entirely from these
-                pieces
+                {t('export.include', { count: looks })}
               </label>
             )}
-            <p className="hint">
-              Keep this file private. For a complete backup, use Manage closet.
-            </p>
+            <p className="hint">{t('export.privacy')}</p>
           </>
         ) : (
-          <p role="alert">Your selection changed. Close this panel and select the pieces again.</p>
+          <p role="alert">{t('export.changed')}</p>
         )}
         {error && (
           <p className="problem" role="alert">
@@ -92,13 +89,13 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
         )}
         {busy && (
           <p className="hint" role="status">
-            Preparing ZIP…
+            {t('export.preparing')}
           </p>
         )}
       </div>
       <div className="form-end">
         <button type="button" className="button plain" onClick={close} disabled={busy}>
-          Cancel
+          {t('common.cancel')}
         </button>
         <button
           type="button"
@@ -106,7 +103,7 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
           disabled={!slice || busy}
           onClick={() => void download()}
         >
-          Download selection
+          {t('export.download')}
         </button>
       </div>
     </Dialog>

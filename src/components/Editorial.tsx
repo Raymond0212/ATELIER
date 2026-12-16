@@ -2,11 +2,12 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { type ReactNode, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { guides } from '../domain/guides'
 import { describe as describeFinding, findingSamples } from '../domain/harmony'
-import { numberTag, titleCase } from '../domain/labels'
+import { labelFor, numberTag } from '../domain/labels'
 import { guidePairings, type Pairing, sampleId, styleColors } from '../domain/pairings'
 import type { Piece, Wardrobe } from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
 import type { Sample } from '../domain/wheel'
+import { t } from '../i18n'
 import { Dialog } from './Dialog'
 import { GuideDiagram } from './GuideDiagram'
 import { LiveSpread } from './LiveSpread'
@@ -32,35 +33,35 @@ function Guide({
   const step = (direction: 1 | -1) => setIndex((index + direction + guides.length) % guides.length)
   const swipe = useSwipe(step)
   return (
-    <section className="editorial" aria-label="Color notes" {...swipe}>
+    <section className="editorial" aria-label={t('guide.notes')} {...swipe}>
       {photo}
       <div className="guide-body">
         <div className="between">
           <span className="eyebrow">
-            Color notes &nbsp; {numberTag(index + 1)} / {numberTag(guides.length)}
+            {t('guide.progress', { index: numberTag(index + 1), total: numberTag(guides.length) })}
           </span>
           <div className="cover-controls" data-fixed>
-            <button type="button" aria-label="Previous guide" onClick={() => step(-1)}>
+            <button type="button" aria-label={t('guide.previous')} onClick={() => step(-1)}>
               <ArrowLeft size={18} />
             </button>
-            <button type="button" aria-label="Next guide" onClick={() => step(1)}>
+            <button type="button" aria-label={t('guide.next')} onClick={() => step(1)}>
               <ArrowRight size={18} />
             </button>
           </div>
         </div>
         <div className="guide-heading" data-fixed>
-          <h2 aria-live="polite">{guide.title}</h2>
+          <h2 aria-live="polite">{t(guide.title)}</h2>
           {!compact && (
             <>
               <ChevronDown size={20} />
               <select
-                aria-label="Styling guide"
+                aria-label={t('guide.styling')}
                 value={guide.kind}
                 onChange={(event) => setIndex(event.currentTarget.selectedIndex)}
               >
                 {guides.map((item) => (
                   <option value={item.kind} key={item.kind}>
-                    {item.title}
+                    {t(item.title)}
                   </option>
                 ))}
               </select>
@@ -94,14 +95,19 @@ export function Editorial({
   return (
     <Guide index={index} setIndex={setIndex} compact photo={<LiveSpread {...spread} />}>
       <button type="button" className="view-edit eyebrow" onClick={preview}>
-        Read The Edit <ArrowUpRight size={16} />
+        {t('guide.read')} <ArrowUpRight size={16} />
       </button>
     </Guide>
   )
 }
 
 function colorLabel(sample: Sample) {
-  return `${sample.piece.name} · ${titleCase(sample.shade.name)}${sample.accent ? ' accent' : ''}`
+  return `${sample.piece.name} · ${sampleColor(sample)}`
+}
+
+function sampleColor(sample: Sample) {
+  const color = labelFor(sample.shade.name)
+  return sample.accent ? t('color.detail', { color }) : color
 }
 function StartWith({
   all,
@@ -114,17 +120,17 @@ function StartWith({
 }) {
   return (
     <div className="start-choice">
-      <span className="eyebrow">Start with</span>
+      <span className="eyebrow">{t('guide.start')}</span>
       <span className="picker-link">
         {base && <span className="color-chip" style={{ backgroundColor: base.shade.hex }} />}
-        <span>{base ? colorLabel(base) : 'This look'}</span>
+        <span>{base ? colorLabel(base) : t('guide.thisLook')}</span>
         <ChevronDown size={16} />
         <select
-          aria-label="Start with"
+          aria-label={t('guide.start')}
           value={base ? sampleId(base) : ''}
           onChange={(event) => change(event.currentTarget.value)}
         >
-          <option value="">This look</option>
+          <option value="">{t('guide.thisLook')}</option>
           {all.map((sample) => (
             <option key={sampleId(sample)} value={sampleId(sample)}>
               {colorLabel(sample)}
@@ -151,8 +157,7 @@ function Pieces({ pieces, idea }: { pieces: Piece[]; idea?: Pairing }) {
             {sample && (
               <span className="guide-color">
                 <i style={{ backgroundColor: sample.shade.hex }} />
-                {titleCase(sample.shade.name)}
-                {sample.accent ? ' accent' : ''}
+                {sampleColor(sample)}
               </span>
             )}
           </div>
@@ -186,7 +191,7 @@ function PairingPreview({
   return (
     <>
       <div className="between">
-        <span className="eyebrow">{changes.length ? 'From your closet' : 'In your look'}</span>
+        <span className="eyebrow">{changes.length ? t('guide.closet') : t('guide.inLook')}</span>
         {more}
       </div>
       <div aria-live="polite">
@@ -197,7 +202,7 @@ function PairingPreview({
             {changes.map((piece) => (
               <div key={piece.id}>
                 <span>{current.find((item) => item.category === piece.category)?.name}</span>
-                <span className="sr-only">Swap for</span>
+                <span className="sr-only">{t('guide.swap')}</span>
                 <ArrowRight size={15} />
                 <strong>{piece.name}</strong>
               </div>
@@ -207,7 +212,7 @@ function PairingPreview({
       </div>
       {changes.length > 0 && (
         <button type="button" className="button solid wide" disabled={busy} onClick={tryLook}>
-          Try this pairing
+          {t('guide.try')}
         </button>
       )}
     </>
@@ -260,7 +265,7 @@ export function EditPreview({
   }
   return (
     <Dialog
-      title="The Edit"
+      title={t('guide.title')}
       className="editorial-sheet"
       close={close}
       action={<MyColorsLink profile={wardrobe.profile} open={() => personalize(start)} />}
@@ -273,7 +278,7 @@ export function EditPreview({
             finding={idea?.finding}
             base={base?.shade}
           />
-          <p>{guide.text}</p>
+          <p>{t(guide.text)}</p>
         </Guide>
         <div className="edit-body">
           {!!all.length && (
@@ -296,7 +301,7 @@ export function EditPreview({
                   <button
                     className="next-pair"
                     type="button"
-                    aria-label="Next pairing"
+                    aria-label={t('guide.nextPair')}
                     onClick={() => move((cursor + 1) % ideas.length)}
                   >
                     {ideas.indexOf(idea) + 1} / {ideas.length} <ArrowRight size={16} />
@@ -308,22 +313,22 @@ export function EditPreview({
             <>
               {!!current.length && (
                 <>
-                  <span className="eyebrow">In your look</span>
+                  <span className="eyebrow">{t('guide.inLook')}</span>
                   <Pieces pieces={current} />
                 </>
               )}
               <p className="hint">
                 {!all.length
                   ? current.length
-                    ? 'Edit a piece to give it a color, then see it here.'
-                    : 'Add colors to your pieces to see pairings here.'
+                    ? t('guide.editColor')
+                    : t('guide.addColors')
                   : start && !base
-                    ? 'That color is no longer available. Choose another starting point.'
-                    : 'No pairing for this guide with your current pieces, locks and weather.'}
+                    ? t('guide.unavailable')
+                    : t('guide.noPairs')}
               </p>
               {another !== -1 && (
                 <button className="note-link" type="button" onClick={() => show(another)}>
-                  See {guides[another].title} <ArrowUpRight size={16} />
+                  {t('guide.see', { title: t(guides[another].title) })} <ArrowUpRight size={16} />
                 </button>
               )}
             </>

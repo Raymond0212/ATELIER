@@ -1,5 +1,6 @@
 import { dimensions, type Frame } from '../domain/framing'
 import { photoColors, suggestSwatches } from '../domain/swatches'
+import { t } from '../i18n'
 import { transparentWebP } from '../photo/transparent'
 
 const limit = 1280
@@ -8,9 +9,9 @@ const megabyte = 1024 * 1024
 // Decode on this device and bound every working raster. Camera metadata,
 // location and the full-resolution original never enter the database.
 export async function loadPhoto(file: Blob) {
-  if (file.size > 25 * megabyte) throw new Error('Choose a photo smaller than 25 MB.')
+  if (file.size > 25 * megabyte) throw new Error(t('photo.limit'))
   if (!/^image\/(jpeg|png|webp|avif|heic|heif)$/i.test(file.type))
-    throw new Error('Choose a JPEG, PNG, WebP or supported phone photo.')
+    throw new Error(t('photo.format'))
   const url = URL.createObjectURL(file)
   const image = new Image()
   try {
@@ -28,7 +29,7 @@ export async function loadPhoto(file: Blob) {
     context.drawImage(image, 0, 0, canvas.width, canvas.height)
     return canvas
   } catch {
-    throw new Error('This photo could not be opened. Try a JPEG or PNG instead.')
+    throw new Error(t('photo.unreadable'))
   } finally {
     URL.revokeObjectURL(url)
   }
@@ -53,7 +54,7 @@ export function renderFrame(
   target.width = width
   target.height = height
   const ctx = target.getContext('2d')
-  if (!ctx) throw new Error('This browser could not prepare the photo.')
+  if (!ctx) throw new Error(t('photo.failed'))
   ctx.save()
   ctx.setTransform(frameTransform(source, frame))
   ctx.drawImage(source, 0, 0)
@@ -125,10 +126,7 @@ export async function encodePhoto(canvas: HTMLCanvasElement) {
   const format = typeof choice === 'string' ? choice : 'image/png'
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
-      (data) =>
-        data
-          ? resolve(data)
-          : reject(new Error('This photo could not be saved. Try another photo.')),
+      (data) => (data ? resolve(data) : reject(new Error(t('photo.saveFailed')))),
       format,
       format === 'image/webp' ? 0.87 : 0.89,
     )

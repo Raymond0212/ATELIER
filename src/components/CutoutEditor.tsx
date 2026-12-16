@@ -2,6 +2,7 @@ import { Contrast, Eraser, Scissors } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Frame } from '../domain/framing'
 import { fittedFrame, type Point } from '../domain/maskView'
+import { t } from '../i18n'
 import { cutoutReady, removeBackground } from '../photo/assistant'
 import { editableLayer, modelLayer, projectMask } from '../photo/layer'
 import { renderFrame } from '../storage/photo'
@@ -70,18 +71,16 @@ export function CutoutEditor({ source, frame, mask, refit, apply, cancel }: Prop
   async function assist() {
     if (!photo || run.current) return
     if (!navigator.onLine && !local && !(await cutoutReady())) {
-      setError(
-        'Automatic cutout is unavailable until its first download. You can still erase by hand or keep the background.',
-      )
+      setError(t('cutout.downloadFirst'))
       return
     }
     const controller = new AbortController()
     run.current = controller
-    setBusy(local ? 'Preparing cutout…' : 'Loading cutout tool…')
+    setBusy(local ? t('cutout.preparing') : t('cutout.loading'))
     setError('')
     try {
       const { alpha, uncertain } = await removeBackground(photo, controller.signal, () =>
-        setBusy('Finding edges on this device…'),
+        setBusy(t('cutout.finding')),
       )
       if (controller.signal.aborted) return
       setWarning(uncertain)
@@ -102,7 +101,7 @@ export function CutoutEditor({ source, frame, mask, refit, apply, cancel }: Prop
     // when someone only checks the edges or undoes every adjustment.
     if (mask && !editor.history.canUndo) return cancel()
     if (!editor.history.alpha.some((alpha) => alpha >= 128)) {
-      setError('The whole photo is erased. Undo a stroke or restore part of the garment.')
+      setError(t('cutout.empty'))
       return
     }
     try {
@@ -116,20 +115,24 @@ export function CutoutEditor({ source, frame, mask, refit, apply, cancel }: Prop
   }
 
   return (
-    <Dialog title="Cutout" close={() => (path ? trace(null) : cancel())} className="review-sheet">
+    <Dialog
+      title={t('cutout.title')}
+      close={() => (path ? trace(null) : cancel())}
+      className="review-sheet"
+    >
       <div className="photo-review cutout" data-dark={dark && !original}>
         {editor ? (
           <>
-            <PhotoComparison original={original} toggle={setOriginal} label="Cutout">
+            <PhotoComparison original={original} toggle={setOriginal} label={t('cutout.title')}>
               <button
                 className="dark-mat"
                 type="button"
                 disabled={original}
                 aria-pressed={dark}
-                aria-description="Check pale edges against a dark background. This does not affect your photo."
+                aria-description={t('cutout.darkHint')}
                 onClick={() => setDark(!dark)}
               >
-                <Contrast size={15} /> Dark mat
+                <Contrast size={15} /> {t('cutout.dark')}
               </button>
             </PhotoComparison>
             <MaskBrush
@@ -155,7 +158,7 @@ export function CutoutEditor({ source, frame, mask, refit, apply, cancel }: Prop
                 <canvas
                   width={photo.width}
                   height={photo.height}
-                  aria-label="Original garment"
+                  aria-label={t('cutout.original')}
                   ref={(el) => {
                     el?.getContext('2d')?.drawImage(photo, 0, 0)
                   }}
@@ -176,7 +179,7 @@ export function CutoutEditor({ source, frame, mask, refit, apply, cancel }: Prop
             disabled={original || !!path?.length}
             onClick={finish}
           >
-            Apply cutout
+            {t('cutout.apply')}
           </button>
         ) : busy ? (
           <div className="cutout-loading">
@@ -192,29 +195,30 @@ export function CutoutEditor({ source, frame, mask, refit, apply, cancel }: Prop
                 setBusy('')
               }}
             >
-              Stop
+              {t('common.stop')}
             </button>
           </div>
         ) : (
           photo && (
             <>
               <p className="hint">
-                {local ? 'Ready offline.' : 'Optional 19.5 MB download on first use.'} Your photo
-                stays on this device. You can touch up the edges before saving.
+                {t('cutout.privacy', {
+                  download: local ? t('cutout.ready') : t('cutout.optional'),
+                })}
               </p>
               <button type="button" className="button solid wide" onClick={() => void assist()}>
                 <Scissors size={17} />
-                Remove background
+                {t('cutout.remove')}
               </button>
               <button type="button" className="button outline wide hand-erase" onClick={startBrush}>
                 <Eraser size={17} />
-                Erase by hand
+                {t('cutout.manual')}
               </button>
             </>
           )
         )}
         <button type="button" className="button plain wide" onClick={() => apply()}>
-          Keep background
+          {t('cutout.keep')}
         </button>
       </div>
     </Dialog>

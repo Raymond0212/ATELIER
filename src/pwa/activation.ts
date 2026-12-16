@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react'
+import { t } from '../i18n'
 
 // A shared lock keeps an update from replacing the active cache while a
 // window has drafts or writes in flight. No photos or personal state cross tabs.
@@ -62,8 +63,8 @@ export function reloadNotice() {
     const entry = performance.getEntriesByType('navigation')[0] as
       | PerformanceNavigationTiming
       | undefined
-    if (entry?.type === 'reload' && value === 'version') return 'ATELIER updated'
-    if (entry?.type === 'reload' && value === 'data') return 'Wardrobe reloaded'
+    if (entry?.type === 'reload' && value === 'version') return () => t('updates.updated')
+    if (entry?.type === 'reload' && value === 'data') return () => t('updates.reopened')
   } catch {}
 }
 

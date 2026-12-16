@@ -2,8 +2,9 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { exampleColors } from '../domain/guides'
 import { type Finding, findingSamples, type Lesson } from '../domain/harmony'
-import { titleCase } from '../domain/labels'
+import { labelFor, term } from '../domain/labels'
 import { type Shade, shadeOf, wheel } from '../domain/wheel'
+import { t } from '../i18n'
 
 function point(angle: number, radius: number) {
   const radians = (angle * Math.PI) / 180
@@ -36,12 +37,14 @@ function Wheel({ shades }: { shades: Shade[] }) {
       className="wheel"
       viewBox="0 0 144 144"
       role="img"
-      aria-label={`Color wheel showing ${colored.map((shade) => shade.name).join(', ')}`}
+      aria-label={t('diagram.wheel', {
+        colors: colored.map((shade) => term(shade.name)).join(t('list.separator')),
+      })}
     >
-      <title>Hue positions on the artist’s wheel</title>
+      <title>{t('diagram.positions')}</title>
       {wheel.map((stop, i) => (
         <path
-          key={stop.name}
+          key={t(stop.name)}
           d={segment(i * 30)}
           fill={stop.hex}
           opacity={destinations.has(i) ? 1 : 0.42}
@@ -68,9 +71,11 @@ function ValueStudy({ shades }: { shades: Shade[] }) {
       className="wheel"
       viewBox="0 0 144 144"
       role="img"
-      aria-label={`Dark to light, ${colors.map((shade) => shade.name).join(', ')}`}
+      aria-label={t('diagram.fromDark', {
+        colors: colors.map((shade) => term(shade.name)).join(t('list.separator')),
+      })}
     >
-      <title>Swatches from dark to light</title>
+      <title>{t('diagram.shades')}</title>
       {colors.map(({ hex }, i) => {
         const size = 69 - i * (33 / (colors.length - 1))
         return (
@@ -90,13 +95,8 @@ function ValueStudy({ shades }: { shades: Shade[] }) {
 }
 function Echo({ shades }: { shades: Shade[] }) {
   return (
-    <svg
-      className="wheel"
-      viewBox="0 0 144 144"
-      role="img"
-      aria-label="Repeating the smaller accent on a larger piece"
-    >
-      <title>Repeated accent</title>
+    <svg className="wheel" viewBox="0 0 144 144" role="img" aria-label={t('diagram.repeat')}>
+      <title>{t('diagram.accent')}</title>
       <path d="M2 72 A70 70 0 0 1 70 2 V142 A70 70 0 0 1 2 72" fill="#dedcd6" />
       <path d="M74 2 A70 70 0 0 1 74 142Z" fill={shades[1].hex} />
       <path d="M15 57 H70 V66 H15ZM15 73 H70 V82 H15Z" fill={shades[0].hex} />
@@ -118,7 +118,7 @@ export function GuideDiagram({
   const shades = finding
     ? findingSamples(finding).map((sample) => sample.shade)
     : exampleColors(kind, origin).map(shadeOf)
-  const names = shades.map((shade) => titleCase(shade.name))
+  const names = shades.map((shade) => labelFor(shade.name))
   return (
     <div className="color-study">
       {kind === 'echo' ? (
@@ -130,19 +130,19 @@ export function GuideDiagram({
       )}
       <div className="study-key">
         {finding ? (
-          <span className="eyebrow">Your colors</span>
+          <span className="eyebrow">{t('diagram.yours')}</span>
         ) : (
           <label className="picker-link eyebrow" data-fixed>
-            Example · {wheel[origin].name}
+            {t('diagram.example', { color: t(wheel[origin].name) })}
             <ChevronDown size={14} />
             <select
-              aria-label="Example hue"
+              aria-label={t('diagram.hue')}
               value={origin}
               onChange={(e) => choose(Number(e.currentTarget.value))}
             >
               {wheel.map((stop, i) => (
-                <option key={stop.name} value={i}>
-                  {stop.name}
+                <option key={t(stop.name)} value={i}>
+                  {t(stop.name)}
                 </option>
               ))}
             </select>
@@ -151,7 +151,9 @@ export function GuideDiagram({
         <div
           className="swatches"
           role="img"
-          aria-label={`Color palette ${shades.map((shade) => shade.hex).join(', ')}`}
+          aria-label={t('diagram.palette', {
+            colors: shades.map((shade) => shade.hex).join(t('list.separator')),
+          })}
         >
           {shades.map((shade, i) => (
             <span

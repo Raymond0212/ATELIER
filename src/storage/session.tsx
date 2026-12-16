@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { initial } from '../domain/collection'
 import type { Wardrobe } from '../domain/types'
+import { t } from '../i18n'
+import type { MessageKey } from '../i18n/en'
 import { openStorage, photoKeys, StaleWrite, type Storage, userPhotos } from './database'
 import { InvalidSnapshot } from './schema'
 
@@ -27,14 +29,20 @@ async function remember(
   return { before, after, photos }
 }
 
+// The wearer can switch language while a notice or Undo is still visible.
 export type Write = (
   next: Wardrobe,
-  options?: { message?: string; undo?: string; photos?: Map<string, Blob>; afterCommit?: boolean },
+  options?: {
+    message?: () => string
+    undo?: () => string
+    photos?: Map<string, Blob>
+    afterCommit?: boolean
+  },
 ) => Promise<boolean>
 export const DatabaseContext = createContext<Storage | null>(null)
 export function useStorage() {
   const storage = useContext(DatabaseContext)
-  if (!storage) throw new Error('Storage unavailable')
+  if (!storage) throw new Error(t('storage.unavailable'))
   return storage
 }
 
@@ -82,13 +90,13 @@ export type Session = Awaited<ReturnType<typeof startSession>>
 
 export function useWardrobe(
   session: Session,
-  notify: (message: string, notice?: { change: WardrobeChange }) => void,
+  notify: (message: () => string, notice?: { change: WardrobeChange }) => void,
 ) {
   const { storage, temporary } = session
   const [stored, setStored] = useState(session.snapshot)
   const [pending, setPending] = useState<Session['snapshot'] | null>(null)
   const snapshot = pending ?? stored
-  const [error, setError] = useState('')
+  const [error, setError] = useState<'' | Extract<MessageKey, `storage.${string}`>>('')
   const channel = useRef<BroadcastChannel | null>(null)
 
   const refresh = useCallback(async () => {
@@ -96,7 +104,7 @@ export function useWardrobe(
       const latest = await storage.read()
       setStored((old) => (old.revision < latest.revision ? latest : old))
     } catch {
-      setError('Could not read this wardrobe. Reload to reconnect to device storage.')
+      setError('storage.reconnect')
     }
   }, [storage])
 
@@ -166,11 +174,11 @@ export function useWardrobe(
         setPending(null)
         await refresh()
         if (e instanceof StaleWrite) {
-          setError('Your closet changed in another window. Check the latest look and try again.')
+          setError('storage.conflict')
         } else if (e instanceof DOMException && e.name === 'QuotaExceededError') {
-          setError('Device storage is full. Free some space and try again.')
+          setError('storage.full')
         } else {
-          setError('Changes could not be saved. Check your device storage and try again.')
+          setError('storage.failed')
         }
         return false
       }
@@ -183,7 +191,7 @@ export function useWardrobe(
     committed: stored.wardrobe,
     writing: writes > 0,
     write,
-    error,
+    error: error && t(error),
     clearError: () => setError(''),
   }
 }

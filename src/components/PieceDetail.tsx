@@ -2,7 +2,7 @@ import { Archive, ArrowRight, ArrowUpRight, Crop, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { canSuggest, rankSwaps } from '../domain/advice'
 import { dateLabel, type Wear } from '../domain/calendar'
-import { labels, plurals, titleCase } from '../domain/labels'
+import { categoryLabel, categoryPlural, labelFor, term, weatherLabel } from '../domain/labels'
 import { match } from '../domain/matching'
 import { compatible, conflicts } from '../domain/outfit'
 import { sampleId } from '../domain/pairings'
@@ -11,6 +11,7 @@ import { pieceSearch } from '../domain/search'
 import type { Piece, Wardrobe } from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
 import { samples } from '../domain/wheel'
+import { t } from '../i18n'
 import { Dialog } from './Dialog'
 import { PersonalFabric } from './FabricNotes'
 import { Photo } from './Photo'
@@ -38,7 +39,11 @@ interface DetailProps {
 }
 
 function attributes(piece: Piece) {
-  return `${titleCase(piece.style)} · ${titleCase(piece.tone)} tone · ${titleCase(piece.weather)} weather`
+  return t('piece.attributes', {
+    style: labelFor(piece.style),
+    tone: labelFor(piece.tone),
+    weather: weatherLabel(piece.weather),
+  })
 }
 
 function DetailColors({
@@ -80,7 +85,7 @@ function DetailColors({
               />
               <span>
                 <span className="color-caption">
-                  {accent ? 'Accent' : 'Main'} · {titleCase(shade.name)}
+                  {accent ? t('color.accent') : t('color.main')} · {labelFor(shade.name)}
                 </span>
                 <span className="color-code">{shade.hex.toUpperCase()}</span>
               </span>
@@ -103,7 +108,7 @@ function DetailColors({
       <div className="shade-actions">
         {canStyle && (
           <button className="note-link" type="button" onClick={() => explore(sampleId(selected))}>
-            Style this color <ArrowUpRight size={16} />
+            {t('piece.styleColor')} <ArrowUpRight size={16} />
           </button>
         )}
         <FindShade sample={selected} closet={wardrobe.closet} find={findShade} />
@@ -111,7 +116,7 @@ function DetailColors({
       {nearFace(piece) && (
         <PersonalFabric
           profile={wardrobe.profile}
-          name={selected.accent ? `The accent in ${piece.name}` : piece.name}
+          name={selected.accent ? t('color.accentIn', { name: piece.name }) : piece.name}
           hex={selected.shade.hex}
           open={() => personalize(sampleId(selected))}
         />
@@ -171,13 +176,13 @@ export function PieceDetail({
     )
 
   return (
-    <Dialog title={labels[category]} close={dismiss} className="piece-sheet">
+    <Dialog title={categoryLabel(category)} close={dismiss} className="piece-sheet">
       <div className="detail-body">
         <div className="detail-photo">
           <Photo piece={piece} alt={piece.name} />
           {piece.photo && (
             <button type="button" className="edit-photo" disabled={busy} onClick={editPhoto}>
-              <Crop size={15} /> Edit photo
+              <Crop size={15} /> {t('photo.edit')}
             </button>
           )}
         </div>
@@ -185,8 +190,11 @@ export function PieceDetail({
         <p className="hint">{attributes(piece)}</p>
         {wearHistory && (
           <button type="button" className="last-worn" onClick={() => visitDay(wearHistory.last)}>
-            {wearHistory.count} {wearHistory.count === 1 ? 'wear' : 'wears'} · Last worn{' '}
-            {dateLabel(wearHistory.last, 'dated')} <ArrowUpRight size={15} />
+            {t('piece.worn', {
+              count: wearHistory.count,
+              date: dateLabel(wearHistory.last, 'dated'),
+            })}{' '}
+            <ArrowUpRight size={15} />
           </button>
         )}
         <DetailColors
@@ -199,19 +207,19 @@ export function PieceDetail({
         />
         {piece.seasons?.length || piece.occasions?.length ? (
           <p className="hint">
-            {[...(piece.seasons ?? []), ...(piece.occasions ?? [])].map(titleCase).join(' · ')}
+            {[...(piece.seasons ?? []), ...(piece.occasions ?? [])].map(labelFor).join(' · ')}
           </p>
         ) : null}
         {place === 'closet' && locked && !current && (
-          <p className="hint">Wearing this piece unlocks the current {category}.</p>
+          <p className="hint">{t('piece.unlock', { category: term(category) })}</p>
         )}
         {place === 'closet' && switchesBase && (
           <p className="hint">
             {blocking
-              ? `Unlock your ${blocking} in Lookbook to wear this ${category}.`
+              ? t('piece.blocked', { locked: term(blocking), category: term(category) })
               : category === 'dress'
-                ? 'This dress replaces the top and bottom in your look.'
-                : 'This brings back separates in place of your dress.'}
+                ? t('piece.dress')
+                : t('piece.separates')}
           </p>
         )}
         {error && (
@@ -226,7 +234,7 @@ export function PieceDetail({
             disabled={busy}
             onClick={plan}
           >
-            Build around this piece <ArrowUpRight size={16} />
+            {t('piece.build')} <ArrowUpRight size={16} />
           </button>
         )}
         <div className="detail-actions">
@@ -237,7 +245,7 @@ export function PieceDetail({
               disabled={busy || !!blocking}
               onClick={() => void wear(piece)}
             >
-              Wear piece
+              {t('piece.wear')}
             </button>
           )}
           {place === 'lookbook' && hasOptions && (
@@ -247,17 +255,17 @@ export function PieceDetail({
               disabled={busy}
               onClick={() => setComparing(true)}
             >
-              Swap {category}
+              {t('piece.swap', { category: term(category) })}
             </button>
           )}
           <button type="button" className="button outline" disabled={busy} onClick={edit}>
-            Edit piece
+            {t('piece.edit')}
           </button>
           <button
             type="button"
             className="button outline"
-            aria-label="Remove piece"
-            title="Remove piece"
+            aria-label={t('piece.remove')}
+            title={t('piece.remove')}
             disabled={busy}
             onClick={remove}
           >
@@ -271,7 +279,7 @@ export function PieceDetail({
           disabled={busy}
         >
           <Archive size={16} />
-          Archive piece
+          {t('piece.archive')}
         </button>
         {place === 'lookbook' && category === 'hat' && (
           <button
@@ -280,7 +288,7 @@ export function PieceDetail({
             disabled={busy}
             onClick={() => void wear(null)}
           >
-            Leave out hat
+            {t('piece.noHat')}
           </button>
         )}
       </div>
@@ -306,18 +314,19 @@ function Comparison({
   const matches = pieceSearch(query)
   const results = options.filter(({ piece }) => matches(piece))
   return (
-    <Dialog title={`Swap ${category}`} close={close}>
+    <Dialog title={t('piece.swap', { category: term(category) })} close={close}>
       <div className="comparison">
         <div className="comparison-head">
-          <span className="eyebrow">Wearing now{current && ` · ${current.total}% match`}</span>
+          <span className="eyebrow">
+            {t('piece.current')}
+            {current && t('plan.score', { score: current.total })}
+          </span>
           <h3>{piece.name}</h3>
-          {wardrobe.locks.includes(category) && (
-            <p className="hint">Choosing a replacement unlocks this row.</p>
-          )}
+          {wardrobe.locks.includes(category) && <p className="hint">{t('piece.unlockRow')}</p>}
         </div>
         {options.length > 5 && (
           <SearchField
-            label={`Search ${plurals[category].toLowerCase()}`}
+            label={t('piece.search', { category: categoryPlural(category).toLowerCase() })}
             query={query}
             change={setQuery}
           />
@@ -329,7 +338,7 @@ function Comparison({
         )}
         {results.length === 0 && (
           <p role="status" className="hint">
-            No matching pieces.
+            {t('piece.none')}
           </p>
         )}
         {results.map(({ piece: option, total }) => (
@@ -345,14 +354,14 @@ function Comparison({
             </span>
             <span className="choice-details">
               <span className="item-name">
-                <span className="sr-only">Wear </span>
+                <span className="sr-only">{t('piece.choose')} </span>
                 {option.name}
               </span>
               <span className="hint">{attributes(option)}</span>
             </span>
             {total !== null && (
               <span className="choice-score">
-                {total}%<span className="sr-only"> match</span>
+                {total}%<span className="sr-only"> {t('piece.match')}</span>
               </span>
             )}
             <ArrowRight size={16} />

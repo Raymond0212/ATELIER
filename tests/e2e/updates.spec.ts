@@ -244,6 +244,7 @@ test('reconnecting checks for new app files without interrupting a photo queue',
 test('the reload control fetches a new version on demand and also works offline with no update', async ({
   page,
   context,
+  browserName,
   release,
 }) => {
   await ready(page, `${release.url}#saved`)
@@ -253,8 +254,20 @@ test('the reload control fetches a new version on demand and also works offline 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await edition(page, true)
   await expect(button(page, 'Saved (0)')).toHaveAttribute('aria-current', 'page')
-  await context.setOffline(false)
   await button(page, 'Manage closet').click()
+  // Wait for the reopened app to subscribe to updates before reconnecting.
+  await expect(button(page, 'Check for updates')).toBeEnabled()
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('zh-CN')
+  await expect(button(page, '检查更新')).toBeEnabled()
+  await context.setOffline(false)
+  if (browserName === 'firefox') {
+    // After an offline reload, Playwright's Firefox changes navigator.onLine
+    // without delivering the online event to the new document.
+    await page.waitForFunction(() => navigator.onLine)
+    await page.evaluate(() => window.dispatchEvent(new Event('online')))
+  }
+  await expect(page.getByRole('dialog')).toContainText('已是最新版本。')
+  await page.getByRole('combobox', { name: '语言' }).selectOption('en')
   await expect(page.getByRole('dialog')).toContainText('Your app is up to date.')
   release.publish()
   await button(page, 'Reload app').click()

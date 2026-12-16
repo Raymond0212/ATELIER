@@ -1,27 +1,24 @@
 import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { validColor } from '../domain/color'
 import { drapes, fabricStory } from '../domain/draping'
-import { titleCase } from '../domain/labels'
+import { labelFor, term } from '../domain/labels'
 import { contrastWithSkin, targetContrast } from '../domain/personal'
 import type { ColorProfile } from '../domain/types'
+import { t } from '../i18n'
 
 type Story = ReturnType<typeof fabricStory>
 
 function valueAdvice({ contrast, direction }: Story, profile: ColorProfile) {
   const target = targetContrast(profile)
-  if (target === contrast)
-    return `The ${contrast} contrast fits your preference. Repeat this depth in a hat or collar to keep the effect.`
-  if (contrast === 'bold' || target === 'soft')
-    return 'For a softer edge, try fabric closer to your skin in lightness and hue.'
-  if (direction === 'similar') return 'For a stronger frame, try a lighter or darker collar.'
-  return `For more contrast, try a ${direction} shade or a hue farther away on the wheel.`
+  if (target === contrast) return t('fabric.match', { level: term(contrast) })
+  if (contrast === 'bold' || target === 'soft') return t('fabric.soften')
+  if (direction === 'similar') return t('fabric.sharpen')
+  return t('fabric.moreContrast', { direction: term(direction) })
 }
 function intensityAdvice({ intensity }: Story) {
-  if (intensity === 'muted')
-    return 'This muted color takes a supporting role. Add a clearer accent to draw the eye.'
-  if (intensity === 'clear')
-    return 'The clear color draws attention. Repeat it in a small detail or keep the other fabrics muted.'
-  return 'The fabric has moderate intensity. A softer shade recedes, while a more vivid one stands out.'
+  if (intensity === 'muted') return t('fabric.muted')
+  if (intensity === 'clear') return t('fabric.clear')
+  return t('fabric.moderate')
 }
 
 function Fabrics({ a, b }: { a: string; b: string }) {
@@ -46,49 +43,44 @@ export function FabricNotes({
 }) {
   const story = fabricStory(hex, profile)
   const { direction, relation, reason, contrast } = story
-  const wording = direction === 'similar' ? 'close in lightness to' : `${direction} than`
+  const wording =
+    direction === 'similar'
+      ? t('depth.similar')
+      : t('depth.relative', { direction: term(direction) })
   const paints = drapes(profile)
   return (
     <div className="fabric-notes">
       <div className="frame-note" aria-live="polite" aria-atomic="true">
-        <strong>
-          {relation} · {titleCase(contrast)} contrast
-        </strong>
+        <strong>{t('fabric.relation', { relation, level: labelFor(contrast) })}</strong>
         <p>
-          {name || titleCase(story.name)} is {wording} your skin swatch. {reason}
+          {t('fabric.reading', { name: name || labelFor(story.name), comparison: wording, reason })}
         </p>
         {main && (
-          <p>
-            The main fabric gives {contrastWithSkin(main, profile)} contrast. Best Fit uses that
-            color. The accent matters most on a collar or trim.
-          </p>
+          <p>{t('fabric.mainContrast', { level: term(contrastWithSkin(main, profile)) })}</p>
         )}
       </div>
       <details className="fabric-theory">
         <summary>
-          How skin and fabric work together <ChevronDown size={15} />
+          {t('fabric.learn')} <ChevronDown size={15} />
         </summary>
         <div className="study-rule">
           <Fabrics a={paints.warm} b={paints.cool} />
           <div>
-            <strong>Hue · warm or cool</strong>
-            <p>
-              Try a shade near your swatch on the wheel for harmony, or one across from it for
-              contrast. A photo can shift with the light. Choose the effect you like in daylight.
-            </p>
+            <strong>{t('fabric.hue')}</strong>
+            <p>{t('fabric.hueHint')}</p>
           </div>
         </div>
         <div className="study-rule">
           <Fabrics a={paints.soft} b={paints.bold} />
           <div>
-            <strong>Value · light or dark</strong>
+            <strong>{t('fabric.value')}</strong>
             <p>{valueAdvice(story, profile)}</p>
           </div>
         </div>
         <div className="study-rule">
           <Fabrics a={paints.muted} b={paints.clear} />
           <div>
-            <strong>Intensity · muted or clear</strong>
+            <strong>{t('fabric.intensity')}</strong>
             <p>{intensityAdvice(story)}</p>
           </div>
         </div>
@@ -107,13 +99,12 @@ export function PersonalFabric({ profile, name, hex, open }: PersonalFabricProps
   return (
     <div className="skin-explainer">
       <div className="between">
-        <span className="eyebrow">Near your face</span>
+        <span className="eyebrow">{t('fabric.nearFace')}</span>
         {profile && <Fabrics a={profile.swatch} b={hex} />}
       </div>
       {profile && <FabricNotes profile={profile} hex={hex} name={name} />}
       <button className="note-link" type="button" onClick={open}>
-        {profile ? 'Compare closet fabrics' : 'Compare with your skin tone'}{' '}
-        <ArrowUpRight size={15} />
+        {profile ? t('fabric.compareCloset') : t('fabric.compareSkin')} <ArrowUpRight size={15} />
       </button>
     </div>
   )
@@ -132,11 +123,11 @@ export function SkinPreview({
 }) {
   if (!profile || !colors.some(validColor)) return null
   return (
-    <fieldset className="skin-preview full" aria-label="Against my skin">
+    <fieldset className="skin-preview full" aria-label={t('fabric.against')}>
       {colors.map((hex, i) => {
         if (!validColor(hex)) return null
         const story = fabricStory(hex, profile)
-        const label = accent || i === 1 ? 'Accent' : 'Main'
+        const label = accent || i === 1 ? t('color.accent') : t('color.main')
         return (
           <details key={label}>
             <summary>
@@ -145,17 +136,14 @@ export function SkinPreview({
               </span>
               <span>
                 <span className="eyebrow">
-                  {label} · {titleCase(story.name)}
+                  {label} · {labelFor(story.name)}
                 </span>
-                <span>{titleCase(story.contrast)} contrast against my skin</span>
+                <span>{t('fabric.againstLevel', { level: labelFor(story.contrast) })}</span>
               </span>
               <ChevronDown className="skin-toggle" size={16} />
             </summary>
             <p>
-              {story.reason}{' '}
-              {label === 'Main'
-                ? valueAdvice(story, profile)
-                : 'Notice this color in a neckline or collar. Best Fit uses the main fabric.'}
+              {story.reason} {!accent && i !== 1 ? valueAdvice(story, profile) : t('fabric.trim')}
             </p>
           </details>
         )

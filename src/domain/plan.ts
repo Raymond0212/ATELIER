@@ -1,7 +1,8 @@
+import { t } from '../i18n'
 import { canSuggest } from './advice'
 import type { Wear } from './calendar'
 import { samePiece } from './identity'
-import { titleCase } from './labels'
+import { labelFor, term } from './labels'
 import { bestFit, eligiblePieces, match } from './matching'
 import { conflicts } from './outfit'
 import type { Piece, Preferences, Wardrobe } from './types'
@@ -9,19 +10,18 @@ import { changeBase, currentPieces, wearPiece } from './wardrobe'
 
 export function planConflict(state: Wardrobe, anchor?: Piece) {
   if (!anchor) return null
-  if (!state.closet.some((p) => samePiece(p, anchor)))
-    return 'This piece has changed. Choose it again in your closet.'
+  if (!state.closet.some((p) => samePiece(p, anchor))) return t('plan.changed')
   const slot = state.locks.find(
     (c) =>
       conflicts(c, anchor.category) || (c === anchor.category && state.outfit[c] !== anchor.id),
   )
-  return slot ? `Unlock your ${slot} in Lookbook to build around this piece.` : null
+  return slot ? t('plan.unlock', { category: term(slot) }) : null
 }
 
 export function planLabel({ occasion, season }: Preferences) {
   return [occasion, season]
     .filter((s): s is NonNullable<typeof s> => !!s)
-    .map(titleCase)
+    .map(labelFor)
     .join(' · ')
 }
 

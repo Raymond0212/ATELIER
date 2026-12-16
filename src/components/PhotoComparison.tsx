@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { t } from '../i18n'
 
 interface Props {
   original: boolean
@@ -11,7 +12,7 @@ interface Props {
 export function PhotoComparison({
   original,
   toggle,
-  label = 'Preview',
+  label = t('common.preview'),
   children,
   disabled,
 }: Props) {
@@ -24,7 +25,7 @@ export function PhotoComparison({
         aria-pressed={original}
         onClick={() => toggle(true)}
       >
-        Original
+        {t('photo.original')}
       </button>
       <button
         type="button"

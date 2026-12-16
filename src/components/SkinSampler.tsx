@@ -2,6 +2,7 @@ import { Undo2 } from 'lucide-react'
 import { type KeyboardEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react'
 import { skinLabel } from '../domain/draping'
 import { closestReference, combinePatches, type Patch, readPatch } from '../domain/skinSample'
+import { t } from '../i18n'
 import { SampleLoupe } from './SampleLoupe'
 import { useRaster } from './useRaster'
 
@@ -99,7 +100,7 @@ export function SkinSampler({ file, cancel, select }: Props) {
     move(undefined)
     const patch = at(source, point)
     if (!patch) {
-      setError('Tap a solid part of the photo.')
+      setError(t('skin.opaque'))
       return
     }
     setError('')
@@ -121,14 +122,14 @@ export function SkinSampler({ file, cancel, select }: Props) {
       {source ? (
         <>
           <p className="hint" id="sample-skin-help">
-            Tap a cheek or jaw in soft light. Drag to aim and release to sample up to three spots.
-            <span className="sr-only"> Use the arrow keys and Enter to sample.</span>
+            {t('skin.sampleTip')}
+            <span className="sr-only"> {t('skin.keys')}</span>
           </p>
           <div className="photo-mat with-loupe">
             <button
               className="photo-stage"
               type="button"
-              aria-label="Sample skin tone"
+              aria-label={t('skin.sample')}
               aria-describedby="sample-skin-help"
               style={{
                 width: `min(100%, calc(var(--photo-space) * ${source.width / source.height}))`,
@@ -169,13 +170,13 @@ export function SkinSampler({ file, cancel, select }: Props) {
                   <span> · {marks.length}/3</span>
                 </>
               ) : (
-                'Tap the photo to sample'
+                t('skin.tap')
               )}
             </div>
             <button
               type="button"
               className="icon-button"
-              aria-label="Undo sample"
+              aria-label={t('skin.undo')}
               onClick={() => {
                 mark(marks.slice(0, -1))
                 setError('')
@@ -187,29 +188,29 @@ export function SkinSampler({ file, cancel, select }: Props) {
           </div>
           {nearest && result && (
             <p className="nearest-skin">
-              <strong>{skinLabel(result.hex)}</strong> · Closest swatch · {nearest.label}
+              <strong>{skinLabel(result.hex)}</strong> {t('skin.nearest', { label: nearest.label })}
             </p>
           )}
           {result?.quality === 'surroundings' && (
             <p className="sample-warning" role="status">
-              Light changes near this spot. Tap a second area to check the color.
+              {t('skin.surroundings')}
             </p>
           )}
           {result?.quality === 'uneven' && (
             <p className="sample-warning" role="status">
-              Lighting varies here. Try another spot away from shadows.
+              {t('skin.uneven')}
             </p>
           )}
           {result?.quality === 'clipped' && (
             <p className="sample-warning" role="status">
-              The camera lost some color here. Try another spot in soft daylight.
+              {t('skin.clipped')}
             </p>
           )}
         </>
       ) : (
         !error && (
           <div className="preparing" role="status">
-            Preparing photo…
+            {t('photo.preparing')}
           </div>
         )
       )}
@@ -220,7 +221,7 @@ export function SkinSampler({ file, cancel, select }: Props) {
       )}
       <div className="form-end">
         <button type="button" className="button plain" onClick={cancel}>
-          {source ? 'Back' : 'Choose another photo'}
+          {source ? t('common.back') : t('photo.another')}
         </button>
         {source && (
           <button
@@ -229,7 +230,7 @@ export function SkinSampler({ file, cancel, select }: Props) {
             onClick={() => result && select(result.hex, thumbnail(source))}
             disabled={!result}
           >
-            Use swatch
+            {t('skin.use')}
           </button>
         )}
       </div>

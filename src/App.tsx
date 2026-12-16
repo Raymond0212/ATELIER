@@ -37,6 +37,8 @@ import {
   wearLook,
   wearPiece,
 } from './domain/wardrobe'
+import { locale, t } from './i18n'
+import { useLanguage } from './i18n/browser'
 import { reloadNotice, useUnloadWarning } from './pwa/activation'
 import { useAppUpdates } from './pwa/useAppUpdates'
 import { type Session, useWardrobe, type WardrobeChange } from './storage/session'
@@ -60,7 +62,7 @@ type Overlay =
   | { kind: 'rename'; look: Look }
 
 type Notice = {
-  text: string
+  text: () => string
   removed?: Look
   savedId?: string
   addedId?: string
@@ -68,13 +70,14 @@ type Notice = {
   retry?: boolean
 }
 const pages = [
-  { key: 'lookbook', label: 'Lookbook', Icon: BookOpen },
-  { key: 'closet', label: 'Closet', Icon: Shirt },
-  { key: 'saved', label: 'Saved', Icon: Bookmark },
-  { key: 'calendar', label: 'Calendar', Icon: CalendarDays },
+  { key: 'lookbook', label: 'nav.lookbook', Icon: BookOpen },
+  { key: 'closet', label: 'nav.closet', Icon: Shirt },
+  { key: 'saved', label: 'nav.saved', Icon: Bookmark },
+  { key: 'calendar', label: 'nav.calendar', Icon: CalendarDays },
 ] as const
 
 export function App({ session }: { session: Session }) {
+  useLanguage()
   const { page, visit } = usePage()
   const [filter, setFilter] = useState(defaultFilter)
   const [archiveMode, setArchiveMode] = useState(false)
@@ -84,7 +87,7 @@ export function App({ session }: { session: Session }) {
   const [toast, setToast] = useState<Notice | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const main = useRef<HTMLElement>(null)
-  const notify = useCallback((text: string, action?: Omit<Notice, 'text'>) => {
+  const notify = useCallback((text: () => string, action?: Omit<Notice, 'text'>) => {
     setToast({ text, ...action })
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setToast(null), action ? 7000 : 2100)
@@ -120,12 +123,14 @@ export function App({ session }: { session: Session }) {
       (!!overlay && overlay.kind !== 'manage'),
   )
   const days = wardrobe.calendar
+  const language = locale()
   const order = useMemo(
     () => ({
       profile: wardrobe.profile,
+      language,
       wears: wearStats({ calendar: days }, calendar.today),
     }),
-    [wardrobe.profile, days, calendar.today],
+    [wardrobe.profile, language, days, calendar.today],
   )
   useEffect(() => {
     if (
@@ -150,9 +155,7 @@ export function App({ session }: { session: Session }) {
   const browsingArchive = archiveMode && !!archived.length
   const original = overlay && 'piece' in overlay ? overlay.piece : null
   const conflict =
-    original && !closet.some((p) => samePiece(p, original))
-      ? 'This piece changed in another window. Close this panel to see the latest closet.'
-      : ''
+    original && !closet.some((p) => samePiece(p, original)) ? t('notice.pieceChanged') : ''
   const counts = {
     closet: closet.length,
     saved: storedLooks.filter((item) => !isEarlierLook(item)).length,
@@ -173,7 +176,7 @@ export function App({ session }: { session: Session }) {
     const restored = await write(undo, {
       afterCommit: true,
       photos: toast.change?.photos,
-      message: toast.change ? 'Changes undone' : 'Look restored',
+      message: () => (toast.change ? t('notice.undone') : t('notice.restored')),
     })
     if (!restored) setToast((active) => (active === toast ? { ...toast, retry: true } : active))
   }
@@ -186,7 +189,7 @@ export function App({ session }: { session: Session }) {
   function review(operation: Organize['kind'], items: Piece[]) {
     setOverlay({ kind: 'organize', operation, items })
   }
-  async function organize(next: Wardrobe, label: string) {
+  async function organize(next: Wardrobe, label: () => string) {
     if (!(await write(next))) return false
     select(null)
     if (browsingArchive && !next.archived?.length) openArchive(false)
@@ -232,17 +235,17 @@ export function App({ session }: { session: Session }) {
   async function applyPlan(next: Wardrobe) {
     if (await write(next)) {
       navigate('lookbook')
-      notify('Look applied', { change: { before: wardrobe, after: next } })
+      notify(() => t('notice.applied'), { change: { before: wardrobe, after: next } })
     }
   }
   async function tryPairing(idea: Pairing) {
     const next = applyPairing(wardrobe, idea)
     if (next === wardrobe) {
       close()
-      notify('Your closet changed. Review the pairing again.')
+      notify(() => t('notice.retryPair'))
     } else if (await write(next)) {
       navigate('lookbook')
-      notify('Pairing applied', { change: { before: wardrobe, after: next } })
+      notify(() => t('notice.paired'), { change: { before: wardrobe, after: next } })
     }
   }
   async function save(piece: Piece, photos?: Map<string, Blob>, quick = false) {
@@ -251,11 +254,11 @@ export function App({ session }: { session: Session }) {
     if (
       await write(nextWardrobe, {
         photos,
-        undo: editing && nextWardrobe !== wardrobe ? 'Piece updated' : undefined,
-        message: quick || editing ? undefined : 'Added to Closet',
+        undo: editing && nextWardrobe !== wardrobe ? () => t('notice.updated') : undefined,
+        message: quick || editing ? undefined : () => t('notice.added'),
       })
     ) {
-      if (quick) notify(`${piece.name} saved`, { addedId: piece.id })
+      if (quick) notify(() => t('notice.saved', { name: piece.name }), { addedId: piece.id })
       if (page === 'closet') {
         setArchiveMode(false)
         const next = reveal(filter, piece)
@@ -269,7 +272,7 @@ export function App({ session }: { session: Session }) {
   async function wear(look: Look) {
     if (await write(wearLook(wardrobe, look))) {
       navigate('lookbook')
-      notify('Look ready')
+      notify(() => t('notice.ready'))
     }
   }
   async function selectPiece(category: Category, id: string | null) {
@@ -279,14 +282,14 @@ export function App({ session }: { session: Session }) {
   }
   async function remove() {
     if (overlay?.kind === 'delete') {
-      if (await write(removePiece(wardrobe, overlay.piece.id), { undo: 'Removed from Closet' }))
+      if (await write(removePiece(wardrobe, overlay.piece.id), { undo: () => t('notice.removed') }))
         close()
     }
     if (overlay?.kind === 'forget') {
       if (
         await write(
           { ...wardrobe, saved: saved.filter((item) => item.id !== overlay.look.id) },
-          { undo: 'Look removed' },
+          { undo: () => t('notice.forgotten') },
         )
       )
         close()
@@ -302,7 +305,7 @@ export function App({ session }: { session: Session }) {
         <div className="header-actions">
           {page === 'lookbook' && (
             <MyColorsLink
-              label="Skin tone"
+              label={t('skin.tone')}
               profile={wardrobe.profile}
               open={() => personalize(null)}
             />
@@ -310,10 +313,10 @@ export function App({ session }: { session: Session }) {
           <button
             className="icon-button manage-button"
             data-update={version.available}
-            aria-description={version.available ? 'App update available' : undefined}
+            aria-description={version.available ? t('updates.available') : undefined}
             type="button"
-            aria-label="Manage closet"
-            title="Manage closet"
+            aria-label={t('manage.title')}
+            title={t('manage.title')}
             onClick={() => setOverlay({ kind: 'manage' })}
           >
             <Settings2 size={20} />
@@ -321,19 +324,18 @@ export function App({ session }: { session: Session }) {
           <button
             type="button"
             className="button outline add"
-            aria-label="Add piece"
+            aria-label={t('piece.add')}
             onClick={() =>
               add(page === 'closet' && filter.category !== 'all' ? filter.category : 'top')
             }
           >
             <Plus size={17} />
-            <span>
-              Add<span className="more"> piece</span>
-            </span>
+            <span className="compact">{t('common.add')}</span>
+            <span className="more">{t('piece.add')}</span>
           </button>
         </div>
       </header>
-      <nav className="navigation" aria-label="Main">
+      <nav className="navigation" aria-label={t('nav.main')}>
         {pages.map(({ key, label, Icon }) => (
           <button
             key={key}
@@ -341,11 +343,13 @@ export function App({ session }: { session: Session }) {
             className="nav-link eyebrow"
             onClick={() => navigate(key)}
             aria-current={page === key ? 'page' : undefined}
-            aria-label={key === 'closet' || key === 'saved' ? `${label} (${counts[key]})` : label}
+            aria-label={
+              key === 'closet' || key === 'saved' ? `${t(label)} (${counts[key]})` : t(label)
+            }
           >
             <Icon size={20} />
             <span>
-              {label}
+              {t(label)}
               {(key === 'closet' || key === 'saved') && (
                 <span className="nav-count"> ({counts[key]})</span>
               )}
@@ -355,9 +359,7 @@ export function App({ session }: { session: Session }) {
       </nav>
       {session.temporary && (
         <p role="alert" className="storage-warning">
-          {session.damaged
-            ? 'Temporary closet. Your original data is untouched. Restore a backup in Manage closet.'
-            : 'Device storage is unavailable. Changes will last only in this tab.'}
+          {session.damaged ? t('storage.damaged') : t('storage.temporary')}
         </p>
       )}
       {!overlay && !toast && !error && <UpdatePrompt version={version} />}
@@ -453,18 +455,18 @@ export function App({ session }: { session: Session }) {
         aria-live="polite"
         data-action={!!undo || !!justSaved || !!justAdded}
       >
-        {!toast?.retry && toast?.text}
+        {!toast?.retry && toast?.text()}
         {justAdded && (
           <button
             type="button"
             className="eyebrow"
-            aria-label="Edit added piece"
+            aria-label={t('piece.editNew')}
             onClick={() => {
               setToast(null)
               setOverlay({ kind: 'form', category: justAdded.category, piece: justAdded })
             }}
           >
-            Edit
+            {t('common.edit')}
           </button>
         )}
         {justSaved && (
@@ -476,7 +478,7 @@ export function App({ session }: { session: Session }) {
               setOverlay({ kind: 'rename', look: justSaved })
             }}
           >
-            Name look
+            {t('saved.name')}
           </button>
         )}
         {undo && !toast?.retry && (
@@ -486,7 +488,7 @@ export function App({ session }: { session: Session }) {
             disabled={writing}
             onClick={() => void reverseChange()}
           >
-            Undo
+            {t('common.undo')}
           </button>
         )}
       </div>
@@ -500,10 +502,15 @@ export function App({ session }: { session: Session }) {
               disabled={writing}
               onClick={() => void reverseChange()}
             >
-              Retry undo
+              {t('common.retryUndo')}
             </button>
           )}
-          <button type="button" className="icon-button" onClick={clearError} aria-label="Dismiss">
+          <button
+            type="button"
+            className="icon-button"
+            onClick={clearError}
+            aria-label={t('common.dismiss')}
+          >
             <X size={17} />
           </button>
         </div>
@@ -539,7 +546,7 @@ export function App({ session }: { session: Session }) {
           finish={() => {
             close()
             select(null)
-            notify('Selection exported')
+            notify(() => t('notice.exported'))
           }}
         />
       )}
@@ -566,7 +573,7 @@ export function App({ session }: { session: Session }) {
           merge={async ({ wardrobe: next, photos }) => {
             if (await write(next, { photos })) {
               close()
-              notify('New items added', { change: { before: wardrobe, after: next } })
+              notify(() => t('notice.imported'), { change: { before: wardrobe, after: next } })
             }
           }}
         />
@@ -610,7 +617,7 @@ export function App({ session }: { session: Session }) {
               }
               setOverlay(overlay.origin)
               if (!overlay.origin)
-                notify(profile ? 'Skin tone saved for Best Fit' : 'Skin tone removed')
+                notify(() => (profile ? t('notice.skinSaved') : t('notice.skinRemoved')))
             }
           }}
         />
@@ -630,7 +637,7 @@ export function App({ session }: { session: Session }) {
               ...wardrobe,
               saved: saved.map((item) => (item.id === overlay.look.id ? { ...item, name } : item)),
             }
-            if (await write(next, { message: 'Look renamed' })) close()
+            if (await write(next, { message: () => t('notice.renamed') })) close()
           }}
         />
       )}
@@ -648,11 +655,11 @@ export function App({ session }: { session: Session }) {
         />
       )}
       {conflict && overlay?.kind !== 'form' && (
-        <Dialog title="Closet updated" close={close}>
+        <Dialog title={t('notice.closetChanged')} close={close}>
           <div className="confirm-body">
             <p role="alert">{conflict}</p>
             <button type="button" className="button solid wide" onClick={close}>
-              Got it
+              {t('common.ok')}
             </button>
           </div>
         </Dialog>
@@ -707,27 +714,24 @@ export function App({ session }: { session: Session }) {
       )}
       {!conflict && (overlay?.kind === 'delete' || overlay?.kind === 'forget') && (
         <Dialog
-          title={overlay.kind === 'delete' ? 'Remove piece?' : 'Remove saved look?'}
+          title={overlay.kind === 'delete' ? t('remove.piece') : t('remove.look')}
           close={close}
           className="confirm"
         >
           <div className="confirm-body">
             {overlay.kind === 'delete' ? (
               <p>
-                Remove <strong>{overlay.piece.name}</strong> from your closet?{' '}
+                {t('remove.fromCloset', { name: overlay.piece.name })}{' '}
                 {wardrobe.calendar?.some((day) =>
                   day.look.pieces.some((p) => p.id === overlay.piece.id),
                 )
-                  ? 'It will stay in your calendar and any saved looks that use it.'
+                  ? t('remove.keepCalendar')
                   : saved.some((look) => look.pieces.some((p) => p.id === overlay.piece.id))
-                    ? 'It will stay in your saved looks.'
-                    : 'You can undo this briefly after removal.'}
+                    ? t('remove.keepSaved')
+                    : t('remove.undo')}
               </p>
             ) : (
-              <p>
-                Remove <strong>{lookTitle(overlay.look)}</strong> from Saved? The pieces in your
-                closet will stay there.
-              </p>
+              <p>{t('remove.fromSaved', { name: lookTitle(overlay.look) })}</p>
             )}
             {error && (
               <p className="problem" role="alert">
@@ -736,10 +740,10 @@ export function App({ session }: { session: Session }) {
             )}
             <div className="form-end">
               <button type="button" className="button plain" onClick={close}>
-                Cancel
+                {t('common.cancel')}
               </button>
               <button type="button" className="button solid" onClick={remove}>
-                {overlay.kind === 'delete' ? 'Remove from Closet' : 'Remove look'}
+                {overlay.kind === 'delete' ? t('remove.confirmPiece') : t('remove.confirmLook')}
               </button>
             </div>
           </div>

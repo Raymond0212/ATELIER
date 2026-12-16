@@ -1,7 +1,8 @@
 import { ArrowLeftRight, ChevronDown, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { colorInfo, validColor } from '../domain/color'
-import { titleCase } from '../domain/labels'
+import { labelFor } from '../domain/labels'
+import { t } from '../i18n'
 
 interface Props {
   colors: string[]
@@ -21,12 +22,11 @@ export function ColorField({
   change: (color: string) => void
 }) {
   const valid = validColor(color)
-  const label = valid ? titleCase(colorInfo(color).name) : 'Choose'
+  const label = valid ? labelFor(colorInfo(color).name) : t('color.choose')
   return (
     <div className="color-field">
       <span className="eyebrow">
-        {title}
-        {valid ? ` · ${label}` : ' color'}
+        {valid ? `${title} · ${label}` : t('color.label', { role: title })}
       </span>
       <div className="color-values">
         <label className="color-well">
@@ -36,7 +36,7 @@ export function ColorField({
 
           <input
             type="color"
-            aria-label={`Choose ${title.toLowerCase()} color`}
+            aria-label={t('color.pick', { role: title.toLowerCase() })}
             value={valid ? color : '#627159'}
             onChange={(e) => change(e.target.value)}
           />
@@ -45,7 +45,7 @@ export function ColorField({
           type="text"
           value={color}
           maxLength={7}
-          aria-label={`${title} color hex`}
+          aria-label={t('color.hex', { role: title })}
           aria-invalid={color.length > 0 && !valid}
           autoComplete="off"
           spellCheck={false}
@@ -93,17 +93,21 @@ export function ColorFields({ colors, change, suggested, showPalette, reset }: P
   return (
     <div className="color-fields full">
       <ColorField
-        title="Main"
+        title={t('color.main')}
         color={main}
         change={(value) => change(accent !== undefined ? [value, accent] : value ? [value] : [])}
       />
       {accent !== undefined ? (
         <div className="accent-field">
-          <ColorField title="Accent" color={accent} change={(value) => change([main, value])} />
+          <ColorField
+            title={t('color.accent')}
+            color={accent}
+            change={(value) => change([main, value])}
+          />
           <button
             type="button"
             className="icon-button"
-            aria-label="Remove accent"
+            aria-label={t('color.removeAccent')}
             onClick={() => {
               setTarget('main')
               change(main ? [main] : [])
@@ -123,7 +127,7 @@ export function ColorFields({ colors, change, suggested, showPalette, reset }: P
               change([main, ''])
             }}
           >
-            <Plus size={16} /> Add accent
+            <Plus size={16} /> {t('color.addAccent')}
           </button>
         )
       )}
@@ -135,23 +139,23 @@ export function ColorFields({ colors, change, suggested, showPalette, reset }: P
             aria-expanded={open}
             onClick={() => setOpen(!open)}
           >
-            Quick colors <ChevronDown size={14} />
+            {t('color.quick')} <ChevronDown size={14} />
           </button>
           {open && accent !== undefined && (
-            <fieldset aria-label="Choose a color for">
+            <fieldset aria-label={t('color.target')}>
               <button
                 type="button"
                 aria-pressed={!accentSelected}
                 onClick={() => setTarget('main')}
               >
-                Main
+                {t('color.main')}
               </button>
               <button
                 type="button"
                 aria-pressed={accentSelected}
                 onClick={() => setTarget('accent')}
               >
-                Accent
+                {t('color.accent')}
               </button>
             </fieldset>
           )}
@@ -167,15 +171,13 @@ export function ColorFields({ colors, change, suggested, showPalette, reset }: P
       {(reset || suggested || accent || !colors.every(validColor)) && (
         <div className="color-help full">
           {!colors.every(validColor) ? (
-            <p className="hint">Pick a swatch or enter six hex digits.</p>
+            <p className="hint">{t('color.invalid')}</p>
           ) : (
             <>
-              {suggested && (
-                <p className="hint">Suggested from the photo. Tap a swatch to adjust it.</p>
-              )}
+              {suggested && <p className="hint">{t('color.suggested')}</p>}
               {reset && (
                 <button className="link-reset" type="button" onClick={reset}>
-                  Use suggested colors
+                  {t('color.accept')}
                 </button>
               )}
               {accent && (
@@ -184,7 +186,7 @@ export function ColorFields({ colors, change, suggested, showPalette, reset }: P
                   type="button"
                   onClick={() => change([accent, main])}
                 >
-                  <ArrowLeftRight size={15} /> Swap colors
+                  <ArrowLeftRight size={15} /> {t('color.swap')}
                 </button>
               )}
             </>
@@ -207,10 +209,10 @@ export function PresetGrid({
   return (
     <fieldset
       className="preset-grid"
-      aria-label={accentSelected ? 'Accent color presets' : 'Main color presets'}
+      aria-label={accentSelected ? t('color.accentPresets') : t('color.mainPresets')}
     >
       {presets.map((hex) => {
-        const name = titleCase(colorInfo(hex).name)
+        const name = labelFor(colorInfo(hex).name)
         return (
           <button
             type="button"

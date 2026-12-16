@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { validColor } from './color'
 import { availableFabrics } from './colorCard'
 import {
@@ -53,8 +54,14 @@ export function fabricPairs(state: Wardrobe, hex: string, role: SampleSlot, mode
         piece,
         kind,
         accent: second.accent,
-        title: relationshipNames[kind],
-        detail: describePair({ kind, first, second }),
+        // Rankings can be reused while switching languages. Translate only
+        // the pairing being displayed, when it is read.
+        get title() {
+          return t(relationshipNames[kind])
+        },
+        get detail() {
+          return describePair({ kind, first, second })
+        },
         score: fabricScore([first.shade], swatches(piece), mode),
       }
     })

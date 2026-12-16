@@ -7,6 +7,7 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react'
+import { t } from '../i18n'
 import { useSheetHistory } from './navigation'
 
 type Props = PropsWithChildren<{
@@ -102,7 +103,12 @@ export function Dialog({ title, close, children, className = '', action }: Props
       <div className="sheet-head">
         <h2 id={label}>{title}</h2>
         {action}
-        <button type="button" className="icon-button" aria-label="Close" onClick={close}>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={t('common.close')}
+          onClick={close}
+        >
           <X />
         </button>
       </div>
@@ -113,15 +119,15 @@ export function Dialog({ title, close, children, className = '', action }: Props
 
 export function DiscardChanges({ resume, discard }: { resume: () => void; discard: () => void }) {
   return (
-    <Dialog title="Discard changes?" close={resume} className="confirm">
+    <Dialog title={t('dialog.discardTitle')} close={resume} className="confirm">
       <div className="confirm-body">
-        <p>Your changes haven’t been saved.</p>
+        <p>{t('dialog.unsaved')}</p>
         <div className="form-end">
           <button type="button" className="button plain" onClick={resume}>
-            Keep editing
+            {t('dialog.keepEditing')}
           </button>
           <button type="button" className="button solid" onClick={discard}>
-            Discard
+            {t('dialog.discard')}
           </button>
         </div>
       </div>

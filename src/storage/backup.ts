@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, type Zippable, zipSync } from 'fflate'
 import * as v from 'valibot'
 import type { Wardrobe } from '../domain/types'
+import { LocalizedError } from '../i18n'
 import { type Storage, userPhotos } from './database'
 import { wardrobeSchema } from './schema'
 
@@ -44,22 +45,19 @@ export async function createBackup(
   )
   const files: Zippable = { [index]: json }
   let size = json.length
-  const tooLarge = selection
-    ? 'This selection is too large. Choose fewer pieces per ZIP.'
-    : 'This wardrobe is too large for a single backup (128 MB). In Closet, select smaller groups and use Export to transfer those pieces.'
-  if (size > maxEntry) throw new Error(tooLarge)
+  const tooLarge = selection ? 'backup.selectionLarge' : 'backup.tooLarge'
+  if (size > maxEntry) throw new LocalizedError(tooLarge)
   for (const key of userPhotos(wardrobe)) {
     const blob = await photo(key)
-    if (!blob || !extensions[blob.type])
-      throw new Error('A photo could not be read. Check your closet and try again.')
+    if (!blob || !extensions[blob.type]) throw new LocalizedError('backup.unreadablePhoto')
     size += blob.size
-    if (size > maxArchive || blob.size > maxEntry) throw new Error(tooLarge)
+    if (size > maxArchive || blob.size > maxEntry) throw new LocalizedError(tooLarge)
     files[`photos/${key}.${extensions[blob.type]}`] = new Uint8Array(await blob.arrayBuffer())
   }
   // Photos are already compressed. Storing entries as-is keeps the archive
   // portable and lets the importer bound its memory use before extraction.
   const bytes = zipSync(files, { level: 0 })
-  if (bytes.length > maxArchive) throw new Error(tooLarge)
+  if (bytes.length > maxArchive) throw new LocalizedError(tooLarge)
   return new Blob([bytes], { type: 'application/zip' })
 }
 
@@ -93,10 +91,8 @@ interface Backup {
 }
 
 export async function readBackup(input: Blob): Promise<Backup> {
-  if (input.size > maxArchive) throw new Error('Choose an ATELIER backup under 128 MB.')
-  const invalid = new Error(
-    'This backup is incomplete or unreadable. Choose the original ATELIER ZIP.',
-  )
+  if (input.size > maxArchive) throw new LocalizedError('backup.limit')
+  const invalid = new LocalizedError('backup.incomplete')
   try {
     const names = new Set<string>()
     let total = 0

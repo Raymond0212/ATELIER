@@ -3,6 +3,7 @@ import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { dimensions, type Frame, fullFrame, rotateFrame } from '../domain/framing'
 import { fitToMask, selectedArea } from '../domain/maskView'
 import type { Category, ColorProfile, Piece } from '../domain/types'
+import { t } from '../i18n'
 import { useUnloadWarning } from '../pwa/activation'
 import { encodePhoto, renderFrame, sampleColors } from '../storage/photo'
 import { CaptureQueue, captureBatch, type Queue, QueueButton } from './CaptureQueue'
@@ -86,7 +87,7 @@ export function PhotoReview({
       setBefore(false)
       setPriorFit(fitted ? frame : undefined)
       if (fitted) setFrame(fitted)
-      setFitMessage(uncertain ? 'Check the edges. Use Cutout to restore any missing fabric.' : '')
+      setFitMessage(uncertain ? t('photo.check') : '')
     },
     fail: setError,
   })
@@ -136,14 +137,14 @@ export function PhotoReview({
       if (!result) throw new Error()
       const area = fitToMask(result.data, result.width, result.height, 4)
       if (area.w === 1 && area.h === 1) {
-        setFitMessage('The cutout already fills the frame.')
+        setFitMessage(t('photo.filled'))
         return
       }
       setPriorFit(frame)
-      setFitMessage('Trimmed clear margins around your garment.')
+      setFitMessage(t('photo.trimmed'))
       setFrame({ ...frame, crop: selectedArea(frame.crop, area) })
     } catch {
-      setError('Could not fit the garment. You can still use Crop.')
+      setError(t('photo.fitFailed'))
     }
   }
   async function commit(original: boolean, category?: Category) {
@@ -222,7 +223,7 @@ export function PhotoReview({
     )
   return (
     <Dialog
-      title={existing ? 'Edit photo' : 'Review photo'}
+      title={existing ? t('photo.edit') : t('photo.review')}
       close={dismiss}
       className="review-sheet"
       action={
@@ -231,7 +232,7 @@ export function PhotoReview({
             <QueueButton open={() => showQueue(true)} />
           ) : existing?.canReview && !changed ? (
             <button type="button" className="queue-trigger" onClick={dismiss}>
-              Review edits
+              {t('edits.review')}
             </button>
           ) : null
         ) : null
@@ -239,7 +240,7 @@ export function PhotoReview({
     >
       {!source || !size ? (
         <p className="preparing" role="status">
-          Preparing photo…
+          {t('photo.preparing')}
         </p>
       ) : (
         <div className="photo-review">
@@ -250,15 +251,15 @@ export function PhotoReview({
                 <button
                   type="button"
                   className="stop-batch"
-                  aria-label="Batch on. Stop batch cutouts"
+                  aria-label={t('photo.stopBatch')}
                   disabled={busy}
                   onClick={auto.stop}
                 >
-                  Batch on <span aria-hidden="true">×</span>
+                  {t('photo.batch')} <span aria-hidden="true">×</span>
                 </button>
               )}
               <button type="button" disabled={busy} className="button plain" onClick={skip}>
-                Skip photo
+                {t('photo.skip')}
               </button>
             </div>
           )}
@@ -266,7 +267,7 @@ export function PhotoReview({
             <PhotoComparison original={before} toggle={setBefore} disabled={busy}>
               {auto.busy ? (
                 <button type="button" className="auto-cutout" onClick={auto.stop}>
-                  Stop auto cutout
+                  {t('photo.stopAuto')}
                 </button>
               ) : mask ? (
                 <button
@@ -280,7 +281,7 @@ export function PhotoReview({
                     setError('')
                   }}
                 >
-                  Keep background
+                  {t('cutout.keep')}
                 </button>
               ) : (
                 <button
@@ -293,7 +294,7 @@ export function PhotoReview({
                     auto.start()
                   }}
                 >
-                  <Sparkles size={15} /> Auto cutout
+                  <Sparkles size={15} /> {t('cutout.auto')}
                 </button>
               )}
             </PhotoComparison>
@@ -303,7 +304,7 @@ export function PhotoReview({
               className="photo-stage"
               style={{ width: `min(100%, calc(var(--photo-space) * ${size.width / size.height}))` }}
             >
-              <canvas ref={preview} aria-label="Photo preview" />
+              <canvas ref={preview} aria-label={t('photo.preview')} />
               {crop && <CropBox crop={crop} change={setCrop} />}
               {auto.busy && (
                 <span className="auto-progress" role="status">
@@ -314,13 +315,10 @@ export function PhotoReview({
           </div>
           {crop ? (
             <>
-              <p className="hint">
-                Drag a corner to frame the garment. Move the center to reposition the crop. Arrow
-                keys also work.
-              </p>
+              <p className="hint">{t('photo.cropHint')}</p>
               <div className="form-end">
                 <button className="button plain" type="button" onClick={() => setCrop(null)}>
-                  Cancel
+                  {t('common.cancel')}
                 </button>
                 <button
                   className="button solid"
@@ -330,7 +328,7 @@ export function PhotoReview({
                     setCrop(null)
                   }}
                 >
-                  Apply crop
+                  {t('photo.applyCrop')}
                 </button>
               </div>
             </>
@@ -346,7 +344,7 @@ export function PhotoReview({
                   }}
                 >
                   <Crop size={19} />
-                  Crop
+                  {t('photo.crop')}
                 </button>
                 <button
                   type="button"
@@ -357,7 +355,7 @@ export function PhotoReview({
                   }}
                 >
                   <RotateCw size={19} />
-                  Rotate
+                  {t('photo.rotate')}
                 </button>
                 <button
                   type="button"
@@ -368,18 +366,18 @@ export function PhotoReview({
                   }}
                 >
                   <Scissors size={19} />
-                  Cutout
+                  {t('cutout.title')}
                 </button>
                 {mask && (
                   <button
-                    aria-label={priorFit ? 'Undo fit' : 'Fit garment'}
-                    title={priorFit ? 'Undo fit' : 'Trim clear edges'}
+                    aria-label={priorFit ? t('photo.undoFit') : t('photo.fitGarment')}
+                    title={priorFit ? t('photo.undoFit') : t('photo.trim')}
                     type="button"
                     disabled={busy || before}
                     onClick={fit}
                   >
                     {priorFit ? <Undo2 size={19} /> : <ScanLine size={19} />}
-                    {priorFit ? 'Undo fit' : 'Fit'}
+                    {priorFit ? t('photo.undoFit') : t('photo.fit')}
                   </button>
                 )}
                 <button
@@ -392,7 +390,7 @@ export function PhotoReview({
                   }}
                 >
                   <Scan size={19} />
-                  Reset
+                  {t('common.reset')}
                 </button>
               </div>
               {!!fitMessage && !before && (
@@ -417,12 +415,12 @@ export function PhotoReview({
                       <strong>{existing.piece.name}</strong>
                       <span className="hint">
                         {before
-                          ? 'Original photo'
+                          ? t('photo.originalPhoto')
                           : provisional
-                            ? 'Suggested colors'
+                            ? t('photo.suggested')
                             : chosen === existing.piece.colors && chosen
-                              ? 'Saved colors'
-                              : 'Photo colors'}
+                              ? t('photo.savedColors')
+                              : t('photo.colors')}
                       </span>
                     </div>
                     {!!colors.length && (
@@ -441,10 +439,10 @@ export function PhotoReview({
                     onClick={() => void commit(false)}
                   >
                     {encoding
-                      ? 'Preparing…'
+                      ? t('common.preparing')
                       : existing.group.remaining
-                        ? 'Keep edit & next'
-                        : 'Review change'}
+                        ? t('photo.keepNext')
+                        : t('photo.reviewChange')}
                   </button>
                 </div>
               ) : (
@@ -462,21 +460,19 @@ export function PhotoReview({
                     className="button solid wide"
                     type="button"
                     disabled={busy}
-                    aria-description={
-                      before ? 'Edit details with the original framing' : 'Edit piece details'
-                    }
+                    aria-description={before ? t('photo.originalDetails') : t('photo.details')}
                     onClick={() => void commit(before)}
                   >
-                    {encoding ? 'Preparing…' : 'Use photo'}
-                    {before && !busy && <span aria-hidden="true">· Original</span>}
+                    {encoding ? t('common.preparing') : t('photo.use')}
+                    {before && !busy && <span aria-hidden="true">{t('photo.originalSuffix')}</span>}
                     {offerQuickSave && !busy && colors.length > 0 && (
                       <span className="edit-next" aria-hidden="true">
-                        · Edit details
+                        {t('photo.editSuffix')}
                       </span>
                     )}
                   </button>
                   {before ? (
-                    <p className="original-note">Keeps the full frame and background.</p>
+                    <p className="original-note">{t('photo.keepHint')}</p>
                   ) : (
                     <button
                       className="button plain wide"
@@ -484,7 +480,7 @@ export function PhotoReview({
                       disabled={busy}
                       onClick={() => void commit(true)}
                     >
-                      Keep original framing
+                      {t('photo.keepFraming')}
                     </button>
                   )}
                 </>

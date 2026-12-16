@@ -1,6 +1,8 @@
+import { languageCodes, languages, locale } from '../i18n'
+import { en, type MessageKey } from '../i18n/en'
 import type { Wear } from './calendar'
 import { colorInfo, type Family, families, squaredDistance } from './color'
-import { plurals } from './labels'
+import type { Term } from './labels'
 import { faceScore } from './personal'
 import type { Category, ColorProfile, Look, Occasion, Piece, Season } from './types'
 import { swatches } from './wheel'
@@ -9,19 +11,43 @@ function normalize(text: string) {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 }
 
+// Build the small vocabulary once. An existing search keeps its meaning
+// across a language change, including for pieces with a custom name.
+type Keyword = Extract<MessageKey, `${'term' | 'weather' | 'categories' | 'category'}.${string}`>
+const aliases = new Map<Keyword, string>()
+const hanWords = new Set<string>()
+for (const key of Object.keys(en) as MessageKey[]) {
+  if (!/^(term|weather|categories|category)\./.test(key)) continue
+  const keyword = key as Keyword
+  const labels = languageCodes.map((code) => languages[code].messages[keyword])
+  aliases.set(keyword, labels.join(' '))
+  for (const label of labels) if (/^\p{Script=Han}{2,}$/u.test(label)) hanWords.add(label)
+}
+// Split only known terms, longest first (藏蓝色 before 蓝色). Do not break
+// arbitrary names into individual characters, even on older mobile browsers.
+const hanTerms = new RegExp(
+  `(${[...hanWords].sort((a, b) => b.length - a.length).join('|')})`,
+  'gu',
+)
+const termsFor = (value: Term) => aliases.get(`term.${value}`)
+
 function pieceWords(piece: Piece) {
-  const colors = swatches(piece).flatMap(({ hex, family, name }) => {
-    return [hex, family, name, ...(family === 'gray' ? ['grey'] : [])]
-  })
+  const colors = swatches(piece).flatMap(({ hex, family, name }) => [
+    hex,
+    termsFor(family),
+    termsFor(name),
+    family === 'gray' ? 'grey' : '',
+  ])
   return [
     piece.name,
-    plurals[piece.category],
-    piece.style,
-    piece.tone,
-    piece.weather,
+    aliases.get(`category.${piece.category}`),
+    aliases.get(`categories.${piece.category}`),
+    termsFor(piece.style),
+    termsFor(piece.tone),
+    aliases.get(`weather.${piece.weather}`),
+    ...(piece.seasons ?? []).map(termsFor),
+    ...(piece.occasions ?? []).map(termsFor),
     ...colors,
-    ...(piece.seasons ?? []),
-    ...(piece.occasions ?? []),
   ].join(' ')
 }
 
@@ -29,7 +55,8 @@ function pieceWords(piece: Piece) {
 // garments, so “winter red boots” needn't all describe the same piece.
 function search<T>(query: string, read: (item: T) => string) {
   const terms = normalize(query)
-    .split(/[\s\p{Pd}·]+/u)
+    .split(/[\s\p{Pd}·、，]+/u)
+    .flatMap((word) => word.split(hanTerms))
     .filter(Boolean)
   return (item: T) => {
     if (!terms.length) return true
@@ -44,22 +71,28 @@ export function pieceSearch(query: string) {
 
 export function lookSearch(query: string) {
   return search<Look>(query, ({ name, pieces, preferences }) =>
-    [name, preferences.occasion, preferences.season, ...pieces.map(pieceWords)].join(' '),
+    [
+      name,
+      preferences.occasion && termsFor(preferences.occasion),
+      preferences.season && termsFor(preferences.season),
+      ...pieces.map(pieceWords),
+    ].join(' '),
   )
 }
 
 export const sortNames = {
-  newest: 'Newest first',
-  oldest: 'Oldest first',
-  name: 'Name (A–Z)',
-  color: 'Main color',
-  personal: 'My colors first',
-  least: 'Least worn',
-  most: 'Most worn',
-}
+  newest: 'sort.newest',
+  oldest: 'sort.oldest',
+  name: 'sort.name',
+  color: 'sort.color',
+  personal: 'sort.personal',
+  least: 'sort.least',
+  most: 'sort.most',
+} as const
 export interface ClosetOrder {
   profile?: ColorProfile
   wears?: ReadonlyMap<string, Wear>
+  language?: string
 }
 export interface ClosetFilter {
   category: Category | 'all'
@@ -79,7 +112,6 @@ export function nearShade(hex: string) {
   return (piece: Piece) =>
     swatches(piece).some((shade) => squaredDistance(shade, target) <= 0.09 ** 2)
 }
-const byName = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 const colorOrder = (p: Piece) =>
   p.colors?.[0] ? families.indexOf(swatches(p)[0].family) : families.length
 
@@ -95,7 +127,7 @@ export function closetPalette(pieces: Piece[]) {
 export function closetResults(
   pieces: Piece[],
   { category, query, color, near, season, occasion, sort }: ClosetFilter,
-  { profile, wears }: ClosetOrder = {},
+  { profile, wears, language = locale() }: ClosetOrder = {},
 ) {
   const matches = pieceSearch(query)
   const similar = near && nearShade(near)
@@ -124,7 +156,10 @@ export function closetResults(
     })
   }
   if (sort === 'oldest') return results.reverse()
-  if (sort === 'name') return results.sort((a, b) => byName.compare(a.name, b.name))
+  if (sort === 'name') {
+    const byName = new Intl.Collator(language, { sensitivity: 'base', numeric: true })
+    return results.sort((a, b) => byName.compare(a.name, b.name))
+  }
   if (sort === 'color') return results.sort((a, b) => colorOrder(a) - colorOrder(b))
   return results
 }

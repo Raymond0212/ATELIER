@@ -2,6 +2,7 @@ import { Eraser, Hand, Paintbrush, Spline, Undo2, Wand, ZoomIn, ZoomOut } from '
 import { type KeyboardEvent, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { AreaAction, Brush } from '../domain/mask'
 import { outlinePoint, type Point } from '../domain/maskView'
+import { t } from '../i18n'
 import type { editableLayer } from '../photo/layer'
 import { MaskOutline, OutlineActions, outlineHint } from './MaskOutline'
 import { useMaskView } from './useMaskView'
@@ -72,16 +73,16 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
       const result = history.byColor(brush, x, y, range, layer.sourcePixels())
       setNotice(
         result === 'background'
-          ? 'This reaches all four edges. Lower the range or switch off By color to brush the area.'
+          ? t('brush.edges')
           : result === 'too much'
-            ? 'This would erase almost everything. Try a smaller range or use the brush.'
+            ? t('brush.excessive')
             : result === 'unchanged'
-              ? 'No change here. Try another point or increase the color range.'
+              ? t('brush.unchanged')
               : '',
       )
       refresh()
     } catch {
-      setNotice('Couldn’t read this area. Switch off By color to use the brush.')
+      setNotice(t('brush.unreadable'))
     }
   }
 
@@ -95,16 +96,14 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
     if (!path) return
     try {
       if (!layer.outline(path, action)) {
-        setNotice(
-          'This would change nothing or remove the whole cutout. Adjust the outline or cancel.',
-        )
+        setNotice(t('brush.invalidOutline'))
         return
       }
       trace(null)
-      setNotice('Outline applied. Use Undo to reverse this change.')
+      setNotice(t('brush.applied'))
       refresh()
     } catch {
-      setNotice('Couldn’t apply the outline. Cancel it to keep editing with the brush.')
+      setNotice(t('brush.failed'))
     }
   }
 
@@ -168,7 +167,7 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
           className="photo-stage brush-pad"
           disabled={original}
           data-moving={moving}
-          aria-label={moving ? 'Move enlarged photo' : 'Correct cutout'}
+          aria-label={moving ? t('brush.pan') : t('brush.correct')}
           aria-describedby={hintId}
           style={{ width: `min(100%, calc(var(--photo-space) * ${width / height}))` }}
           {...handlers}
@@ -184,7 +183,7 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
           }}
         >
           <span className="brush-image" style={{ transform }}>
-            <canvas ref={preview} width={width} height={height} aria-label="Cutout preview" />
+            <canvas ref={preview} width={width} height={height} aria-label={t('brush.preview')} />
             {!original && !!path?.length && (
               <MaskOutline path={path} width={width} height={height} zoom={view.zoom} />
             )}
@@ -205,7 +204,7 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
           onClick={() => selectBrush('erase')}
         >
           <Eraser size={18} />
-          Erase
+          {t('brush.erase')}
         </button>
         <button
           type="button"
@@ -214,16 +213,11 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
           onClick={() => selectBrush('restore')}
         >
           <Paintbrush size={18} />
-          Restore
+          {t('common.restore')}
         </button>
-        <button
-          type="button"
-          disabled={original}
-          aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
-          onClick={zoom}
-        >
+        <button type="button" disabled={original} onClick={zoom}>
           {zoomed ? <ZoomOut size={18} /> : <ZoomIn size={18} />}
-          {zoomed ? 'Zoom out' : 'Zoom'}
+          {t(zoomed ? 'brush.zoomOut' : 'brush.zoomIn')}
         </button>
         {zoomed && (
           <button
@@ -232,13 +226,13 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
             disabled={original}
             onClick={() => (moving ? selectBrush(brush) : setMoving(true))}
           >
-            <Hand size={18} /> Move
+            <Hand size={18} /> {t('brush.move')}
           </button>
         )}
         <button
           type="button"
           disabled={(!canUndo && !path?.length) || original}
-          aria-description={path?.length ? 'Remove the last outline point' : undefined}
+          aria-description={path?.length ? t('brush.undoPoint') : undefined}
           onClick={() => {
             setNotice('')
             if (path?.length) return trace(path.slice(0, -1))
@@ -247,7 +241,7 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
           }}
         >
           <Undo2 size={18} />
-          Undo
+          {t('common.undo')}
         </button>
       </div>
       {path ? (
@@ -264,7 +258,7 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
       ) : (
         <div className="brush-settings">
           <label className="brush-size">
-            <span className="brush-label">{fill ? 'Color range' : 'Brush size'}</span>
+            <span className="brush-label">{fill ? t('brush.range') : t('brush.size')}</span>
             <span className="brush-value" aria-hidden="true">
               {fill ? range : size}%
             </span>
@@ -293,7 +287,7 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
             }}
           >
             <Wand size={16} />
-            By color
+            {t('brush.byColor')}
           </button>
           <button
             type="button"
@@ -305,32 +299,33 @@ export function MaskBrush({ layer, path, trace, warning, original, onChange }: P
               trace([])
             }}
           >
-            <Spline size={16} /> Outline
+            <Spline size={16} /> {t('brush.outline')}
           </button>
         </div>
       )}
       <p className="hint" id={hintId} role="status">
         {original
-          ? 'This is your photo before removal. Switch to Cutout to adjust the edges.'
+          ? t('brush.original')
           : moving
-            ? 'Drag or use the arrow keys to move. Select Erase or Restore to brush the details.'
+            ? t('brush.panHint')
             : notice ||
               (path
                 ? outlineHint(path.length, brush)
                 : fill
-                  ? `Tap to ${brush} a connected area of similar color. Lower the range for finer edges.`
+                  ? t('brush.colorHint', {
+                      action:
+                        brush === 'erase'
+                          ? t('brush.erase').toLowerCase()
+                          : t('common.restore').toLowerCase(),
+                    })
                   : brush === 'restore'
-                    ? 'Brush over the faint original to bring fabric back.'
+                    ? t('brush.restoreHint')
                     : warning
-                      ? 'Some fabric may be missing. Compare with Original, then restore it or keep the background.'
-                      : 'Check straps, sleeves and hems. Pinch to zoom or use the zoom button.')}
+                      ? t('brush.check')
+                      : t('brush.edgesHint'))}
         <span className="sr-only">
           {' '}
-          {moving
-            ? 'Use Shift for larger movements.'
-            : path
-              ? 'Move with the arrow keys and press Space to add a point. Undo removes the last point.'
-              : 'Move with arrow keys, hold Shift for larger steps and press Space to paint.'}
+          {moving ? t('brush.shift') : path ? t('brush.outlineKeys') : t('brush.paintKeys')}
         </span>
       </p>
     </>

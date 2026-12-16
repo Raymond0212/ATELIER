@@ -29,6 +29,9 @@
   .add .more {
     display: none;
   }
+  .add .compact {
+    display: inline;
+  }
   .nav-link::before {
     width: 100%;
     top: auto;

@@ -2,6 +2,7 @@ import { ArrowUpToLine, ImageOff, Images, Undo2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { bringForward } from '../domain/capture'
 import { uniqueId } from '../domain/identity'
+import { t } from '../i18n'
 import { loadPhoto } from '../storage/photo'
 import { PhotoPicker } from './Capture'
 import { Dialog } from './Dialog'
@@ -34,7 +35,7 @@ export function QueueButton({ open }: { open: () => void }) {
   return (
     <button type="button" className="queue-trigger" onClick={open}>
       <Images size={16} />
-      Add photos
+      {t('queue.add')}
     </button>
   )
 }
@@ -71,7 +72,7 @@ export function Thumbnail({ file }: { file: Blob }) {
     }
   }, [file])
   return broken ? (
-    <span role="img" aria-label="Preview unavailable">
+    <span role="img" aria-label={t('queue.unavailable')}>
       <ImageOff size={20} />
     </span>
   ) : (
@@ -87,13 +88,13 @@ export function CaptureQueue({
 }: Queue & { current: Blob; close: () => void }) {
   const [removed, undo] = useState<Shots>()
   const count = pending.length + 1
-  const label = count === 1 ? '1 photo' : `${count} photos`
+  const label = t('count.photos', { count })
   function reorder(next: Shots) {
     undo(undefined)
     change(next)
   }
   return (
-    <Dialog title="Capture queue" close={close} className="queue-sheet">
+    <Dialog title={t('queue.title')} close={close} className="queue-sheet">
       <div className="queue-body">
         <div className="queue-now">
           <div className="shot">
@@ -101,19 +102,19 @@ export function CaptureQueue({
           </div>
           <div>
             <span role="status" className="eyebrow">
-              {label} to review
+              {t('queue.remaining', { photos: label })}
             </span>
-            <p>Finish the current piece first. Take more photos now or choose from your library.</p>
+            <p>{t('queue.hint')}</p>
           </div>
         </div>
         <PhotoPicker multiple onFiles={(files) => reorder([...pending, ...shots(files)])} />
         {(!!pending.length || removed) && (
           <div className="between queue-caption">
-            <span className="eyebrow">Up next</span>
+            <span className="eyebrow">{t('queue.upNext')}</span>
             {removed && (
               <button type="button" onClick={() => reorder(removed)}>
                 <Undo2 size={16} />
-                Undo removal
+                {t('queue.undo')}
               </button>
             )}
           </div>
@@ -127,26 +128,26 @@ export function CaptureQueue({
                 </NearViewport>
               </div>
               <span>
-                Photo {index + 2}
-                {automatic && <small>Auto cutout</small>}
+                {t('queue.photo', { index: index + 2 })}
+                {automatic && <small>{t('cutout.auto')}</small>}
               </span>
               {index > 0 ? (
                 <button
                   className="icon-button"
                   type="button"
-                  aria-label={`Review photo ${index + 2} next`}
-                  title="Move up next"
+                  aria-label={t('queue.prioritize', { index: index + 2 })}
+                  title={t('queue.move')}
                   onClick={() => reorder(bringForward(pending, index))}
                 >
                   <ArrowUpToLine size={18} />
                 </button>
               ) : (
-                <span className="eyebrow">Next</span>
+                <span className="eyebrow">{t('common.next')}</span>
               )}
               <button
                 type="button"
                 className="icon-button"
-                aria-label={`Remove photo ${index + 2}`}
+                aria-label={t('queue.remove', { index: index + 2 })}
                 onClick={() => {
                   undo(pending)
                   change(pending.filter((item) => item.id !== id))
@@ -157,12 +158,10 @@ export function CaptureQueue({
             </div>
           ))}
         </div>
-        <p className="hint">
-          Only saved pieces stay in your closet. Finish the queue before reloading.
-        </p>
+        <p className="hint">{t('queue.warning')}</p>
         <div className="finish-queue">
           <button type="button" className="button solid wide" onClick={close}>
-            Review {label}
+            {t('queue.review', { photos: label })}
           </button>
         </div>
       </div>

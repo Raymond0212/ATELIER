@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { calendarDay, changeDay } from '../domain/calendar'
 import type { CalendarEntry, Look, Wardrobe } from '../domain/types'
+import { t } from '../i18n'
 import type { Write } from '../storage/session'
 
 function useToday() {
@@ -52,11 +53,12 @@ export function useCalendar(active: boolean, wardrobe: Wardrobe, write: Write) {
     if (next === wardrobe) return
     setBusy(true)
     try {
-      const undo = !update
-        ? 'Removed from calendar'
-        : update.status === 'worn'
-          ? 'Logged as worn'
-          : 'Outfit planned'
+      const undo = () =>
+        !update
+          ? t('calendar.removed')
+          : update.status === 'worn'
+            ? t('calendar.logged')
+            : t('calendar.planned')
       if (await write(next, { undo })) choose(undefined)
     } finally {
       setBusy(false)

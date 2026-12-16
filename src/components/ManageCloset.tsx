@@ -1,6 +1,7 @@
 import { ChevronRight, Download, FolderOpen } from 'lucide-react'
 import { useState } from 'react'
 import type { Wardrobe } from '../domain/types'
+import { LocalizedError, type PlainKey, t } from '../i18n'
 import { useUpdateGuard } from '../pwa/activation'
 import type { AppVersion } from '../pwa/useAppUpdates'
 // A second tab may still show the previous release after an update. Keep
@@ -12,6 +13,7 @@ import { useStorage, type Write } from '../storage/session'
 import { AppUpdates, OfflineBadge } from './AppUpdates'
 import { BackupReview, ConfirmReplacement, counts, type Preview } from './BackupReview'
 import { Dialog } from './Dialog'
+import { LanguagePicker } from './LanguagePicker'
 import { MyColorsLink } from './MyColors'
 import { OfflineTools } from './OfflineTools'
 
@@ -34,7 +36,7 @@ async function checkPhoto(blob: Blob) {
     await image.decode()
     if (image.naturalWidth > 1280 || image.naturalHeight > 1280) throw new Error()
   } catch {
-    throw new Error('A photo in this backup could not be read. Please try a different backup.')
+    throw new LocalizedError('backup.badPhoto')
   } finally {
     URL.revokeObjectURL(url)
   }
@@ -55,7 +57,7 @@ export function ManageCloset({
   const [includeProfile, include] = useState(false)
   const [filesBusy, setFilesBusy] = useState(false)
   const [waiting, setWaiting] = useState('')
-  const [problem, setProblem] = useState('')
+  const [problem, setProblem] = useState<PlainKey | ''>('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [confirm, setConfirm] = useState(false)
   useUpdateGuard(!!preview || !!waiting)
@@ -67,26 +69,26 @@ export function ManageCloset({
     try {
       await action()
     } catch (e) {
-      setProblem(e instanceof Error ? e.message : 'The file could not be read.')
+      setProblem(e instanceof LocalizedError ? e.key : 'backup.failed')
     } finally {
       setWaiting('')
     }
   }
   function download() {
-    void run('Preparing backup…', async () => {
+    void run(t('backup.preparing'), async () => {
       await downloadBackup(wardrobe, storage.photo, includeProfile ? 'with-profile' : 'wardrobe')
     })
   }
   function review(file?: File) {
     if (!file) return
-    void run('Checking backup…', async () => {
+    void run(t('backup.checking'), async () => {
       const backup = await readBackup(file)
       for (const photo of backup.photos.values()) await checkPhoto(photo)
       setPreview({ ...backup, base: wardrobe })
     })
   }
-  function change(next: Wardrobe, message: string, photos?: Map<string, Blob>) {
-    void run('Saving…', async () => {
+  function change(next: Wardrobe, message: () => string, photos?: Map<string, Blob>) {
+    void run(t('common.saving'), async () => {
       if (await write(next, { message, photos })) close()
     })
   }
@@ -96,8 +98,8 @@ export function ManageCloset({
       backup.wardrobe.profile || !wardrobe.profile
         ? backup.wardrobe
         : { ...backup.wardrobe, profile: wardrobe.profile }
-    if (!damaged) return change(restored, 'Wardrobe restored', backup.photos)
-    void run('Restoring backup…', async () => {
+    if (!damaged) return change(restored, () => t('backup.restored'), backup.photos)
+    void run(t('backup.restoring'), async () => {
       await recoverWardrobe(restored, backup.photos)
       window.location.reload()
     })
@@ -108,12 +110,12 @@ export function ManageCloset({
       key={confirming ? 'confirm' : 'manage'}
       title={
         confirming
-          ? 'Replace your wardrobe?'
+          ? t('backup.confirmTitle')
           : preview?.selection
-            ? 'Import pieces?'
+            ? t('backup.importTitle')
             : preview
-              ? 'Restore backup?'
-              : 'Manage closet'
+              ? t('backup.restoreTitle')
+              : t('manage.title')
       }
       close={confirming ? () => setConfirm(false) : close}
       className="manage"
@@ -154,23 +156,22 @@ export function ManageCloset({
                 setConfirm(true)
               else replace(backup)
             }}
-            merge={(additions) => void run('Adding pieces and looks…', () => merge(additions))}
+            merge={(additions) => void run(t('backup.adding'), () => merge(additions))}
           />
         ) : (
           <>
+            <LanguagePicker disabled={!!waiting || filesBusy || version.applying} />
             <div className="storage-info">
               <span className="eyebrow">{counts(wardrobe)}</span>
               <p>
                 {damaged
-                  ? 'Your saved wardrobe could not be read. Changes here last only in this tab. Restore a backup to replace the unreadable copy.'
+                  ? t('manage.damaged')
                   : temporary
-                    ? 'Storage is unavailable. Download a backup before closing this tab.'
-                    : 'Your wardrobe lives in this browser. Download a backup before switching devices or clearing site data.'}
+                    ? t('manage.temporary')
+                    : t('manage.local')}
               </p>
               <OfflineBadge ready={version.enabled} />
-              {!!wardrobe.calendar?.length && (
-                <p>Full backups include your calendar and wear history.</p>
-              )}
+              {!!wardrobe.calendar?.length && <p>{t('manage.history')}</p>}
             </div>
             {version.available && (
               <AppUpdates version={version} inactive={!!waiting || filesBusy} />
@@ -183,22 +184,22 @@ export function ManageCloset({
                   onChange={(e) => include(e.currentTarget.checked)}
                   disabled={!!waiting || version.applying}
                 />
-                Include my skin swatch and color preferences in this ZIP
+                {t('manage.include')}
               </label>
             )}
             <div className="settings-list">
               <button type="button" onClick={download} disabled={!!waiting || version.applying}>
                 <Download size={19} />
-                Download backup
+                {t('manage.download')}
                 <ChevronRight size={16} />
               </button>
               <label>
                 <FolderOpen size={19} />
-                Restore backup
+                {t('manage.restore')}
                 <input
                   type="file"
                   className="sr-only"
-                  aria-label="Restore backup"
+                  aria-label={t('manage.restore')}
                   accept=".zip,application/zip"
                   disabled={!!waiting || version.applying}
                   onChange={(event) => {
@@ -209,9 +210,7 @@ export function ManageCloset({
                 <ChevronRight size={16} />
               </label>
             </div>
-            <p className="hint">
-              The ZIP includes your uploaded photos. Keep it somewhere private.
-            </p>
+            <p className="hint">{t('manage.privacy')}</p>
             {!temporary && (
               <OfflineTools wardrobe={wardrobe} onBusy={setFilesBusy} inactive={version.applying} />
             )}
@@ -220,13 +219,16 @@ export function ManageCloset({
             )}
           </>
         )}
-        <p className="hint">
-          © 2026 ATELIER contributors · No warranty ·{' '}
-          <a href="https://github.com/Raymond0212/ATELIER/blob/master/LICENSE">GPLv3 only</a> ·{' '}
+        <p className="hint credits">
+          {t('manage.copyright')}{' '}
+          <a href="https://github.com/Raymond0212/ATELIER/blob/master/LICENSE">
+            {t('manage.license')}
+          </a>{' '}
+          ·{' '}
           <a
             href={`https://github.com/Raymond0212/ATELIER/tree/${import.meta.env.VITE_SOURCE_REVISION || 'master'}`}
           >
-            Source code
+            {t('manage.source')}
           </a>
         </p>
         {waiting && (
@@ -236,7 +238,7 @@ export function ManageCloset({
         )}
         {(problem || error) && (
           <p className="problem" role="alert">
-            {problem || error}
+            {problem ? t(problem) : error}
           </p>
         )}
       </div>

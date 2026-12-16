@@ -92,9 +92,22 @@ test('prepare automatic cutout for offline use, run it on a new photo and remove
 test('a failed offline preparation can be retried without blocking a manual entry', async ({
   page,
   context,
+  browserName,
 }) => {
   await ready(page)
   await context.setOffline(true)
+  if (browserName === 'firefox') {
+    // Firefox can still fetch loopback URLs through Cache.addAll while offline.
+    // Simulate this failed download only, leaving the real retry in place.
+    await page.evaluate(() => {
+      const addAll = Cache.prototype.addAll
+      Cache.prototype.addAll = async function (requests) {
+        Cache.prototype.addAll = addAll
+        if (!navigator.onLine) throw new TypeError('Network unavailable')
+        return addAll.call(this, requests)
+      }
+    })
+  }
   const tap = (name: string) => page.getByRole('button', { name, exact: true }).click()
   await tap('Closet (0)')
   await tap('Manage closet')
@@ -102,11 +115,19 @@ test('a failed offline preparation can be retried without blocking a manual entr
   await tap('Download cutout')
   await expect(page.getByRole('alert')).toContainText(/download/i)
   await expect(page.getByRole('button', { name: 'Download cutout' })).toBeEnabled()
+  await page.getByRole('combobox', { name: 'Language' }).selectOption('zh-CN')
+  await expect(page.getByRole('alert')).toContainText('无法下载抠图工具')
+  await page.getByRole('combobox', { name: '语言' }).selectOption('en')
   await tap('Close')
   await tap('Add piece')
   await page.getByLabel('Piece name').fill('Linen')
   await tap('Save piece')
   await expect(page.getByRole('button', { name: 'Closet (1)' })).toBeVisible()
+  await context.setOffline(false)
+  await tap('Manage closet')
+  await page.getByText('Storage & offline', { exact: true }).click()
+  await tap('Download cutout')
+  await expect(page.getByRole('button', { name: 'Remove download' })).toBeVisible()
 })
 
 test('manual mask edits work offline before any model download and follow rotation', async ({

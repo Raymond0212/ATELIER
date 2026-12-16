@@ -1,10 +1,12 @@
 import { ArrowLeftRight, Download, LayoutGrid, PanelsTopLeft, Undo2 } from 'lucide-react'
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { type Box, boardChoices, boardSize, type Layout } from '../domain/board'
+import { term } from '../domain/labels'
 import { match } from '../domain/matching'
 import { explainPalette } from '../domain/palette'
 import type { Category, Look, Piece, Wardrobe } from '../domain/types'
 import { currentPieces, savedLook } from '../domain/wardrobe'
+import { locale, t } from '../i18n'
 import {
   type BoardPhoto,
   boardFonts,
@@ -73,7 +75,7 @@ function SwapArea({ piece, box, turn }: { piece: Piece; box: Box; turn: (step: 1
     <button
       type="button"
       className="board-swap"
-      aria-label={`Change ${piece.category}, now ${piece.name}`}
+      aria-label={t('board.change', { category: term(piece.category), name: piece.name })}
       style={{
         left: `${(box.x / boardSize.width) * 100}%`,
         top: `${(box.y / boardSize.height) * 100}%`,
@@ -116,23 +118,24 @@ function BoardArt({
   turn: (piece: Piece, direction: 1 | -1) => void
 }) {
   const photos = useArtwork(pieces)
+  const language = locale()
   const canvas = useRef<HTMLCanvasElement>(null)
   const [slots, setSlots] = useState<ReturnType<typeof paintBoard>>([])
-  const [error, setError] = useState('')
+  const [error, setError] = useState<'' | 'board.failed' | 'board.downloadFailed'>('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const missing = photos && pieces.some((p) => p.photo && !photos.has(p.photo))
   useLayoutEffect(() => {
     if (!photos || !canvas.current) return
     try {
-      setSlots(paintBoard(canvas.current, pieces, photos, { paper, layout, title }))
+      setSlots(paintBoard(canvas.current, pieces, photos, { paper, layout, title, language }))
       setError('')
       setFailed(false)
     } catch {
       setFailed(true)
-      setError('The board could not be drawn. Close it and try again.')
+      setError('board.failed')
     }
-  }, [pieces, photos, paper, layout, title])
+  }, [pieces, photos, paper, layout, title, language])
   async function download() {
     if (!canvas.current || !photos || busy || failed) return
     setBusy(true)
@@ -140,7 +143,7 @@ function BoardArt({
     try {
       await downloadBoard(canvas.current)
     } catch {
-      setError('The image could not be saved. Try again or check your device storage.')
+      setError('board.downloadFailed')
     } finally {
       setBusy(false)
     }
@@ -157,7 +160,7 @@ function BoardArt({
           role="img"
           width={boardSize.width}
           height={boardSize.height}
-          aria-label={`${title}. ${pieces.map((p) => p.name).join(', ')}`}
+          aria-label={`${title}${t('list.period')}${pieces.map((p) => p.name).join(t('list.separator'))}`}
         />
         {!failed &&
           slots.map(({ category, cell }) => {
@@ -175,12 +178,12 @@ function BoardArt({
       {children}
       {missing && (
         <p className="hint" role="status">
-          A missing photo is shown as a fabric swatch.
+          {t('board.missing')}
         </p>
       )}
       {error && (
         <p className="problem" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       <div className="board-footer">
@@ -191,7 +194,7 @@ function BoardArt({
           onClick={() => void download()}
         >
           <Download size={16} />
-          {busy ? 'Preparing…' : 'Download image'}
+          {busy ? t('common.preparing') : t('board.download')}
         </button>
         {action}
       </div>
@@ -227,7 +230,7 @@ export function OutfitBoard({ wardrobe, saved, close, apply, error }: Props) {
     (!changed && savedLook(base)?.name) ||
     finding?.title ||
     score?.reason ||
-    'My look'
+    t('board.default')
   const conflict = base !== wardrobe
   function turn(piece: Piece, step: 1 | -1) {
     const pool = options.get(piece.category)
@@ -247,7 +250,7 @@ export function OutfitBoard({ wardrobe, saved, close, apply, error }: Props) {
   }
   return (
     <Dialog
-      title="Outfit board"
+      title={t('board.title')}
       close={() => {
         if (!busy) close()
       }}
@@ -262,29 +265,29 @@ export function OutfitBoard({ wardrobe, saved, close, apply, error }: Props) {
             disabled={busy}
           >
             <Undo2 size={15} />
-            Reset
+            {t('common.reset')}
           </button>
         )
       }
     >
       {conflict ? (
         <div className="confirm-body">
-          <p role="alert">Your closet changed. Reopen the board to see the latest pieces.</p>
+          <p role="alert">{t('board.changed')}</p>
           <button type="button" onClick={close} className="button solid wide">
-            Got it
+            {t('common.ok')}
           </button>
         </div>
       ) : (
         <div className="board-body" data-adjustable={swappable.length > 0}>
           <div className="board-tools between">
-            <fieldset aria-label="Arrangement">
+            <fieldset aria-label={t('board.arrangement')}>
               <button
                 type="button"
                 aria-pressed={layout === 'spread'}
                 onClick={() => setLayout('spread')}
               >
                 <PanelsTopLeft size={16} />
-                Spread
+                {t('board.spread')}
               </button>
               <button
                 type="button"
@@ -292,16 +295,16 @@ export function OutfitBoard({ wardrobe, saved, close, apply, error }: Props) {
                 onClick={() => setLayout('grid')}
               >
                 <LayoutGrid size={16} />
-                Grid
+                {t('board.grid')}
               </button>
             </fieldset>
-            <fieldset aria-label="Background">
+            <fieldset aria-label={t('board.background')}>
               {(Object.keys(papers) as Paper[]).map((tone) => (
                 <button
                   type="button"
                   key={tone}
-                  title={tone}
-                  aria-label={tone}
+                  title={t(`paper.${tone}`)}
+                  aria-label={t(`paper.${tone}`)}
                   aria-pressed={paper === tone}
                   onClick={() => setPaper(tone)}
                 >
@@ -325,25 +328,23 @@ export function OutfitBoard({ wardrobe, saved, close, apply, error }: Props) {
                   onClick={() => void applyChanges()}
                   disabled={busy}
                 >
-                  Use changes
+                  {t('board.apply')}
                 </button>
               )
             }
           >
             <div className="board-readout">
-              {swappable.length > 0 && (
-                <p className="hint">Tap or swipe a marked piece to try a swap.</p>
-              )}
+              {swappable.length > 0 && <p className="hint">{t('board.swapHint')}</p>}
               <div aria-live="polite" aria-atomic="true">
-                {score && <strong>{score.total}% match · </strong>}
+                {score && <strong>{t('board.match', { score: score.total })} </strong>}
                 {pieces.map((p) => p.name).join(' · ')}
                 {finding && <p className="board-insight">{finding.detail}</p>}
               </div>
             </div>
             <details className="board-caption">
-              <summary>Image title</summary>
+              <summary>{t('board.caption')}</summary>
               <label className="field">
-                <span className="sr-only">Image title</span>
+                <span className="sr-only">{t('board.caption')}</span>
                 <input
                   type="text"
                   maxLength={80}
@@ -351,9 +352,7 @@ export function OutfitBoard({ wardrobe, saved, close, apply, error }: Props) {
                   onChange={(event) => editCaption(event.target.value)}
                 />
               </label>
-              <p className="hint">
-                Leave blank to hide the title. The image includes only the board above.
-              </p>
+              <p className="hint">{t('board.captionHint')}</p>
             </details>
             {error && (
               <p role="alert" className="problem">

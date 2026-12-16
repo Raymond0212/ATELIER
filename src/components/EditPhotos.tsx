@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { samePiece, uniqueId } from '../domain/identity'
 import { applyPhotoEdits, type PhotoEdit } from '../domain/photoEdits'
 import type { ColorProfile, Piece, Wardrobe } from '../domain/types'
+import { t } from '../i18n'
 import { useUnloadWarning } from '../pwa/activation'
 import { useStorage, type Write } from '../storage/session'
 import { Thumbnail } from './CaptureQueue'
@@ -52,7 +53,7 @@ function Editor({ piece, group, profile, position, canReview, advance, cancel }:
         if (!image) throw new Error()
         if (live) load(image)
       } catch {
-        if (live) fail('This photo is unavailable. You can replace it in Edit piece.')
+        if (live) fail(t('edits.unavailable'))
       }
     }
     void open()
@@ -63,18 +64,18 @@ function Editor({ piece, group, profile, position, canReview, advance, cancel }:
 
   if (error || !file)
     return (
-      <Dialog title="Edit photo" close={cancel}>
+      <Dialog title={t('photo.edit')} close={cancel}>
         {error ? (
           <div className="confirm-body">
             <h3>{piece.name}</h3>
             <p role="alert">{error}</p>
             <button className="button outline wide" type="button" onClick={() => advance()}>
-              {position ? 'Skip photo' : 'Done'}
+              {position ? t('photo.skip') : t('common.done')}
             </button>
           </div>
         ) : (
           <p role="status" className="preparing">
-            Opening photo…
+            {t('photo.opening')}
           </p>
         )}
       </Dialog>
@@ -123,7 +124,7 @@ function Compare({
         disabled={disabled}
         checked={include}
         onChange={toggle}
-        aria-label={`Apply edit to ${piece.name}`}
+        aria-label={t('edits.apply', { name: piece.name })}
       />
       <span className="photo-pair" aria-hidden="true">
         <span className="shot">
@@ -144,12 +145,12 @@ function Compare({
         <strong>{piece.name}</strong>
         <span>
           {outdated
-            ? 'Changed elsewhere'
+            ? t('edits.changed')
             : !file
-              ? 'Colors only'
+              ? t('edits.colors')
               : newColors
-                ? 'Photo and colors'
-                : 'Photo only'}
+                ? t('edits.both')
+                : t('edits.photo')}
         </span>
         {newColors && (
           <span className="new-swatches">
@@ -190,19 +191,19 @@ function Confirm({
     const photos = new Map<string, Blob>()
     for (const { key, file } of selected) if (key && file) photos.set(key, file)
     if (
-      await write(next, { photos, undo: count === 1 ? 'Piece updated' : `${count} pieces updated` })
+      await write(next, {
+        photos,
+        undo: () => (count === 1 ? t('notice.updated') : t('edits.updated', { count })),
+      })
     )
       finish()
     else setBusy(false)
   }
   if (discard) return <DiscardChanges resume={() => ask(false)} discard={close} />
   return (
-    <Dialog title="Review edits" className="photo-changes" close={() => !busy && ask(true)}>
+    <Dialog title={t('edits.review')} className="photo-changes" close={() => !busy && ask(true)}>
       <div className="photo-changes-body">
-        <p>
-          Checked edits will replace the saved photos or colors everywhere, including in saved looks
-          and your calendar.
-        </p>
+        <p>{t('edits.warning')}</p>
         {edits.map((draft) => (
           <Compare
             key={draft.piece.id}
@@ -220,18 +221,16 @@ function Confirm({
         <div className="finish-edits">
           {stale || error ? (
             <p role="alert" className="problem">
-              {stale
-                ? 'A piece changed in another window. Uncheck it or reopen the editor.'
-                : error}
+              {stale ? t('edits.conflict') : error}
             </p>
           ) : (
             <span className="hint" role="status">
-              {count} of {edits.length} selected · Undo available after saving
+              {t('edits.selected', { count, total: edits.length })}
             </span>
           )}
           <div className="form-end">
             <button type="button" className="button plain" disabled={busy} onClick={close}>
-              Discard edits
+              {t('edits.discard')}
             </button>
             <button
               type="button"
@@ -239,7 +238,7 @@ function Confirm({
               disabled={!count || busy || stale}
               onClick={() => void save()}
             >
-              {busy ? 'Saving…' : 'Save changes'}
+              {busy ? t('common.saving') : t('common.saveChanges')}
             </button>
           </div>
         </div>
@@ -272,7 +271,7 @@ export function EditPhotos({ pieces, ...props }: Props) {
       piece={piece}
       profile={props.wardrobe.profile}
       group={{ remaining, active: automatic, carry }}
-      position={total > 1 ? `Photo ${index + 1} of ${total}` : undefined}
+      position={total > 1 ? t('photo.progress', { index: index + 1, total }) : undefined}
       canReview={edits.length > 0}
       advance={advance}
       cancel={review}

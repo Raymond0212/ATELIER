@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react'
 import { useRef } from 'react'
+import { t } from '../i18n'
 
 export function SearchField({
   label,
@@ -26,7 +27,7 @@ export function SearchField({
         <button
           type="button"
           className="icon-button"
-          aria-label="Clear search"
+          aria-label={t('saved.clear')}
           onClick={() => {
             change('')
             input.current?.focus()

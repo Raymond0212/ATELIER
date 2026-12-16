@@ -2,6 +2,7 @@ import { type DBSchema, openDB } from 'idb'
 import { initial, studioPhotos } from '../domain/collection'
 import { retainedLooks } from '../domain/references'
 import type { Wardrobe } from '../domain/types'
+import { LocalizedError } from '../i18n'
 import { isDamaged, parseSnapshot } from './schema'
 
 interface Snapshot {
@@ -107,9 +108,8 @@ export async function recoverWardrobe(wardrobe: Wardrobe, photos: Map<string, Bl
   try {
     await storage.write('recover', wardrobe, photos)
   } catch (error) {
-    if (error instanceof StaleWrite)
-      throw new Error('This wardrobe changed in another window. Reload to see the latest copy.')
-    throw new Error('Could not restore the backup. The original data is unchanged.')
+    if (error instanceof StaleWrite) throw new LocalizedError('backup.conflict')
+    throw new LocalizedError('backup.restoreFailed')
   } finally {
     storage.close()
   }

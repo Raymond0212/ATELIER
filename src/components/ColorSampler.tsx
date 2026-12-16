@@ -7,7 +7,8 @@ import {
   useState,
 } from 'react'
 import { colorInfo, hexColor, validColor } from '../domain/color'
-import { titleCase } from '../domain/labels'
+import { labelFor } from '../domain/labels'
+import { t } from '../i18n'
 import { sampleOptions } from '../storage/photo'
 import { Dialog } from './Dialog'
 import { SampleLoupe } from './SampleLoupe'
@@ -85,13 +86,13 @@ export function PhotoEyedropper({ source, color, choose, startOnFirst }: Eyedrop
   return (
     <>
       <p id="sample-help" className="hint">
-        Tap a swatch or drag over the fabric. Arrow keys fine-tune the point.
+        {t('sampler.hint')}
       </p>
       <div className="photo-mat with-loupe">
         <button
           type="button"
           className="photo-stage"
-          aria-label="Sample a color"
+          aria-label={t('sampler.sample')}
           aria-describedby="sample-help"
           style={{
             width: `min(100%, calc(var(--photo-space) * ${source.width / source.height}))`,
@@ -111,15 +112,15 @@ export function PhotoEyedropper({ source, color, choose, startOnFirst }: Eyedrop
         {point && <SampleLoupe source={source} x={point.x} y={point.y} />}
       </div>
       {!!choices.length && (
-        <fieldset aria-label="Colors in photo" className="photo-colors">
+        <fieldset aria-label={t('sampler.photo')} className="photo-colors">
           {choices.map((item) => (
             <button
               type="button"
               key={item.hex}
               style={{ backgroundColor: item.hex }}
               aria-pressed={item.hex === color}
-              aria-label={`${titleCase(colorInfo(item.hex).name)} ${item.hex.toUpperCase()}`}
-              title={titleCase(colorInfo(item.hex).name)}
+              aria-label={`${labelFor(colorInfo(item.hex).name)} ${item.hex.toUpperCase()}`}
+              title={labelFor(colorInfo(item.hex).name)}
               onClick={() => setPoint({ ...item })}
             />
           ))}
@@ -135,16 +136,16 @@ export function ColorSampler({ file, main, compare, close, select }: Props) {
   const [color, setColor] = useState('')
   return (
     <Dialog
-      title={compare ? 'Sample fabric' : 'Pick a color'}
+      title={compare ? t('sampler.fabric') : t('sampler.title')}
       close={close}
       className="review-sheet"
     >
       {!source ? (
         <p className="preparing" role="status">
-          {error || 'Preparing photo…'}
+          {error || t('photo.preparing')}
           {error && (
             <button type="button" className="note-link" onClick={close}>
-              Choose another photo
+              {t('photo.another')}
             </button>
           )}
         </p>
@@ -155,16 +156,16 @@ export function ColorSampler({ file, main, compare, close, select }: Props) {
             {color ? (
               <>
                 <span className="color-chip" style={{ backgroundColor: color }} />
-                {titleCase(colorInfo(color).name)} · {color.toUpperCase()}
+                {labelFor(colorInfo(color).name)} · {color.toUpperCase()}
               </>
             ) : (
-              'Choose a point on the fabric.'
+              t('sampler.choose')
             )}
           </div>
           <div className="form-end">
             {compare ? (
               <button type="button" className="button plain" onClick={close}>
-                Back
+                {t('common.back')}
               </button>
             ) : (
               <button
@@ -173,7 +174,7 @@ export function ColorSampler({ file, main, compare, close, select }: Props) {
                 disabled={!color || !main || !validColor(main)}
                 onClick={() => select(color, true)}
               >
-                Use as accent
+                {t('sampler.accent')}
               </button>
             )}
             <button
@@ -182,7 +183,7 @@ export function ColorSampler({ file, main, compare, close, select }: Props) {
               disabled={!color}
               onClick={() => select(color, false)}
             >
-              {compare ? 'Compare with skin' : 'Use as main'}
+              {compare ? t('sampler.compare') : t('sampler.main')}
             </button>
           </div>
         </div>

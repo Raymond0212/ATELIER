@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { canSuggest } from '../domain/advice'
 import { colorInfo } from '../domain/color'
 import { pairingRoles } from '../domain/fabricPairs'
-import { titleCase } from '../domain/labels'
+import { labelFor, term } from '../domain/labels'
 import {
   closestFabric,
   contrastExample,
@@ -16,6 +16,7 @@ import {
 import { planConflict } from '../domain/plan'
 import type { ColorProfile, Piece, Wardrobe } from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
+import { t } from '../i18n'
 import { DrapedSwatch } from './ColorDrapes'
 import { FabricNotes } from './FabricNotes'
 import { Photo } from './Photo'
@@ -70,13 +71,15 @@ function Drape({
   choose: (id: string) => void
 }) {
   const { hex, piece } = fabric
-  const description = titleCase(colorInfo(hex).name)
+  const description = labelFor(colorInfo(hex).name)
   const name = piece
-    ? `${piece.name}${fabric.accent ? ' accent' : ''}`
+    ? fabric.accent
+      ? t('color.pieceAccent', { name: piece.name })
+      : piece.name
     : fabric.sampled
-      ? 'Fabric sample'
+      ? t('fabric.sample')
       : description
-  const contrast = titleCase(contrastWithSkin(hex, profile))
+  const contrast = labelFor(contrastWithSkin(hex, profile))
   const picker = options.some((o) => o.id !== fabric.id)
   return (
     <div className="drape">
@@ -85,8 +88,12 @@ function Drape({
         className="select-drape"
         onClick={explain}
         aria-pressed={active}
-        aria-label={`Explain ${name} against my skin`}
-        aria-description={`${description} ${hex}, ${contrast.toLowerCase()} contrast`}
+        aria-label={t('fabric.explain', { name })}
+        aria-description={t('fabric.description', {
+          color: description,
+          hex,
+          contrast: contrast.toLowerCase(),
+        })}
       >
         <DrapedSwatch hex={hex} swatch={profile.swatch} portrait={portrait} />
         {active && <Check className="drape-check" aria-hidden="true" size={22} strokeWidth={2.6} />}
@@ -96,19 +103,19 @@ function Drape({
           <span>{name}</span>
           <ChevronDown size={15} />
           <select
-            aria-label={`Compare ${side} fabric`}
+            aria-label={t(side === 'left' ? 'fabric.left' : 'fabric.right')}
             value={fabric.id ?? ''}
             onChange={(e) => choose(e.currentTarget.value)}
           >
             <option value="">
               {fabric.sampled
-                ? 'Fabric sample'
-                : `Suggested ${side === 'left' ? 'piece' : 'shade'}`}
+                ? t('fabric.sample')
+                : t(side === 'left' ? 'fabric.suggestPiece' : 'fabric.suggestShade')}
             </option>
             {options.map(({ piece, id, accent, hex }) => (
               <option key={id} value={id}>
                 {piece.name}
-                {accent ? ` · ${titleCase(colorInfo(hex).name)} accent` : ''}
+                {accent ? t('fabric.accent', { color: labelFor(colorInfo(hex).name) }) : ''}
               </option>
             ))}
           </select>
@@ -118,9 +125,9 @@ function Drape({
           <span>{name}</span>
         </div>
       )}
-      <div className="drape-label">{contrast} contrast</div>
+      <div className="drape-label">{t('color.contrast', { level: contrast })}</div>
       <div className="drape-shade">
-        {piece ? description : fabric.sampled ? hex.toUpperCase() : 'Example'}
+        {piece ? description : fabric.sampled ? hex.toUpperCase() : t('fabric.example')}
       </div>
     </div>
   )
@@ -204,14 +211,14 @@ export function FabricComparison({
   const fits = contrast === targetContrast(profile)
   const exampleHex = !fits && feature ? contrastExample(profile, swatches) : undefined
   const recommendation = subject.accent
-    ? `Accent · ${contrast} contrast`
+    ? t('fabric.accentContrast', { level: term(contrast) })
     : exploring
-      ? 'Similar in your closet'
+      ? t('fabric.similar')
       : !fits
-        ? `${titleCase(contrast)} contrast`
+        ? t('color.contrast', { level: labelFor(contrast) })
         : side || left || right
-          ? 'From your closet'
-          : `For ${profile.effect} contrast`
+          ? t('guide.closet')
+          : t('fabric.target', { level: term(profile.effect) })
   const conflict = planConflict(wardrobe, choice)
   function choose(side: Side, id: string) {
     change({ ...selection, [side]: id, side: id ? side : undefined })
@@ -219,7 +226,7 @@ export function FabricComparison({
   return (
     <div className="fabric-comparison">
       <div className="between">
-        <span className="eyebrow">Compare near your face</span>
+        <span className="eyebrow">{t('fabric.compare')}</span>
         {portrait && (
           <button
             type="button"
@@ -227,7 +234,7 @@ export function FabricComparison({
             onClick={() => change({ ...selection, hide: !hide })}
           >
             {hide ? <Eye size={16} /> : <EyeOff size={16} />}
-            {hide ? 'Show photo' : 'Hide photo'}
+            {hide ? t('fabric.show') : t('fabric.hide')}
           </button>
         )}
       </div>
@@ -258,38 +265,41 @@ export function FabricComparison({
           {conflict}
         </p>
       ) : choice ? (
-        <button
-          type="button"
-          disabled={disabled}
-          className="personal-plan"
-          onClick={() => preview(choice)}
-          aria-label={`Preview a look with ${choice.name}`}
-        >
+        <div className="personal-plan">
           <span className="plan-photo">
             <Photo piece={choice} />
           </span>
           <span>
             <span className="eyebrow">{recommendation}</span>
             <strong>{choice.name}</strong>
-            <span className="plan-link">
-              Preview a look <ArrowUpRight size={15} />
-            </span>
+            <button
+              type="button"
+              disabled={disabled}
+              className="plan-link"
+              onClick={() => preview(choice)}
+              aria-label={t('fabric.previewWith', { name: choice.name })}
+              aria-description={recommendation}
+            >
+              {t('fabric.preview')} <ArrowUpRight size={15} />
+            </button>
           </span>
-        </button>
+        </div>
       ) : exploring && options.length ? (
         <p className="hint" role="status">
-          No close match for this shade among the pieces available for your look.
+          {t('fabric.none')}
         </p>
       ) : null}
       {exploring && pairingRoles(wardrobe).length > 0 && (
         <button type="button" disabled={disabled} className="note-link try-pair" onClick={pair}>
-          Pair this shade with my closet <ArrowUpRight size={15} />
+          {t('fabric.pair')} <ArrowUpRight size={15} />
         </button>
       )}
       <FabricNotes
         profile={profile}
         hex={subject.hex}
-        name={subject.accent && feature ? `The accent in ${feature.name}` : feature?.name}
+        name={
+          subject.accent && feature ? t('color.accentIn', { name: feature.name }) : feature?.name
+        }
         main={subject.accent ? feature?.colors?.[0] : undefined}
       />
       {exampleHex && (
@@ -299,11 +309,11 @@ export function FabricComparison({
           onClick={() => choose('right', exampleHex)}
         >
           <i className="example-dot" aria-hidden="true" style={{ backgroundColor: exampleHex }} />
-          Try a {profile.effect} contrast example <ArrowUpRight size={15} />
+          {t('fabric.tryExample', { level: term(profile.effect) })} <ArrowUpRight size={15} />
         </button>
       )}
       <div className="comparison-label">
-        <span className="eyebrow">Try a shade</span>
+        <span className="eyebrow">{t('fabric.tryShade')}</span>
         {(left || right || side) && (
           <button
             type="button"
@@ -311,7 +321,7 @@ export function FabricComparison({
               change({ hide })
             }}
           >
-            Reset comparison
+            {t('fabric.reset')}
           </button>
         )}
       </div>
@@ -321,7 +331,7 @@ export function FabricComparison({
             key={hex}
             type="button"
             disabled={first.hex === hex}
-            aria-label={`Compare ${colorInfo(hex).name} ${hex}`}
+            aria-label={t('fabric.compareShade', { color: term(colorInfo(hex).name), hex })}
             aria-pressed={subject.hex === hex}
             onClick={() => choose('right', right === hex ? '' : hex)}
             style={{ backgroundColor: hex }}

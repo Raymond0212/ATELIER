@@ -2,7 +2,7 @@ import { ArrowRight, Check, ChevronRight, Pipette, SwatchBook, Trash2 } from 'lu
 import { Fragment, useState } from 'react'
 import { validColor } from '../domain/color'
 import { skinLabel } from '../domain/draping'
-import { titleCase } from '../domain/labels'
+import { labelFor } from '../domain/labels'
 import { nearFace } from '../domain/personal'
 import { closestReference, skinGrid } from '../domain/skinSample'
 import {
@@ -12,10 +12,12 @@ import {
   type Wardrobe,
   warmthChoices,
 } from '../domain/types'
+import { t } from '../i18n'
 import { PhotoPicker } from './Capture'
 import { ColorCard } from './ColorCard'
 import { ColorDrapes, DrapeLink } from './ColorDrapes'
 import { Dialog } from './Dialog'
+import { Emphasis } from './Emphasis'
 import { FabricCheck } from './FabricCheck'
 import { type Comparison, FabricComparison } from './FabricComparison'
 import { FabricPairs } from './FabricPairs'
@@ -35,19 +37,14 @@ interface Props {
 export function MyColorsLink({
   profile,
   open,
-  label = 'My colors',
+  label = t('colors.title'),
 }: {
   profile?: ColorProfile
   open: () => void
   label?: string
 }) {
   return (
-    <button
-      type="button"
-      className="my-colors"
-      onClick={open}
-      title="Choose your skin swatch and clothing colors"
-    >
+    <button type="button" className="my-colors" onClick={open} title={t('colors.choose')}>
       <i style={{ backgroundColor: profile?.swatch }} aria-hidden="true" />
       {label}
     </button>
@@ -62,13 +59,13 @@ function SwatchChoice({ color, change }: { color: string; change: (color: string
       <div className="skin-grid">
         {skinGrid.map(({ title, colors }) => (
           <Fragment key={title}>
-            <span>{title}</span>
+            <span>{t(`tint.${title}`)}</span>
             {colors.map((hex, i) => (
               <button
                 type="button"
                 key={hex}
                 style={{ backgroundColor: hex }}
-                aria-label={`${title} ${i + 1} of 6, ${hex}`}
+                aria-label={t('skin.swatch', { tint: t(`tint.${title}`), index: i + 1, hex })}
                 data-nearest={nearest?.hex === hex}
                 aria-pressed={color.toLowerCase() === hex}
                 onClick={() => change(hex)}
@@ -81,18 +78,18 @@ function SwatchChoice({ color, change }: { color: string; change: (color: string
       </div>
       <div className="skin-code">
         <span role="status">
-          {nearest ? `Closest swatch · ${nearest.label}` : 'Fine-tune your swatch'}
+          {nearest ? t('skin.closest', { label: nearest.label }) : t('skin.fineTune')}
         </span>
         <label className="custom-swatch" style={{ backgroundColor: valid ? color : undefined }}>
           <input
             type="color"
-            aria-label="Choose a custom skin swatch"
+            aria-label={t('skin.custom')}
             value={valid ? color : '#d8ab90'}
             onChange={(e) => change(e.currentTarget.value)}
           />
         </label>
         <input
-          aria-label="Skin swatch hex"
+          aria-label={t('skin.hex')}
           type="text"
           spellCheck={false}
           autoComplete="off"
@@ -107,7 +104,7 @@ function SwatchChoice({ color, change }: { color: string; change: (color: string
       </div>
       {!!color && !valid && (
         <p className="problem" role="alert">
-          Use # followed by six digits or letters A–F.
+          {t('skin.invalid')}
         </p>
       )}
     </>
@@ -124,7 +121,7 @@ function Controls({
   return (
     <div className="contrast-controls">
       <fieldset>
-        <legend className="eyebrow">Contrast near your face</legend>
+        <legend className="eyebrow">{t('colors.contrast')}</legend>
         <div>
           {effects.map((effect) => (
             <button
@@ -133,13 +130,13 @@ function Controls({
               onClick={() => change({ ...profile, effect })}
               aria-pressed={profile.effect === effect}
             >
-              {titleCase(effect)}
+              {labelFor(effect)}
             </button>
           ))}
         </div>
       </fieldset>
       <fieldset>
-        <legend className="eyebrow">Fabric temperature</legend>
+        <legend className="eyebrow">{t('colors.warmth')}</legend>
         <div>
           {warmthChoices.map((warmth) => (
             <button
@@ -148,14 +145,14 @@ function Controls({
               onClick={() => change({ ...profile, warmth })}
               aria-pressed={profile.warmth === warmth}
             >
-              {warmth === 'any' ? 'Either' : titleCase(warmth)}
+              {warmth === 'any' ? t('colors.either') : labelFor(warmth)}
             </button>
           ))}
         </div>
       </fieldset>
       {profile.intensity && (
         <fieldset>
-          <legend className="eyebrow">Fabric intensity</legend>
+          <legend className="eyebrow">{t('colors.intensity')}</legend>
           <div>
             {([undefined, 'muted', 'clear'] as const).map((intensity) => (
               <button
@@ -164,7 +161,7 @@ function Controls({
                 aria-pressed={profile.intensity === intensity}
                 onClick={() => change({ ...profile, intensity })}
               >
-                {intensity ? titleCase(intensity) : 'Any'}
+                {intensity ? labelFor(intensity) : t('common.any')}
               </button>
             ))}
           </div>
@@ -196,9 +193,7 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
   const conflict = !busy && !sameProfile(original, wardrobe.profile)
   const unchanged = sameProfile(profile, original)
   const valid = validColor(profile.swatch)
-  const problem = conflict
-    ? 'Your colors changed in another window. Close this panel and reopen My colors.'
-    : error
+  const problem = conflict ? t('colors.changed') : error
   function compare(swatch: string, photo?: HTMLCanvasElement) {
     setProfile({ ...profile, swatch: swatch.toLowerCase() })
     load(undefined)
@@ -293,12 +288,9 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
     )
   if (step === 'remove')
     return (
-      <Dialog title="Remove my colors?" className="confirm" close={() => show('compare')}>
+      <Dialog title={t('colors.removeTitle')} className="confirm" close={() => show('compare')}>
         <div className="confirm-body">
-          <p>
-            This clears your skin swatch and color preferences on this device. Your clothes and
-            saved looks stay in place.
-          </p>
+          <p>{t('colors.removeHint')}</p>
           {problem && (
             <p className="problem" role="alert">
               {problem}
@@ -306,7 +298,7 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
           )}
           <div className="form-end">
             <button className="button plain" type="button" onClick={() => show('compare')}>
-              Keep
+              {t('common.keep')}
             </button>
             <button
               className="button solid"
@@ -314,7 +306,7 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
               disabled={busy || conflict}
               onClick={() => void commit()}
             >
-              Remove swatch
+              {t('colors.removeSwatch')}
             </button>
           </div>
         </div>
@@ -323,12 +315,12 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
   return (
     <Dialog
       key={step}
-      title="My colors"
+      title={t('colors.title')}
       className="color-sheet"
       action={
         step === 'compare' && (
           <button type="button" className="queue-trigger" onClick={() => show('card')}>
-            <SwatchBook size={16} /> Color card{' '}
+            <SwatchBook size={16} /> {t('colors.card')}
           </button>
         )
       }
@@ -339,12 +331,9 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
       ) : step === 'choose' ? (
         <div className="tone-setup">
           <h3>
-            Find your <em>skin tone.</em>
+            <Emphasis text={t('skin.find')} />
           </h3>
-          <p>
-            Tap your cheek in a daylight photo. We’ll suggest a shade and show how fabrics look
-            beside it.
-          </p>
+          <p>{t('skin.sampleHint')}</p>
           <PhotoPicker
             purpose="skin"
             onFiles={(files) => {
@@ -353,26 +342,23 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
             }}
           />
           <div className="between tone-label">
-            <span className="eyebrow">Or choose a swatch</span>
+            <span className="eyebrow">{t('skin.or')}</span>
             <span className="depth-scale">
-              Light <ArrowRight size={14} aria-hidden="true" /> Deep
+              {t('depth.light')} <ArrowRight size={14} aria-hidden="true" /> {t('depth.deep')}
             </span>
           </div>
           <SwatchChoice
             color={profile.swatch}
             change={(swatch) => setProfile({ ...profile, swatch })}
           />
-          <p className="hint">
-            Pick the closest shade in natural light. These are color references. Your photo stays on
-            this device and is discarded when you leave My colors.
-          </p>
+          <p className="hint">{t('skin.hint')}</p>
           <button
             className="button solid wide"
             type="button"
             disabled={!valid}
             onClick={() => compare(profile.swatch)}
           >
-            Compare colors
+            {t('colors.compare')}
           </button>
         </div>
       ) : (
@@ -381,10 +367,10 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
             <i style={{ backgroundColor: profile.swatch }} />
             <span>
               <strong>{skinLabel(profile.swatch)}</strong>
-              <small>Skin swatch · {profile.swatch.toUpperCase()}</small>
+              <small>{t('skin.current', { hex: profile.swatch.toUpperCase() })}</small>
             </span>
-            <button type="button" onClick={choose} aria-label="Edit skin swatch">
-              Edit <ChevronRight size={15} />
+            <button type="button" onClick={choose} aria-label={t('skin.edit')}>
+              {t('common.edit')} <ChevronRight size={15} />
             </button>
           </div>
           <div className="color-tools">
@@ -392,7 +378,8 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
             <button type="button" className="fabric-check-link" onClick={() => show('fabric')}>
               <Pipette size={18} />
               <span>
-                Check a fabric<small>Photo or hex</small>
+                {t('fabric.check')}
+                <small>{t('skin.input')}</small>
               </span>
             </button>
           </div>
@@ -413,15 +400,11 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
               disabled={busy || conflict}
               onClick={() => void commit(profile, true)}
             >
-              {unchanged ? 'See my colors in Closet' : 'Save colors & see closet'}{' '}
-              <ChevronRight size={14} />
+              {unchanged ? t('colors.browse') : t('colors.saveBrowse')} <ChevronRight size={14} />
             </button>
           )}
           <Controls profile={profile} change={setProfile} />
-          <p className="hint">
-            Best Fit uses these preferences for tops, dresses and hats. Only your swatch and choices
-            are saved in this browser.
-          </p>
+          <p className="hint">{t('colors.info')}</p>
           {problem && (
             <p className="problem" role="alert">
               {problem}
@@ -435,7 +418,7 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
               onClick={() => show('remove')}
             >
               <Trash2 size={14} />
-              Remove my colors
+              {t('colors.remove')}
             </button>
           )}
           <div className="save-colors">
@@ -445,7 +428,7 @@ export function MyColors({ focus, wardrobe, save, wear, error, close }: Props) {
               disabled={busy || conflict}
               onClick={() => void commit(profile)}
             >
-              {unchanged ? 'Done' : 'Use in Best Fit'}
+              {unchanged ? t('common.done') : t('colors.use')}
             </button>
           </div>
         </div>

@@ -13,11 +13,12 @@ import {
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { dateLabel } from '../domain/calendar'
-import { labels, pieceCount, plurals, titleCase } from '../domain/labels'
+import { categoryLabel, categoryPlural, labelFor, pieceCount } from '../domain/labels'
 import type { Organize } from '../domain/organize'
 import { contrastWithSkin, nearFace } from '../domain/personal'
 import { type ClosetFilter, type ClosetOrder, closetResults, defaultFilter } from '../domain/search'
 import { type Category, categories, type Piece } from '../domain/types'
+import { t } from '../i18n'
 import { ActiveFilters, ClosetFilters, QuickColors } from './ClosetFilters'
 import { Photo } from './Photo'
 import { PieceSwatches } from './PieceSwatches'
@@ -38,7 +39,7 @@ function CardNote({
   if (sort === 'personal' && profile && nearFace(piece) && piece.colors?.length) {
     return (
       <span className="card-note">
-        {titleCase(contrastWithSkin(piece.colors[0], profile))} contrast
+        {t('color.contrast', { level: labelFor(contrastWithSkin(piece.colors[0], profile)) })}
       </span>
     )
   }
@@ -47,8 +48,8 @@ function CardNote({
   return (
     <span className="card-note">
       {wear
-        ? `${wear.count} ${wear.count === 1 ? 'wear' : 'wears'} · ${dateLabel(wear.last)}`
-        : 'No wears logged'}
+        ? `${t('count.worn', { count: wear.count })} · ${dateLabel(wear.last)}`
+        : t('closet.unworn')}
     </span>
   )
 }
@@ -115,9 +116,11 @@ function ClosetGrid({
                 <span className="selection-tick">{ids.has(piece.id) && <Check size={16} />}</span>
               )}
             </span>
-            {(ids || archived) && <span className="sr-only">{ids ? 'Select' : 'Restore'}</span>}
+            {(ids || archived) && (
+              <span className="sr-only">{ids ? t('closet.select') : t('common.restore')}</span>
+            )}
             <span className="eyebrow">
-              {labels[piece.category]} · {titleCase(piece.style)}
+              {categoryLabel(piece.category)} · {labelFor(piece.style)}
             </span>
             <span className="item-name">{piece.name}</span>
             <span className="card-paints">
@@ -137,7 +140,7 @@ function ClosetGrid({
             show({ filter, limit: limit + batchSize })
           }}
         >
-          Show more pieces · {limit} of {results.length}
+          {t('closet.more', { shown: limit, total: results.length })}
         </button>
       )}
     </>
@@ -206,7 +209,7 @@ export function Closet({
     <div className="archive">
       <div className="archive-heading closet-heading">
         <div className="closet-title">
-          <h1>{archived ? 'Archive' : 'My Closet'}</h1>
+          <h1>{archived ? t('closet.archive') : t('closet.title')}</h1>
           <span className="eyebrow" aria-live="polite">
             {pieceCount(results.length)}
           </span>
@@ -217,12 +220,12 @@ export function Closet({
               {archived ? (
                 <>
                   <ArrowLeft size={16} />
-                  Back to closet
+                  {t('closet.back')}
                 </>
               ) : (
                 <>
                   <Archive size={16} />
-                  Archived ({archiveCount})
+                  {t('closet.archived', { count: archiveCount })}
                 </>
               )}
             </button>
@@ -230,12 +233,12 @@ export function Closet({
           {pieces.length > 0 && !selected && (
             <button
               type="button"
-              aria-label="Select pieces"
+              aria-label={t('closet.selectPieces')}
               className="scope-link select-pieces"
               onClick={() => select([])}
             >
               <CheckSquare2 size={16} />
-              Select
+              {t('closet.select')}
             </button>
           )}
         </div>
@@ -252,13 +255,13 @@ export function Closet({
                   aria-pressed={key === category}
                   onClick={() => change({ ...filter, category: key })}
                 >
-                  {key === 'all' ? 'All' : plurals[key]}
+                  {key === 'all' ? t('common.all') : categoryPlural(key)}
                 </button>
               ))}
             </div>
             <div className="closet-search">
               <SearchField
-                label={archived ? 'Search archive' : 'Search closet'}
+                label={archived ? t('closet.searchArchive') : t('closet.search')}
                 query={query}
                 change={(query) => change({ ...filter, query })}
               />
@@ -281,13 +284,14 @@ export function Closet({
             <button
               type="button"
               className="icon-button"
-              aria-label="Cancel selection"
+              aria-label={t('closet.cancel')}
               onClick={() => select(null)}
             >
               <X size={18} />
             </button>
             <span role="status">
-              {ids.size} selected {hidden > 0 && ` · ${hidden} hidden`}
+              {t('closet.selected', { count: ids.size })}
+              {hidden > 0 && <> · {t('closet.hidden', { count: hidden })}</>}
             </span>
             <button
               type="button"
@@ -296,10 +300,10 @@ export function Closet({
               onClick={toggleAll}
             >
               {results.length > batchSize
-                ? `${allShown ? 'Deselect' : 'Select all'} ${results.length}`
+                ? t(allShown ? 'closet.deselect' : 'closet.selectAll', { count: results.length })
                 : allShown
-                  ? 'Deselect shown'
-                  : 'Select all shown'}
+                  ? t('closet.deselectShown')
+                  : t('closet.selectShown')}
             </button>
           </div>
           <div className="selection-ops">
@@ -308,49 +312,49 @@ export function Closet({
                 type="button"
                 disabled={!selected.some((piece) => piece.photo)}
                 className="button outline"
-                aria-label="Edit selected photos"
+                aria-label={t('closet.editPhotos')}
                 onClick={() => editPhotos(selected.filter((piece) => piece.photo))}
               >
-                <Images size={16} /> Photos
+                <Images size={16} /> {t('closet.photos')}
               </button>
             )}
             <button
               type="button"
               disabled={!ids.size}
               className="button outline"
-              aria-label="Export selected"
+              aria-label={t('closet.exportSelected')}
               onClick={() => transfer(selected)}
             >
-              <Download size={16} /> Export
+              <Download size={16} /> {t('closet.export')}
             </button>
             {!archived && (
               <button
                 type="button"
                 disabled={!ids.size}
                 className="button outline"
-                aria-label="Tag selected"
+                aria-label={t('closet.tagSelected')}
                 onClick={() => organize('tags', selected)}
               >
                 <Tags size={16} />
-                Tag
+                {t('closet.tags')}
               </button>
             )}
             <button
               type="button"
               disabled={!ids.size}
               className="button solid"
-              aria-label={archived ? 'Restore selected' : 'Archive selected'}
+              aria-label={archived ? t('closet.restoreSelected') : t('closet.archiveSelected')}
               onClick={() => organize(archived ? 'restore' : 'archive', selected)}
             >
               {archived ? (
                 <>
                   <ArchiveRestore size={16} />
-                  Restore
+                  {t('common.restore')}
                 </>
               ) : (
                 <>
                   <Archive size={16} />
-                  Archive
+                  {t('closet.archive')}
                 </>
               )}
             </button>
@@ -370,21 +374,21 @@ export function Closet({
       ) : noActive ? (
         <div className="empty">
           <Archive size={28} />
-          <h2>Your pieces are archived</h2>
+          <h2>{t('closet.emptyArchive')}</h2>
           <button type="button" className="button solid" onClick={switchList}>
-            View archived pieces
+            {t('welcome.viewArchive')}
           </button>
           <button type="button" className="button plain" onClick={() => add('top')}>
-            Add a piece
+            {t('closet.add')}
           </button>
         </div>
       ) : (
         <div className="empty">
           <Shirt size={28} />
-          <h2>{filtering || archived ? 'No pieces found' : 'Room for something new'}</h2>
+          <h2>{filtering || archived ? t('closet.noResults') : t('closet.empty')}</h2>
           {filtering || archived ? (
             <button type="button" className="button outline" onClick={() => change(defaultFilter)}>
-              Reset filters
+              {t('filters.reset')}
             </button>
           ) : (
             <button
@@ -393,7 +397,9 @@ export function Closet({
               onClick={() => add(category === 'all' ? 'top' : category)}
             >
               <Plus size={17} />
-              Add {category === 'all' ? 'a piece' : labels[category]}
+              {category === 'all'
+                ? t('closet.add')
+                : t('closet.addCategory', { category: categoryLabel(category) })}
             </button>
           )}
         </div>

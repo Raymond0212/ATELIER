@@ -1,18 +1,20 @@
+import { t } from '../i18n'
 import { squaredDistance } from './color'
+import { labelFor, term } from './labels'
 import type { Preferences } from './types'
 import { hueGap, type Sample, wrap } from './wheel'
 
 export type PaletteChoice = NonNullable<Preferences['palette']>
 export const relationshipNames = {
-  tonal: 'Tonal dressing',
-  analogous: 'Analogous colors',
-  complementary: 'Complementary colors',
-  split: 'Split-complementary',
-  triadic: 'Triadic color',
-  echo: 'A repeated accent',
-  contrast: 'Light and dark',
-  neutral: 'A neutral base',
-  mixed: 'Color balance',
+  tonal: 'guide.tonal',
+  analogous: 'guide.analogous',
+  complementary: 'harmony.complement',
+  split: 'guide.split',
+  triadic: 'guide.triadic',
+  echo: 'harmony.echo',
+  contrast: 'guide.contrast',
+  neutral: 'harmony.base',
+  mixed: 'look.balance',
 } as const
 export type Relationship = keyof typeof relationshipNames
 export type Lesson = Exclude<Relationship, 'mixed'>
@@ -118,11 +120,24 @@ export function findingSamples({ first, second, third }: Finding) {
 }
 
 export function reference(sample: Fabric) {
-  if (!sample.piece) return `this ${sample.shade.name} shade`
+  if (!sample.piece) return t('harmony.shade', { color: term(sample.shade.name) })
   // Auto-named pieces already contain the shade in their title.
-  if (!sample.accent && sample.piece.name.toLowerCase().startsWith(`${sample.shade.name} `))
+  const { name, category } = sample.piece
+  const suggested = t('photo.name', {
+    color: labelFor(sample.shade.name),
+    category: term(category),
+  })
+  if (
+    !sample.accent &&
+    (name.toLowerCase().startsWith(`${sample.shade.name} `) ||
+      name === suggested ||
+      name.startsWith(`${suggested} `))
+  )
     return `“${sample.piece.name}”`
-  return `the ${sample.shade.name}${sample.accent ? ' accent' : ''} in “${sample.piece.name}”`
+  return t(sample.accent ? 'harmony.accent' : 'harmony.fabric', {
+    color: term(sample.shade.name),
+    name: sample.piece.name,
+  })
 }
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -139,44 +154,44 @@ export function describe({
 }) {
   const a = reference(first),
     b = reference(second)
-  const pair = sentence(`${a} and ${b}`)
+  const pair = sentence(t('harmony.pair', { first: a, second: b }))
   switch (kind) {
     case 'tonal':
-      return `${pair} are close in hue. Try different textures to give each piece definition.`
+      return t('harmony.tonal', { pair })
     case 'analogous':
-      return `${pair} are neighbors on the color wheel. Let one color cover more of the outfit for a softer transition.`
+      return t('harmony.analogous', { pair })
     case 'complementary':
-      return `${pair} sit roughly opposite on the color wheel. Each makes the other stand out.`
+      return t('harmony.opposite', { pair })
     case 'echo': {
       const gap = hueGap(first.shade, second.shade)
       if (first.shade.family !== second.shade.family && (gap === null || gap > 18))
-        return `${pair} are similar in lightness. That shared depth ties the pieces together.`
+        return t('harmony.similar', { pair })
       const [small, large] = first.accent ? [a, b] : [b, a]
-      return `${sentence(large)} picks up ${small}. The repeated color ties the pieces together.`
+      return t('harmony.repeat', { large: sentence(large), small })
     }
     case 'contrast': {
       const [bright, dark] = first.shade.l > second.shade.l ? [a, b] : [b, a]
-      return `Notice how ${bright} stands out against ${dark}. That light–dark contrast gives each piece a clear outline.`
+      return t('harmony.contrast', { bright, dark })
     }
     case 'neutral': {
       if (first.shade.angle === null && second.shade.angle === null)
-        return `${pair} are both muted. Vary their lightness or texture to keep the shapes distinct.`
+        return t('harmony.muted', { pair })
       const [base, color] = first.shade.angle === null ? [a, b] : [b, a]
-      return `${sentence(base)} gives ${color} a neutral backdrop. Pick up that color in a smaller detail for a quiet finish.`
+      return t('harmony.neutral', { base: sentence(base), color })
     }
     case 'mixed':
-      return `${pair} have distinct hues. Repeat one in a small detail to tie the colors together.`
+      return t('harmony.mixed', { pair })
     case 'triadic':
       return third
-        ? `${sentence(a)}, ${b} and ${reference(third)} are evenly spaced around the wheel. Let one lead and use the others in smaller doses.`
+        ? t('harmony.triadic', { first: sentence(a), second: b, third: reference(third) })
         : ''
     case 'split':
       return third
-        ? `${sentence(b)} and ${reference(third)} flank the color opposite ${a}. They add contrast while sharing part of their hue.`
+        ? t('harmony.split', { second: sentence(b), third: reference(third), base: a })
         : ''
   }
 }
 
 export function explain(finding: Finding) {
-  return { ...finding, title: relationshipNames[finding.kind], detail: describe(finding) }
+  return { ...finding, title: t(relationshipNames[finding.kind]), detail: describe(finding) }
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { t } from '../i18n'
 import { install, useUpdateGuard } from './activation'
 
 type Phase =
@@ -37,7 +38,7 @@ export function useAppUpdates(temporary: boolean, busy: boolean) {
   const [phase, setPhase] = useState<Phase>('idle')
   const [applying, setApplying] = useState(false)
   const [later, defer] = useState(false)
-  const [notice, inform] = useState('')
+  const [notice, inform] = useState<'' | 'updates.failed' | 'updates.busy'>('')
   const lastCheck = useRef(Date.now())
   const action = useRef(false)
   const blocked = useRef(busy)
@@ -156,9 +157,9 @@ export function useAppUpdates(temporary: boolean, busy: boolean) {
           throw new Error('No active offline version')
       }
       const ok = await install(registration, () => !blocked.current, available)
-      if (!ok) inform('Finish edits here or in another ATELIER window, then try again.')
+      if (!ok) inform('updates.busy')
     } catch {
-      inform('Couldn’t refresh the app. Your wardrobe is still here. Please try again.')
+      inform('updates.failed')
     } finally {
       action.current = false
       setApplying(false)
@@ -167,7 +168,7 @@ export function useAppUpdates(temporary: boolean, busy: boolean) {
   return {
     enabled: !!registration,
     phase,
-    notice,
+    notice: notice && t(notice),
     available,
     later,
     applying,

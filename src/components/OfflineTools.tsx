@@ -1,6 +1,7 @@
 import { ChevronDown, Download, HardDrive, Trash2 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Wardrobe } from '../domain/types'
+import { t } from '../i18n'
 import {
   type CutoutStatus,
   cutoutStatus,
@@ -11,14 +12,14 @@ import { useUpdateGuard } from '../pwa/activation'
 import { userPhotos } from '../storage/database'
 
 const messages = {
-  unavailable: 'Offline downloads need browser storage. Reopen ATELIER online to try again.',
-  ready: 'Automatic cutout is ready offline.',
-  partial: 'Some files are missing. Finish the download to cut out garments offline.',
-  missing: 'Download before going offline or get it when you first remove a background.',
-  checking: 'Checking download…',
-  download: 'Downloading cutout…',
-  remove: 'Removing cutout files…',
-}
+  unavailable: 'offline.unavailable',
+  ready: 'offline.ready',
+  partial: 'offline.partial',
+  missing: 'offline.missing',
+  checking: 'offline.checking',
+  download: 'offline.downloading',
+  remove: 'offline.removing',
+} as const
 
 function siteUsage() {
   return navigator.storage
@@ -27,18 +28,18 @@ function siteUsage() {
       if (usage === undefined || !Number.isFinite(usage)) return ''
       const size =
         usage < 1_000_000 ? `${Math.ceil(usage / 1000)} KB` : `${(usage / 1_000_000).toFixed(1)} MB`
-      return `About ${size} used by this site, including app files.`
+      return size
     })
     .catch(() => '')
 }
 
 const retention = {
-  optional: 'Ask your browser to keep your wardrobe if this device runs low on space.',
-  pending: 'Requesting persistent storage…',
-  granted: 'Persistent storage is on. Clearing site data still removes your wardrobe.',
-  denied: 'Browser declined the request. You can still use your wardrobe and download backups.',
-  error: 'Couldn’t request persistent storage. Keep a backup of your wardrobe.',
-}
+  optional: 'retention.info',
+  pending: 'retention.pending',
+  granted: 'retention.granted',
+  denied: 'retention.denied',
+  error: 'retention.error',
+} as const
 
 function Retention() {
   const [status, setStatus] = useState<keyof typeof retention>()
@@ -68,10 +69,10 @@ function Retention() {
   }
   return (
     <div className="retention">
-      <p role="status">{retention[status]}</p>
+      <p role="status">{t(retention[status])}</p>
       {status === 'optional' && (
         <button type="button" onClick={() => void request()}>
-          Request persistent storage
+          {t('retention.request')}
         </button>
       )}
     </div>
@@ -93,7 +94,7 @@ function LocalFiles({ wardrobe, onBusy }: FilesProps) {
     return () => onBusy(false)
   }, [busy, onBusy])
   const [confirm, setConfirm] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<'' | 'offline.downloadFailed' | 'offline.removeFailed'>('')
   const [space, setSpace] = useState('')
   const request = useRef<AbortController>(null)
   useEffect(() => {
@@ -124,11 +125,7 @@ function LocalFiles({ wardrobe, onBusy }: FilesProps) {
       else await removeCutoutFiles()
     } catch {
       if (!controller.signal.aborted || controller.signal.reason === 'timeout') {
-        setError(
-          action === 'download'
-            ? 'Could not download cutout. Check your connection and free space, then try again. The brush still works offline.'
-            : 'Could not remove the download. Try again after closing other ATELIER tabs.',
-        )
+        setError(action === 'download' ? 'offline.downloadFailed' : 'offline.removeFailed')
       }
     } finally {
       window.clearTimeout(timeout)
@@ -138,39 +135,31 @@ function LocalFiles({ wardrobe, onBusy }: FilesProps) {
   }
   return (
     <div className="device-files">
-      <strong>
-        {count} local {count === 1 ? 'photo' : 'photos'}
-      </strong>
-      <p>
-        {space} This count includes calendar entries, saved looks and archived pieces. Each photo
-        counts once.
-      </p>
+      <strong>{t('count.localPhotos', { count })}</strong>
+      <p>{t('offline.count', { space: space ? t('offline.space', { size: space }) : '' })}</p>
       <Retention />
       <div className="device-cutout">
-        <span className="eyebrow">Automatic cutout</span>
-        <p role="status">{messages[busy ?? status ?? 'checking']}</p>
+        <span className="eyebrow">{t('offline.cutout')}</span>
+        <p role="status">{t(messages[busy ?? status ?? 'checking'])}</p>
         {status && status !== 'unavailable' && (
           <>
-            <p>19.5 MB · The manual brush works without a download.</p>
+            <p>{t('offline.manual')}</p>
             {confirm ? (
               <>
-                <p>
-                  Remove the automatic cutout files? Your pieces and photos stay here. You’ll need a
-                  connection to download the tool again.
-                </p>
+                <p>{t('offline.removeHint')}</p>
                 <button
                   type="button"
                   className="button solid wide"
                   onClick={() => void update('remove')}
                 >
-                  Remove cutout files
+                  {t('offline.confirm')}
                 </button>
                 <button
                   type="button"
                   className="button plain wide"
                   onClick={() => setConfirm(false)}
                 >
-                  Keep download
+                  {t('offline.keep')}
                 </button>
               </>
             ) : busy ? (
@@ -180,7 +169,7 @@ function LocalFiles({ wardrobe, onBusy }: FilesProps) {
                   className="button outline wide"
                   onClick={() => request.current?.abort()}
                 >
-                  Stop download
+                  {t('offline.stop')}
                 </button>
               )
             ) : (
@@ -192,7 +181,7 @@ function LocalFiles({ wardrobe, onBusy }: FilesProps) {
                     onClick={() => void update('download')}
                   >
                     <Download size={16} />
-                    {status === 'partial' ? 'Finish download' : 'Download cutout'}
+                    {status === 'partial' ? t('offline.finish') : t('offline.download')}
                   </button>
                 )}
                 {status !== 'missing' && (
@@ -202,7 +191,7 @@ function LocalFiles({ wardrobe, onBusy }: FilesProps) {
                     onClick={() => setConfirm(true)}
                   >
                     <Trash2 size={16} />
-                    Remove download
+                    {t('offline.remove')}
                   </button>
                 )}
               </>
@@ -211,7 +200,7 @@ function LocalFiles({ wardrobe, onBusy }: FilesProps) {
         )}
         {error && (
           <p className="problem" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
       </div>
@@ -229,7 +218,7 @@ export function OfflineTools({ inactive, ...props }: FilesProps & { inactive: bo
     >
       <summary>
         <HardDrive size={19} />
-        Storage &amp; offline
+        {t('offline.title')}
         <ChevronDown className="device-chevron" size={16} />
       </summary>
       {open && <LocalFiles {...props} />}

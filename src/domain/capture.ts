@@ -1,11 +1,12 @@
+import { t } from '../i18n'
 import { colorInfo, validColor } from './color'
-import { titleCase } from './labels'
+import { labelFor, term } from './labels'
 import type { Category } from './types'
 
 // Suggestions only exist for accepted photos and can be freely overwritten.
 export function nameForPhoto(category: Category, hex: string | undefined, existing: string[]) {
   if (!hex || !validColor(hex)) return ''
-  const base = `${titleCase(colorInfo(hex).name)} ${category}`
+  const base = t('photo.name', { color: labelFor(colorInfo(hex).name), category: term(category) })
   const used = new Set(existing.map((name) => name.trim().toLowerCase()))
   let result = base
   let index = 2

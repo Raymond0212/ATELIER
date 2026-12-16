@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { colorInfo, hexColor, lab, squaredDistance, validColor } from './color'
 
 // Starting points only. The custom swatch can hold any six-digit sRGB color.
@@ -5,12 +6,14 @@ export const skinGrid = [
   { title: 'Rosy', colors: ['#f9dfd6', '#e4b3a2', '#c08675', '#9f675a', '#6e413b', '#3b2121'] },
   { title: 'Neutral', colors: ['#f2d9c5', '#d8ab90', '#b37e60', '#905e42', '#653f2f', '#35231d'] },
   { title: 'Golden', colors: ['#f4ddae', '#e4b780', '#bf8852', '#925e31', '#694424', '#402b18'] },
-]
+] as const
 
 const references = skinGrid.flatMap(({ title, colors }) =>
   colors.map((hex, index) => ({
     hex,
-    label: `${title} ${index + 1}`,
+    get label() {
+      return `${t(`tint.${title}`)} ${index + 1}`
+    },
     title,
     index,
     lab: colorInfo(hex),

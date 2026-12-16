@@ -10,11 +10,12 @@ import {
 import { useMemo, useState } from 'react'
 import { chooseWeek, currentLook, dateLabel, dayOffset, validDay } from '../domain/calendar'
 import { isEarlierLook } from '../domain/collection'
-import { titleCase } from '../domain/labels'
+import { labelFor, term, weatherLabel } from '../domain/labels'
 import { explainPalette } from '../domain/palette'
 import { planLabel } from '../domain/plan'
 import { lookSearch } from '../domain/search'
 import type { CalendarEntry, Look, Wardrobe } from '../domain/types'
+import { t } from '../i18n'
 import { Dialog } from './Dialog'
 import { OutfitPalette } from './OutfitPalette'
 import { Photo } from './Photo'
@@ -44,15 +45,15 @@ function DayStrip({
   }
   const gesture = useSwipe(shift, !busy)
   return (
-    <section className="week" aria-label="Choose a day">
+    <section className="week" aria-label={t('calendar.chooseDay')}>
       <div className="between">
         <div className="month-title">
           <h2>{dateLabel(date, 'month')}</h2>
-          <label className="icon-button date-jump" title="Choose date">
+          <label className="icon-button date-jump" title={t('calendar.chooseDate')}>
             <CalendarDays size={19} />
             <input
               type="date"
-              aria-label="Choose date"
+              aria-label={t('calendar.chooseDate')}
               min="0001-01-01"
               max="9999-12-31"
               value={date}
@@ -68,19 +69,19 @@ function DayStrip({
             type="button"
             disabled={busy}
             className="icon-button"
-            aria-label="Previous week"
+            aria-label={t('calendar.previousWeek')}
             onClick={() => shift(-1)}
           >
             <ChevronLeft size={18} />
           </button>
           <button type="button" disabled={busy} className="go-today" onClick={() => select(today)}>
-            Today
+            {t('calendar.today')}
           </button>
           <button
             type="button"
             disabled={busy}
             className="icon-button"
-            aria-label="Next week"
+            aria-label={t('calendar.nextWeek')}
             onClick={() => shift(1)}
           >
             <ChevronRight size={18} />
@@ -90,19 +91,32 @@ function DayStrip({
       <div className="week-strip" {...gesture}>
         {chooseWeek(date).map((day) => {
           const entry = days.get(day)
+          const weekday = dateLabel(day, 'weekday')
+          const number = Number(day.slice(-2))
+          // Keep weekday and number together for voice control. A compact
+          // weekday can be shown in full even in the narrowest seven-day row.
+          const label = t('calendar.weekDate', {
+            month: dateLabel(day, 'month'),
+            weekday,
+            day: number,
+          })
           const swatches = entry?.look.pieces.flatMap((p) => p.colors?.slice(0, 1) ?? []) ?? []
           return (
             <button
               type="button"
               key={day}
-              aria-label={dateLabel(day, 'full') + (entry ? `, ${entry.status}` : '')}
+              aria-label={
+                entry ? t('calendar.dayStatus', { date: label, status: term(entry.status) }) : label
+              }
               aria-pressed={date === day}
               aria-current={today === day ? 'date' : undefined}
               disabled={busy}
               onClick={() => select(day)}
             >
-              <span className="weekday">{dateLabel(day, 'day')}</span>
-              <span className="day-number">{Number(day.slice(-2))}</span>
+              <span className="weekday">
+                {weekday.length <= 3 ? weekday : dateLabel(day, 'day')}
+              </span>
+              <span className="day-number">{number}</span>
               {entry && (
                 <span className="day-marker" aria-hidden="true">
                   {entry.status === 'worn' ? (
@@ -140,16 +154,16 @@ function ChooseLook({
   const [query, setQuery] = useState('')
   const options = looks.filter(lookSearch(query))
   return (
-    <Dialog title="Choose an outfit" className="day-picker" close={close}>
+    <Dialog title={t('calendar.chooseLook')} className="day-picker" close={close}>
       <div className="choose-day">
         {looks.length > 3 && (
-          <SearchField label="Search saved looks" query={query} change={setQuery} />
+          <SearchField label={t('saved.search')} query={query} change={setQuery} />
         )}
         {current && !query && (
-          <button type="button" aria-label="Current look" onClick={() => choose(current)}>
+          <button type="button" aria-label={t('calendar.current')} onClick={() => choose(current)}>
             <Pieces look={current} />
             <span>
-              <strong>Current look</strong>
+              <strong>{t('calendar.current')}</strong>
               {current.pieces.map((p) => p.name).join(' · ')}
             </span>
             <ChevronRight size={16} />
@@ -159,7 +173,7 @@ function ChooseLook({
           <button
             type="button"
             key={look.id}
-            aria-label={`Choose ${lookTitle(look)}`}
+            aria-label={t('calendar.choose', { name: lookTitle(look) })}
             onClick={() => choose(look)}
           >
             <Pieces look={look} />
@@ -170,7 +184,7 @@ function ChooseLook({
             <ChevronRight size={16} />
           </button>
         ))}
-        {!options.length && query && <p className="hint">No matching looks.</p>}
+        {!options.length && query && <p className="hint">{t('calendar.noResults')}</p>}
       </div>
     </Dialog>
   )
@@ -213,7 +227,7 @@ function DayActions({
     <div className="day-actions">
       {replace && (
         <p className="day-warning">
-          This will replace “{lookTitle(entry.look)}” for {dateLabel(date)}.
+          {t('calendar.replace', { name: lookTitle(entry.look), date: dateLabel(date) })}
         </p>
       )}
       {!entry || choice ? (
@@ -228,11 +242,11 @@ function DayActions({
               >
                 {replace
                   ? planned
-                    ? 'Wear instead'
-                    : 'Replace worn look'
+                    ? t('calendar.wearInstead')
+                    : t('calendar.replaceWorn')
                   : date === today
-                    ? 'Wore today'
-                    : 'Wore this'}
+                    ? t('calendar.woreToday')
+                    : t('calendar.wore')}
               </button>
             )}
             {canPlan && (
@@ -244,11 +258,11 @@ function DayActions({
               >
                 {replace
                   ? planned
-                    ? 'Replace plan'
-                    : 'Plan instead'
+                    ? t('calendar.replacePlan')
+                    : t('calendar.planInstead')
                   : date === today
-                    ? 'Plan for today'
-                    : `Plan for ${dateLabel(date, 'weekday')}`}
+                    ? t('calendar.planToday')
+                    : t('calendar.planDay', { day: dateLabel(date, 'weekday') })}
               </button>
             )}
           </div>
@@ -259,12 +273,12 @@ function DayActions({
               disabled={disabled}
               onClick={() => propose()}
             >
-              Cancel change
+              {t('calendar.cancel')}
             </button>
           ) : (
             canChoose && (
               <button type="button" className="day-link" disabled={disabled} onClick={pick}>
-                Choose saved look <ArrowRight size={16} />
+                {t('calendar.chooseSaved')} <ArrowRight size={16} />
               </button>
             )
           )}
@@ -279,7 +293,7 @@ function DayActions({
                 disabled={disabled}
                 onClick={() => apply('worn')}
               >
-                Mark worn
+                {t('calendar.markWorn')}
               </button>
             )}
             <button
@@ -288,13 +302,13 @@ function DayActions({
               disabled={disabled}
               onClick={() => void open()}
             >
-              {missing ? 'Restore & open' : 'Open in Lookbook'}
+              {missing ? t('calendar.restoreOpen') : t('calendar.open')}
             </button>
           </div>
           <div className="day-changes">
             {canChoose && (
               <button type="button" className="day-link" disabled={disabled} onClick={pick}>
-                Change outfit
+                {t('calendar.change')}
               </button>
             )}
             <button
@@ -304,7 +318,7 @@ function DayActions({
               onClick={() => void commit(null)}
             >
               <Trash2 size={15} />
-              Remove from calendar
+              {t('calendar.remove')}
             </button>
           </div>
         </>
@@ -328,8 +342,8 @@ function OtherDays({ days, calendar }: { days: CalendarEntry[]; calendar: Calend
   return (
     <div className="other-days">
       {[
-        { items: upcoming, title: 'Coming up' },
-        { items: recent, title: 'Earlier dates' },
+        { items: upcoming, title: t('calendar.upcoming') },
+        { items: recent, title: t('calendar.earlier') },
       ].map(
         ({ items, title }) =>
           items.length > 0 && (
@@ -360,7 +374,7 @@ function OtherDays({ days, calendar }: { days: CalendarEntry[]; calendar: Calend
                     </span>
                     <span>
                       <span className="eyebrow">
-                        {dateLabel(day)} · {status}
+                        {dateLabel(day)} · {term(status)}
                       </span>
                       <strong>{lookTitle(look)}</strong>
                     </span>
@@ -392,32 +406,39 @@ export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
     look?.pieces.filter((p) => !wardrobe.closet.some((active) => active.id === p.id)).length ?? 0
   const displayDate =
     date === today
-      ? 'Today'
+      ? t('calendar.today')
       : date === dayOffset(today, 1)
-        ? 'Tomorrow'
+        ? t('calendar.tomorrow')
         : date === dayOffset(today, -1)
-          ? 'Yesterday'
+          ? t('calendar.yesterday')
           : dateLabel(date, 'weekday')
-  const status = choice ? 'Selected outfit' : entry ? titleCase(entry.status) : 'From Lookbook'
+  const status = choice
+    ? t('calendar.selected')
+    : entry
+      ? labelFor(entry.status)
+      : t('calendar.source')
   const context =
     look &&
     [
       planLabel(look.preferences),
-      look.preferences.weather !== 'all' && `${titleCase(look.preferences.weather)} weather`,
-      look.preferences.style !== 'all' && `${titleCase(look.preferences.style)} style`,
+      look.preferences.weather !== 'all' &&
+        t('context.weather', { weather: weatherLabel(look.preferences.weather) }),
+      look.preferences.style !== 'all' &&
+        t('context.style', { style: labelFor(look.preferences.style) }),
     ]
       .filter(Boolean)
       .join(' · ')
-  const title =
-    look && (look.name || explainPalette(look.pieces, look.preferences)?.title || lookTitle(look))
+  const title = look
+    ? look.name || explainPalette(look.pieces, look.preferences)?.title || lookTitle(look)
+    : ''
   return (
     <div className="archive calendar-page">
       <div className="archive-heading">
-        <h1>Calendar</h1>
+        <h1>{t('nav.calendar')}</h1>
         {!!thisWeek.length && (
           <span className="eyebrow">
-            <span className="sr-only">Selected week </span>
-            {worn} worn · {thisWeek.length - worn} planned
+            <span className="sr-only">{t('calendar.selectedWeek')} </span>
+            {t('calendar.week', { worn, planned: thisWeek.length - worn })}
           </span>
         )}
       </div>
@@ -425,9 +446,9 @@ export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
       <div className="day-view" aria-busy={busy}>
         {stale ? (
           <div className="confirm-body">
-            <p role="alert">Your closet changed. Choose a look again to use the latest version.</p>
+            <p role="alert">{t('calendar.stale')}</p>
             <button className="button outline" type="button" onClick={() => propose()}>
-              See latest
+              {t('calendar.latest')}
             </button>
           </div>
         ) : look ? (
@@ -446,7 +467,7 @@ export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
               <button
                 type="button"
                 className="saved-preview"
-                aria-label={`Preview ${title}`}
+                aria-label={t('saved.preview', { name: title })}
                 onClick={() => board(look)}
               >
                 <span>
@@ -458,13 +479,10 @@ export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
             {context && <p className="day-context">{context}</p>}
             <p className="hint day-pieces">{look.pieces.map((p) => p.name).join(' · ')}</p>
             {missing > 0 && (
-              <p className="hint day-note">
-                {missing} {missing === 1 ? 'piece is' : 'pieces are'} outside the active closet.
-                Opening this look restores {missing === 1 ? 'it' : 'them'}.
-              </p>
+              <p className="hint day-note">{t('calendar.missing', { count: missing })}</p>
             )}
             {!!wardrobe.locks.length && entry && !choice && (
-              <p className="hint day-note">Opening in Lookbook clears your current locks.</p>
+              <p className="hint day-note">{t('calendar.unlock')}</p>
             )}
             <DayActions
               calendar={calendar}
@@ -479,14 +497,11 @@ export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
         ) : (
           <div className="empty calendar-empty">
             <CalendarDays size={26} />
-            <h2>{date < today ? 'Remember a look' : 'Dress for the day'}</h2>
-            <p>
-              Start with a dress or two pieces in Lookbook. Plan ahead or mark a look as worn to
-              keep track of your favorites.
-            </p>
+            <h2>{date < today ? t('calendar.past') : t('calendar.future')}</h2>
+            <p>{t('calendar.empty')}</p>
             {saved.length > 0 && (
               <button className="button solid" type="button" onClick={() => showChoices(true)}>
-                Choose saved look
+                {t('calendar.chooseSaved')}
               </button>
             )}
             <button
@@ -494,7 +509,7 @@ export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
               type="button"
               onClick={open}
             >
-              Open lookbook <ArrowRight size={15} />
+              {t('calendar.go')} <ArrowRight size={15} />
             </button>
           </div>
         )}

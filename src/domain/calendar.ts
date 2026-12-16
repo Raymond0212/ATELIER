@@ -1,3 +1,4 @@
+import { locale } from '../i18n'
 import { isEarlierLook } from './collection'
 import { uniqueId } from './identity'
 import { canSave } from './outfit'
@@ -38,26 +39,28 @@ export function chooseWeek(date: string) {
   return [...new Set(Array.from({ length: 7 }, (_, i) => dayOffset(date, i - index)))]
 }
 const formats = {
-  dated: new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }),
-  short: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }),
-  month: new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
-  day: new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' }),
-  weekday: new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' }),
-  full: new Intl.DateTimeFormat('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }),
-}
+  dated: { day: 'numeric', month: 'short', year: 'numeric' },
+  short: { day: 'numeric', month: 'short' },
+  month: { month: 'long', year: 'numeric' },
+  day: { weekday: 'short' },
+  weekday: { weekday: 'long' },
+  full: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+} as const
+
+const formatters = new Map<string, Intl.DateTimeFormat>()
 export function dateLabel(date: string, format: keyof typeof formats = 'short') {
-  return formats[format].format(civil(date))
+  const language = locale()
+  const key = `${language}:${format}`
+  let formatter = formatters.get(key)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(language, {
+      ...formats[format],
+      timeZone: 'UTC',
+      calendar: 'gregory',
+    })
+    formatters.set(key, formatter)
+  }
+  return formatter.format(civil(date))
 }
 
 // Give a dated outfit its own title and preferences. Removing a bookmark

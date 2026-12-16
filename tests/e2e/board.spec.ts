@@ -143,3 +143,37 @@ test('landscape fits the whole board and download action at once', async ({ page
   await expect(dialog.getByRole('img')).toBeInViewport({ ratio: 0.99 })
   await expect(button('Download image')).toBeInViewport({ ratio: 0.99 })
 })
+
+test('a language change redraws the image labels while preserving a custom caption', async ({
+  page,
+  context,
+}) => {
+  await seed(page)
+  await page.goto('/')
+  const { dialog, button, open } = board(page)
+  await open()
+  await expect(button('Download image')).toBeEnabled()
+  await dialog.locator('summary').filter({ hasText: 'Image title' }).click()
+  const caption = 'Autumn 秋 · {count}'
+  await dialog.getByRole('textbox', { name: 'Image title' }).fill(caption)
+  await dialog.locator('canvas').evaluate((canvas) => {
+    if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Missing board')
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Missing board canvas')
+    const draw = ctx.fillText.bind(ctx)
+    ctx.fillText = (...args) => {
+      canvas.dataset.labels = `${canvas.dataset.labels ?? ''}${args[0]}\n`
+      draw(...args)
+    }
+  })
+  const other = await context.newPage()
+  await other.goto('/')
+  await other.getByRole('button', { name: 'Manage closet' }).click()
+  await other.getByRole('combobox', { name: 'Language' }).selectOption('zh-CN')
+  const translated = page.getByRole('dialog', { name: '穿搭拼图' })
+  await expect(translated.getByRole('textbox', { name: '图片标题' })).toHaveValue(caption)
+  const art = translated.locator('canvas')
+  await expect(art).toHaveAttribute('data-labels', /4 件单品/)
+  await expect(art).toHaveAttribute('data-labels', /Autumn 秋 · \{count\}/)
+  await other.close()
+})

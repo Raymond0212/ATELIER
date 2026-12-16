@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { validColor } from '../domain/color'
 import { fabricStory } from '../domain/draping'
-import { titleCase } from '../domain/labels'
+import { labelFor } from '../domain/labels'
 import type { ColorProfile } from '../domain/types'
+import { t } from '../i18n'
 import { PhotoPicker } from './Capture'
 import { ColorField } from './ColorFields'
 import { ColorSampler } from './ColorSampler'
 import { Dialog } from './Dialog'
+import { Emphasis } from './Emphasis'
 
 interface Props {
   sample?: string
@@ -24,31 +26,28 @@ export function FabricCheck({ profile, sample, close, compare }: Props) {
   if (file)
     return <ColorSampler file={file} compare select={compare} close={() => load(undefined)} />
   return (
-    <Dialog title="Check a fabric" close={close}>
+    <Dialog title={t('fabric.check')} close={close}>
       <div className="check-fabric">
         <h3>
-          Try a color <em>near your face.</em>
+          <Emphasis text={t('fabric.try')} />
         </h3>
-        <p>Take a photo in daylight. Sample the fabric away from shadows and bright reflections.</p>
+        <p>{t('fabric.daylight')}</p>
         <PhotoPicker purpose="fabric" onFiles={(files) => load(files[0])} />
-        <p className="hint">
-          The photo stays on this device and is discarded after sampling. This check adds nothing to
-          your closet.
-        </p>
+        <p className="hint">{t('fabric.privacy')}</p>
         <div className="check-color">
-          <ColorField title="Fabric" color={hex} change={setHex} />
+          <ColorField title={t('fabric.label')} color={hex} change={setHex} />
           <div className="check-result" role="status">
             {story ? (
               <>
                 <span className="cloth-chip" aria-hidden="true" style={{ backgroundColor: hex }}>
                   <i className="skin-chip" style={{ backgroundColor: profile.swatch }} />
                 </span>
-                {titleCase(story.contrast)} contrast
+                {t('color.contrast', { level: labelFor(story.contrast) })}
               </>
             ) : hex ? (
-              'Use six hex digits.'
+              t('fabric.invalid')
             ) : (
-              'Or pick a color or enter its hex code.'
+              t('fabric.manual')
             )}
           </div>
         </div>
@@ -58,7 +57,7 @@ export function FabricCheck({ profile, sample, close, compare }: Props) {
           disabled={!story}
           onClick={() => compare(hex.toLowerCase())}
         >
-          Compare with skin
+          {t('sampler.compare')}
         </button>
       </div>
     </Dialog>

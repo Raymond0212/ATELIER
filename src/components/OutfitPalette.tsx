@@ -1,9 +1,10 @@
-import { titleCase } from '../domain/labels'
+import { labelFor, term } from '../domain/labels'
 import { sampleId } from '../domain/pairings'
 import type { PaletteChoice } from '../domain/palette'
 import { warmthOf } from '../domain/personal'
 import type { Piece } from '../domain/types'
 import { type Sample, type Shade, samples } from '../domain/wheel'
+import { t } from '../i18n'
 
 export function PaletteControls({
   palette,
@@ -14,7 +15,7 @@ export function PaletteControls({
 }) {
   return (
     <fieldset className="palette-choice">
-      <legend className="eyebrow">Outfit palette</legend>
+      <legend className="eyebrow">{t('palette.title')}</legend>
       <div>
         {(['quiet', 'contrast'] as const).map((option) => (
           <button
@@ -25,7 +26,7 @@ export function PaletteControls({
               if (palette !== option) prefer(option)
             }}
           >
-            {option === 'quiet' ? 'Quieter palette' : 'Stronger contrast'}
+            {option === 'quiet' ? t('palette.quiet') : t('palette.strong')}
           </button>
         ))}
       </div>
@@ -37,16 +38,26 @@ export function OutfitPalette({ pieces }: { pieces: Piece[] }) {
   const entries = samples(pieces)
   if (!entries.length) return null
   const description = entries
-    .map(({ piece, accent, shade }) => `${piece.name} ${accent ? 'accent' : 'main'} ${shade.name}`)
-    .join(', ')
+    .map(({ piece, accent, shade }) =>
+      t('color.pieceRole', {
+        name: piece.name,
+        role: term(accent ? 'accent' : 'main'),
+        color: term(shade.name),
+      }),
+    )
+    .join(t('list.separator'))
   return (
-    <div className="outfit-palette" role="img" aria-label={`Outfit palette, ${description}`}>
+    <div
+      className="outfit-palette"
+      role="img"
+      aria-label={t('palette.description', { description })}
+    >
       {entries.map((sample) => (
         <span
           key={sampleId(sample)}
           style={{ backgroundColor: sample.shade.hex }}
           data-accent={sample.accent}
-          title={`${sample.piece.name} · ${sample.shade.name} ${sample.shade.hex}`}
+          title={`${sample.piece.name} · ${term(sample.shade.name)} ${sample.shade.hex}`}
         />
       ))}
     </div>
@@ -54,10 +65,14 @@ export function OutfitPalette({ pieces }: { pieces: Piece[] }) {
 }
 
 function description(shade: Shade) {
-  const depth = shade.l < 0.42 ? 'Deep' : shade.l > 0.72 ? 'Light' : 'Medium'
-  const chroma = shade.c < 0.065 ? 'muted' : shade.c > 0.15 ? 'vivid' : 'moderate chroma'
+  const depth =
+    shade.l < 0.42 ? t('depth.deep') : shade.l > 0.72 ? t('depth.light') : t('depth.medium')
+  const chroma =
+    shade.c < 0.065 ? term('muted') : shade.c > 0.15 ? term('vivid') : t('palette.moderate')
   const warmth = warmthOf(shade)
-  return [depth, shade.angle === null ? 'neutral' : chroma, warmth].filter(Boolean).join(' · ')
+  return [depth, shade.angle === null ? term('neutral') : chroma, warmth && term(warmth)]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 export function ExplorePalette({
@@ -71,10 +86,10 @@ export function ExplorePalette({
 }) {
   return (
     <div className="explore-palette">
-      <fieldset className="outfit-palette" aria-label="Explore outfit colors">
+      <fieldset className="outfit-palette" aria-label={t('palette.explore')}>
         {entries.map((entry) => {
           const { piece, accent, shade } = entry
-          const label = `${piece.name} · ${accent ? 'accent' : 'main'} · ${titleCase(shade.name)} ${shade.hex.toUpperCase()}`
+          const label = `${piece.name} · ${term(accent ? 'accent' : 'main')} · ${labelFor(shade.name)} ${shade.hex.toUpperCase()}`
           return (
             <button
               key={sampleId(entry)}
@@ -95,20 +110,22 @@ export function ExplorePalette({
           <>
             <div className="between">
               <strong>
-                {titleCase(selected.shade.name)} · {selected.piece.name}
-                {selected.accent ? ' accent' : ''}
+                {labelFor(selected.shade.name)} ·{' '}
+                {selected.accent
+                  ? t('color.pieceAccent', { name: selected.piece.name })
+                  : selected.piece.name}
               </strong>
               <span>{selected.shade.hex.toUpperCase()}</span>
             </div>
             <div className="between">
               <span>{description(selected.shade)}</span>
               <button type="button" onClick={() => choose()}>
-                Full palette
+                {t('palette.all')}
               </button>
             </div>
           </>
         ) : (
-          'Tap a color to see how it works in this look.'
+          t('palette.hint')
         )}
       </div>
     </div>

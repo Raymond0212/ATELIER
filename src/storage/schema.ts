@@ -17,6 +17,7 @@ import {
   type Wardrobe,
   warmthChoices,
 } from '../domain/types'
+import { t } from '../i18n'
 
 const identifier = v.pipe(v.string(), v.regex(/^[a-zA-Z0-9_-]{1,80}$/))
 // Through v2 the lower garment used a narrower name. Only category values
@@ -176,6 +177,6 @@ export function isDamaged(input: unknown) {
 }
 export function parseSnapshot(input: unknown) {
   const result = v.safeParse(snapshotSchema, input, { abortEarly: true })
-  if (!result.success) throw new InvalidSnapshot('This wardrobe could not be read.')
+  if (!result.success) throw new InvalidSnapshot(t('storage.unreadable'))
   return result.output
 }

@@ -2,7 +2,7 @@ import { ArrowUpRight, CalendarDays } from 'lucide-react'
 import { useState } from 'react'
 import { matchNotes, suggestSwap, swapReason } from '../domain/advice'
 import type { Lesson } from '../domain/harmony'
-import { labels, titleCase } from '../domain/labels'
+import { categoryLabel, labelFor } from '../domain/labels'
 import { type Match, weights } from '../domain/matching'
 import { sampleId } from '../domain/pairings'
 import { explainPalette, type PaletteChoice } from '../domain/palette'
@@ -11,6 +11,7 @@ import { planLabel } from '../domain/plan'
 import type { Piece, Wardrobe } from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
 import { samples } from '../domain/wheel'
+import { t } from '../i18n'
 import { Dialog } from './Dialog'
 import { PersonalFabric } from './FabricNotes'
 import { MyColorsLink } from './MyColors'
@@ -40,10 +41,10 @@ function Swap({ wardrobe, swap }: Pick<Props, 'wardrobe' | 'swap'>) {
     return (
       <p className="hint">
         {!alternatives.length
-          ? 'Add another piece in one of these categories to compare a swap.'
+          ? t('match.needMore')
           : alternatives.every((p) => locks.includes(p.category))
-            ? 'Unlock a piece to compare it with another in your closet.'
-            : 'No single swap improves this match with your current preferences and locks.'}
+            ? t('match.unlock')
+            : t('match.noSwap')}
       </p>
     )
   }
@@ -56,7 +57,7 @@ function Swap({ wardrobe, swap }: Pick<Props, 'wardrobe' | 'swap'>) {
         </span>
         <span>
           <span className="eyebrow">
-            Swap {labels[piece.category]} · {total}% match
+            {t('match.swap', { category: categoryLabel(piece.category), score: total })}
           </span>
           <span className="suggestion-title">{piece.name}</span>
           <PieceSwatches colors={piece.colors} />
@@ -98,7 +99,7 @@ export function MatchDetails({
   const palette = preferences.palette ?? 'quiet'
   return (
     <Dialog
-      title={`${score.total}% match`}
+      title={t('match.score', { score: score.total })}
       close={close}
       action={<MyColorsLink profile={wardrobe.profile} open={personalize} />}
     >
@@ -121,7 +122,7 @@ export function MatchDetails({
                   )
                 }
               >
-                Explore in The Edit <ArrowUpRight size={16} />
+                {t('match.explore')} <ArrowUpRight size={16} />
               </button>
             )}
             {selected && <FindShade sample={selected} closet={wardrobe.closet} find={findShade} />}
@@ -131,27 +132,25 @@ export function MatchDetails({
           <PersonalFabric
             profile={wardrobe.profile}
             hex={faceHex}
-            name={accent ? `The accent in ${face.name}` : face.name}
+            name={accent ? t('color.accentIn', { name: face.name }) : face.name}
             open={personalize}
           />
         )}
         <button className="wide button outline plan-action" type="button" onClick={plan}>
-          <CalendarDays size={16} /> {planLabel(preferences) || 'Plan a look'}
+          <CalendarDays size={16} /> {planLabel(preferences) || t('plan.title')}
         </button>
         <details className="why-score" open={!finding}>
-          <summary>How this match is scored</summary>
+          <summary>{t('match.how')}</summary>
           <p className="hint">
-            A styling guide based on the pieces and preferences you chose. Each pair contributes
-            equally.{' '}
-            {wardrobe.profile && face
-              ? 'Your color score also considers the contrast you chose for tops, dresses and hats.'
-              : ''}
+            {t('match.explanation', {
+              personal: wardrobe.profile && face ? t('match.personal') : '',
+            })}
           </p>
           {(['style', 'color', 'weather'] as const).map((key) => (
             <div key={key} className="factor">
               <div className="between">
                 <span className="eyebrow">
-                  {titleCase(key)} · {weights[key]}% weight
+                  {t('match.weight', { factor: labelFor(key), weight: weights[key] })}
                 </span>
                 <strong>{score[key]}%</strong>
               </div>
@@ -160,7 +159,10 @@ export function MatchDetails({
               </div>
               <p>
                 {key === 'color' && finding
-                  ? `${palette === 'quiet' ? 'Similar hues and gentle changes in lightness' : 'Light–dark differences and complementary hues'} score higher. A garment’s main color carries more weight than its accent.${pieces.some((p) => !p.colors) ? ' Pieces without swatches use tone tags.' : ''}`
+                  ? t('match.color', {
+                      criteria: palette === 'quiet' ? t('match.quiet') : t('match.contrast'),
+                      fallback: pieces.some((p) => !p.colors) ? t('match.fallback') : '',
+                    })
                   : info[key]}
               </p>
             </div>

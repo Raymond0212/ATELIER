@@ -1,14 +1,21 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { pieceCount } from '../domain/labels'
 import type { Wardrobe } from '../domain/types'
+import { t } from '../i18n'
 import type { readBackup } from '../storage/backup'
 import { type Merge, mergeBackup } from '../storage/merge'
 
 export type Preview = Awaited<ReturnType<typeof readBackup>> & { base: Wardrobe }
 
 function totals(active: number, archived: number, looks: number, days = 0) {
-  const history = days ? ` · ${days} calendar ${days === 1 ? 'day' : 'days'}` : ''
-  return `${pieceCount(active)}${archived ? ` · ${archived} archived` : ''} · ${looks} saved ${looks === 1 ? 'look' : 'looks'}${history}`
+  return [
+    pieceCount(active),
+    archived && t('count.archived', { count: archived }),
+    t('count.looks', { count: looks }),
+    days && t('count.days', { count: days }),
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 export function counts(wardrobe: Wardrobe) {
   return totals(
@@ -60,57 +67,46 @@ export function BackupReview({
   const hasNew = count && !!(count.active || count.archived || count.looks || additions?.daysAdded)
   return (
     <div className="review">
-      <span className="eyebrow">{selection ? 'Selected pieces' : 'In this backup'}</span>
+      <span className="eyebrow">{selection ? t('backup.selection') : t('backup.contents')}</span>
       <strong>{counts(wardrobe)}</strong>
       {changed && (
         <div className="backup-change">
           <p className="problem" role="alert">
-            Your wardrobe changed while you were reviewing this backup. Check the new totals before
-            continuing.
+            {t('backup.changed')}
           </p>
           <button
             className="button outline wide"
             type="button"
             onClick={() => review({ ...preview, base: current })}
           >
-            Review again
+            {t('backup.reviewAgain')}
           </button>
         </div>
       )}
       {additions && count && (
         <div className="backup-merge">
-          <span className="eyebrow">New to this device</span>
+          <span className="eyebrow">{t('backup.new')}</span>
           <strong>
             {hasNew
               ? totals(count.active, count.archived, count.looks, additions.daysAdded)
-              : 'Nothing new to add'}
+              : t('backup.noChanges')}
           </strong>
           {additions.daysSkipped > 0 && (
-            <p>
-              Skipped {additions.daysSkipped} calendar{' '}
-              {additions.daysSkipped === 1 ? 'day' : 'days'} with a date already in use or a
-              conflicting garment. Your calendar stays in place.
-            </p>
+            <p>{t('backup.skippedDays', { count: additions.daysSkipped })}</p>
           )}
           {additions.conflicts > 0 && (
-            <p>
-              {pieceCount(additions.conflicts)} with conflicting edits and any looks that use them
-              will be skipped.
-            </p>
+            <p>{t('backup.conflicts', { pieces: pieceCount(additions.conflicts) })}</p>
           )}
           {hasNew && (
             <>
-              <p>
-                Keep your local edits, current outfit and personal colors. Archived pieces stay
-                archived.
-              </p>
+              <p>{t('backup.keep')}</p>
               <button
                 type="button"
                 className="button solid wide"
                 onClick={() => merge(additions)}
                 disabled={busy || changed}
               >
-                Add new items
+                {t('backup.merge')}
               </button>
             </>
           )}
@@ -118,41 +114,38 @@ export function BackupReview({
       )}
       {adding && (
         <>
-          <span className="eyebrow">On this device</span>
+          <span className="eyebrow">{t('backup.local')}</span>
           <strong>{counts(base)}</strong>
         </>
       )}
       {selection ? (
         <>
-          <p>Import only adds new pieces and looks. Your wardrobe will stay in place.</p>
-          {temporary && <p>Changes in this temporary tab will be lost when you close it.</p>}
+          <p>{t('backup.selectionOnly')}</p>
+          {temporary && <p>{t('backup.temporary')}</p>}
           <button
             type="button"
             className="button plain wide"
             onClick={() => review(null)}
             disabled={busy}
           >
-            Cancel
+            {t('common.cancel')}
           </button>
         </>
       ) : (
         <>
           {wardrobe.profile ? (
-            <p>
-              This ZIP includes a skin swatch and color preferences. Replacing your wardrobe applies
-              them to My colors.
-            </p>
+            <p>{t('backup.includesProfile')}</p>
           ) : base.profile ? (
-            <p>Your current skin swatch and color preferences will stay on this device.</p>
+            <p>{t('backup.keepProfile')}</p>
           ) : null}
           <p>
             {damaged
-              ? 'This will permanently replace the unreadable wardrobe on this device and discard this temporary closet. Check that you have the right backup.'
+              ? t('backup.replaceDamaged')
               : temporary
-                ? 'This will replace the temporary closet in this tab. Changes will be lost when you close it.'
+                ? t('backup.replaceTemporary')
                 : adding
-                  ? 'Replacement removes your local pieces, looks and calendar. Download a copy first to keep them.'
-                  : 'Restore the pieces, looks and settings in this backup to this device.'}
+                  ? t('backup.replaceWarning')
+                  : t('backup.restoreHint')}
           </p>
           <div className="form-end">
             <button
@@ -161,7 +154,7 @@ export function BackupReview({
               onClick={() => review(null)}
               disabled={busy}
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <button
               type="button"
@@ -169,7 +162,7 @@ export function BackupReview({
               onClick={() => replace(preview)}
               disabled={busy || changed}
             >
-              Replace wardrobe
+              {t('backup.replace')}
             </button>
           </div>
         </>
@@ -191,20 +184,17 @@ export function ConfirmReplacement({
   }, [])
   return (
     <div className="review">
-      <span className="eyebrow">On this device</span>
-      <strong>{damaged ? 'Unreadable wardrobe' : counts(preview.base)}</strong>
+      <span className="eyebrow">{t('backup.local')}</span>
+      <strong>{damaged ? t('backup.unreadable') : counts(preview.base)}</strong>
       <div className="backup-merge">
-        <span className="eyebrow">After replacement</span>
+        <span className="eyebrow">{t('backup.result')}</span>
         <strong>{counts(preview.wardrobe)}</strong>
       </div>
-      <p>
-        This will permanently replace your local pieces, photos, saved looks and settings. You can’t
-        undo it.
-      </p>
+      <p>{t('backup.permanent')}</p>
       {preview.wardrobe.profile ? (
-        <p>The skin swatch and color preferences from this backup will be applied.</p>
+        <p>{t('backup.applyProfile')}</p>
       ) : preview.base.profile ? (
-        <p>Your current skin swatch and color preferences will stay on this device.</p>
+        <p>{t('backup.keepProfile')}</p>
       ) : null}
       <div className="replace-actions">
         <button
@@ -214,7 +204,7 @@ export function ConfirmReplacement({
           disabled={busy}
           onClick={back}
         >
-          Back to review
+          {t('backup.back')}
         </button>
         <button
           type="button"
@@ -222,7 +212,7 @@ export function ConfirmReplacement({
           disabled={busy}
           onClick={() => replace(preview)}
         >
-          Confirm replacement
+          {t('backup.confirm')}
         </button>
       </div>
     </div>

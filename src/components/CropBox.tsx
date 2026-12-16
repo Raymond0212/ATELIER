@@ -1,13 +1,14 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from 'react'
 import { adjustCrop, type Crop, type Handle } from '../domain/framing'
+import { t } from '../i18n'
 
-const labels: Record<Handle, string> = {
-  move: 'Move crop',
-  nw: 'Crop top left',
-  ne: 'Crop top right',
-  sw: 'Crop bottom left',
-  se: 'Crop bottom right',
-}
+const labels = {
+  move: 'crop.move',
+  nw: 'crop.topLeft',
+  ne: 'crop.topRight',
+  sw: 'crop.bottomLeft',
+  se: 'crop.bottomRight',
+} as const satisfies Record<Handle, string>
 const keys: Record<string, [number, number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
@@ -70,8 +71,8 @@ export function CropBox({ crop, change }: { crop: Crop; change: (crop: Crop) => 
           key={handle}
           type="button"
           className={`crop-handle ${handle}`}
-          aria-label={labels[handle]}
-          title={labels[handle]}
+          aria-label={t(labels[handle])}
+          title={t(labels[handle])}
           onPointerDown={(event) => down(event, handle)}
           onPointerMove={move}
           onPointerUp={reset}

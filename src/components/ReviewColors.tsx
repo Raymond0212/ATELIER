@@ -1,8 +1,9 @@
 import { ArrowLeftRight, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import { colorInfo, validColor } from '../domain/color'
-import { titleCase } from '../domain/labels'
+import { labelFor } from '../domain/labels'
 import type { ColorProfile } from '../domain/types'
+import { t } from '../i18n'
 import { ColorField, PresetGrid } from './ColorFields'
 import { PhotoEyedropper } from './ColorSampler'
 import { Dialog } from './Dialog'
@@ -46,30 +47,34 @@ export function ReviewColors({ profile, preview, colors, suggestions, close, app
 
   return (
     <Dialog
-      title="Photo colors"
+      title={t('photo.colors')}
       className="review-sheet"
       close={close}
       action={
         <button
           type="button"
           className="queue-trigger"
-          aria-label="Reset colors"
+          aria-label={t('review.reset')}
           onClick={() => {
             setDraft(suggestions)
             switchTo(0)
           }}
         >
-          Reset
+          {t('common.reset')}
         </button>
       }
     >
       <div className="photo-review sampler review-colors">
         <div className="shade-targets">
-          {['Main', 'Accent'].map((title, i) => {
+          {[t('color.main'), t('color.accent')].map((title, i) => {
             const color = draft[i]
             const present = !!color && validColor(color)
-            const name = present ? titleCase(colorInfo(color).name) : 'None'
-            const value = present ? color.toUpperCase() : i === 1 ? 'Optional' : 'Pick color'
+            const name = present ? labelFor(colorInfo(color).name) : t('review.none')
+            const value = present
+              ? color.toUpperCase()
+              : i === 1
+                ? t('review.optional')
+                : t('review.pick')
             return (
               <button
                 type="button"
@@ -85,7 +90,7 @@ export function ReviewColors({ profile, preview, colors, suggestions, close, app
                 </span>
                 <span>
                   <span className="eyebrow">
-                    <span className="sr-only">Choose </span>
+                    <span className="sr-only">{t('color.choose')} </span>
                     {title}
                   </span>
                   <span>{name}</span>
@@ -98,7 +103,7 @@ export function ReviewColors({ profile, preview, colors, suggestions, close, app
             <button
               type="button"
               className="icon-button"
-              aria-label="Swap colors"
+              aria-label={t('color.swap')}
               disabled={!valid}
               onClick={() => {
                 setDraft([draft[1], draft[0]])
@@ -112,7 +117,7 @@ export function ReviewColors({ profile, preview, colors, suggestions, close, app
             <button
               type="button"
               className="icon-button"
-              aria-label="Remove accent"
+              aria-label={t('color.removeAccent')}
               onClick={() => {
                 setDraft([draft[0]])
                 switchTo(0)
@@ -132,7 +137,7 @@ export function ReviewColors({ profile, preview, colors, suggestions, close, app
               warn(false)
             }}
           >
-            From photo
+            {t('review.fromPhoto')}
           </button>
           <button
             type="button"
@@ -143,13 +148,17 @@ export function ReviewColors({ profile, preview, colors, suggestions, close, app
               warn(false)
             }}
           >
-            Choose manually
+            {t('review.manual')}
           </button>
         </div>
         {manual ? (
           <div className="color-presets">
             <PresetGrid accentSelected={target === 1} color={active} choose={choose} />
-            <ColorField title={target === 1 ? 'Accent' : 'Main'} color={active} change={choose} />
+            <ColorField
+              title={target === 1 ? t('color.accent') : t('color.main')}
+              color={active}
+              change={choose}
+            />
           </div>
         ) : (
           <PhotoEyedropper
@@ -164,20 +173,20 @@ export function ReviewColors({ profile, preview, colors, suggestions, close, app
         )}
         <span className={valid && !empty ? 'sr-only' : 'hint'} role="status">
           {empty
-            ? 'Tap a spot on the fabric.'
+            ? t('review.tap')
             : !valid
-              ? 'Choose a color or enter six hex digits.'
+              ? t('review.hex')
               : active
-                ? `${target === 1 ? 'Accent' : 'Main'} ${titleCase(colorInfo(active).name)} ${active}`
-                : 'Choose an accent.'}
+                ? `${target === 1 ? t('color.accent') : t('color.main')} ${labelFor(colorInfo(active).name)} ${active}`
+                : t('review.accent')}
         </span>
         <SkinPreview profile={profile} colors={[active]} accent={target === 1} />
         <div className="form-end">
           <button type="button" className="button plain" onClick={close}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="button" className="button solid" disabled={!valid} onClick={confirm}>
-            Use colors
+            {t('review.use')}
           </button>
         </div>
       </div>

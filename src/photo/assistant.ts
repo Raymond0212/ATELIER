@@ -1,5 +1,6 @@
 import wasmUrl from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
 import type { toMask } from '../domain/mask'
+import { t } from '../i18n'
 import modelUrl from '../models/u2netp.onnx?url'
 import type { CutoutRequest, CutoutResponse } from './cutout.worker'
 import workerUrl from './cutout.worker?worker&url'
@@ -45,7 +46,7 @@ export async function downloadCutout(signal: AbortSignal) {
   const missing = await missingFiles(cache)
   if (!missing.length) return
   await cache.addAll(missing.map((url) => new Request(url, { signal })))
-  if ((await missingFiles(cache)).length) throw new Error('Incomplete download')
+  if ((await missingFiles(cache)).length) throw new Error(t('offline.incomplete'))
 }
 
 export async function removeCutoutFiles() {
@@ -53,15 +54,13 @@ export async function removeCutoutFiles() {
   await Promise.all(assets().map((url) => cache.delete(url)))
 }
 
-const unavailable =
-  'Automatic cutout is unavailable. Use the brush, keep the background or try again online.'
-
 export function removeBackground(
   photo: HTMLCanvasElement,
   signal: AbortSignal,
   processing: () => void,
 ) {
   return new Promise<ReturnType<typeof toMask>>((resolve, reject) => {
+    const unavailable = t('cutout.unavailable')
     let worker: Worker | undefined
     const stop = () => {
       worker?.terminate()
@@ -72,11 +71,8 @@ export function removeBackground(
       stop()
       reject(new Error(text))
     }
-    const abort = () => fail('Cancelled')
-    const timeout = window.setTimeout(
-      () => fail('Cutout took too long. Try the brush or keep the background.'),
-      45000,
-    )
+    const abort = () => fail(t('common.cancelled'))
+    const timeout = window.setTimeout(() => fail(t('cutout.timeout')), 45000)
     if (signal.aborted) return abort()
     signal.addEventListener('abort', abort)
     try {
@@ -96,11 +92,7 @@ export function removeBackground(
       worker.onmessage = ({ data }: MessageEvent<CutoutResponse>) => {
         if ('progress' in data) return processing()
         if ('error' in data) {
-          return fail(
-            data.error === 'outline'
-              ? 'No clear outline found. Crop closer, use the brush or keep the background.'
-              : unavailable,
-          )
+          return fail(data.error === 'outline' ? t('cutout.noEdges') : unavailable)
         }
         stop()
         resolve(data)

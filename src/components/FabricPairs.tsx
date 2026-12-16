@@ -2,10 +2,11 @@ import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { fabricStory } from '../domain/draping'
 import { fabricPairs, pairingRoles, type SampleSlot } from '../domain/fabricPairs'
-import { labels, numberTag, titleCase } from '../domain/labels'
+import { categoryLabel, labelFor, numberTag, term } from '../domain/labels'
 import type { PaletteChoice } from '../domain/palette'
 import { targetContrast } from '../domain/personal'
 import type { ColorProfile, Wardrobe } from '../domain/types'
+import { t } from '../i18n'
 import { DrapedSwatch } from './ColorDrapes'
 import { Dialog } from './Dialog'
 import { PaletteControls } from './OutfitPalette'
@@ -42,24 +43,24 @@ export function FabricPairs({ hex, sampled, wardrobe, profile, portrait, close }
     choose(matches[(index + direction + matches.length) % matches.length].piece.id)
   }
   return (
-    <Dialog title="Pair a shade" close={close} className="color-sheet">
+    <Dialog title={t('pairing.title')} close={close} className="color-sheet">
       <div className="pair-fabric">
         {current ? (
           <>
             <div className="between partner-label">
-              <span className="eyebrow">{sampled ? 'Fabric sample' : 'Example shade'}</span>
+              <span className="eyebrow">{sampled ? t('fabric.sample') : t('pairing.example')}</span>
               <span className="partner-hex">
-                {titleCase(story.name)} · {hex.toUpperCase()}
+                {labelFor(story.name)} · {hex.toUpperCase()}
               </span>
             </div>
             <div className="drape-pair">
               <div>
                 <DrapedSwatch hex={hex} swatch={profile.swatch} portrait={portrait} />
                 <label className="picker-link drape-name">
-                  <span>As a {role}</span>
+                  <span>{t('pairing.as', { category: term(role) })}</span>
                   {roles.length > 1 && <ChevronDown size={15} />}
                   <select
-                    aria-label="Wear the shade as"
+                    aria-label={t('pairing.useAs')}
                     value={role}
                     disabled={roles.length === 1}
                     onChange={(e) => {
@@ -69,7 +70,7 @@ export function FabricPairs({ hex, sampled, wardrobe, profile, portrait, close }
                   >
                     {roles.map((slot) => (
                       <option key={slot} value={slot}>
-                        {labels[slot]}
+                        {categoryLabel(slot)}
                       </option>
                     ))}
                   </select>
@@ -83,7 +84,7 @@ export function FabricPairs({ hex, sampled, wardrobe, profile, portrait, close }
                   <span>{current.piece.name}</span>
                   {matches.length > 1 && <ChevronDown size={15} />}
                   <select
-                    aria-label="Pair with"
+                    aria-label={t('pairing.with')}
                     value={current.piece.id}
                     disabled={matches.length === 1}
                     onChange={(e) => choose(e.currentTarget.value)}
@@ -98,10 +99,13 @@ export function FabricPairs({ hex, sampled, wardrobe, profile, portrait, close }
               </div>
             </div>
             <p className="sample-effect">
-              {titleCase(story.contrast)} contrast against your skin swatch.{' '}
-              {target === story.contrast
-                ? 'This matches the contrast you chose.'
-                : `You chose ${target} contrast.`}
+              {t('pairing.contrast', {
+                level: labelFor(story.contrast),
+                preference:
+                  target === story.contrast
+                    ? t('pairing.matches')
+                    : t('pairing.chosen', { level: term(target) }),
+              })}
             </p>
             <PaletteControls
               palette={palette}
@@ -112,15 +116,17 @@ export function FabricPairs({ hex, sampled, wardrobe, profile, portrait, close }
             />
             <div className="between partner-nav">
               <span className="eyebrow">
-                {wardrobe.locks.includes(current.piece.category) ? 'Locked' : 'From my closet'} ·{' '}
-                {labels[current.piece.category]}
+                {wardrobe.locks.includes(current.piece.category)
+                  ? t('pairing.locked')
+                  : t('pairing.closet')}{' '}
+                · {categoryLabel(current.piece.category)}
               </span>
               {matches.length > 1 && (
                 <div className="plan-pages">
                   <button
                     type="button"
                     className="icon-button"
-                    aria-label="Previous pairing"
+                    aria-label={t('pairing.previous')}
                     onClick={() => move(-1)}
                   >
                     <ChevronLeft size={17} />
@@ -131,7 +137,7 @@ export function FabricPairs({ hex, sampled, wardrobe, profile, portrait, close }
                   <button
                     type="button"
                     className="icon-button"
-                    aria-label="Next pairing"
+                    aria-label={t('guide.nextPair')}
                     onClick={() => move(1)}
                   >
                     <ChevronRight size={17} />
@@ -153,19 +159,14 @@ export function FabricPairs({ hex, sampled, wardrobe, profile, portrait, close }
               </div>
               <p>{current.detail}</p>
             </div>
-            <p className="hint">
-              This compares colors only. Trying a shade here leaves your closet and outfit
-              unchanged.
-            </p>
+            <p className="hint">{t('pairing.hint')}</p>
           </>
         ) : (
-          <p role="status">
-            No pieces are available for this pairing with your current locks and weather.
-          </p>
+          <p role="status">{t('pairing.unavailable')}</p>
         )}
         <div className="save-colors">
           <button type="button" className="button outline wide" onClick={close}>
-            Back
+            {t('common.back')}
           </button>
         </div>
       </div>

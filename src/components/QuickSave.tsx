@@ -1,7 +1,8 @@
 import { Pencil } from 'lucide-react'
 import { colorInfo } from '../domain/color'
-import { labels, titleCase } from '../domain/labels'
+import { categoryLabel, labelFor } from '../domain/labels'
 import type { Category } from '../domain/types'
+import { t } from '../i18n'
 import { PieceSwatches } from './PieceSwatches'
 
 // Small line drawings for the five destinations. Keep the garment names
@@ -29,9 +30,9 @@ export function QuickSave({
   save: (category: Category) => void
 }) {
   return (
-    <fieldset className="quick-save" aria-label="Quick save" disabled={busy}>
+    <fieldset className="quick-save" aria-label={t('quick.title')} disabled={busy}>
       <div className="between">
-        <span className="eyebrow">Quick save as</span>
+        <span className="eyebrow">{t('quick.as')}</span>
         <PhotoColorButton original={original} colors={colors} edit={edit} />
       </div>
       <div className="quick-categories">
@@ -40,7 +41,7 @@ export function QuickSave({
             key={category}
             type="button"
             disabled={original}
-            aria-label={`Quick save as ${labels[category]}`}
+            aria-label={t('quick.save', { category: categoryLabel(category) })}
             onClick={() => save(category)}
           >
             <svg
@@ -56,7 +57,7 @@ export function QuickSave({
             >
               <path d={outlines[category]} />
             </svg>
-            {labels[category]}
+            {categoryLabel(category)}
           </button>
         ))}
       </div>
@@ -75,19 +76,23 @@ export function PhotoColorButton({
   edit: () => void
   disabled?: boolean
 }) {
-  const [main, accent] = colors.map((hex) => titleCase(colorInfo(hex).name))
-  const label = !accent ? main : main === accent ? `${main} tones` : `${main} · ${accent}`
+  const [main, accent] = colors.map((hex) => labelFor(colorInfo(hex).name))
+  const label = !accent
+    ? main
+    : main === accent
+      ? t('quick.tones', { color: main })
+      : `${main} · ${accent}`
   return (
     <button
       type="button"
       className="suggested-shades"
       data-return={original}
       disabled={disabled}
-      aria-label={original ? 'Switch to Preview' : `Edit photo colors, ${label}`}
+      aria-label={original ? t('quick.preview') : t('quick.edit', { label })}
       onClick={edit}
     >
       {original ? (
-        'Switch to Preview'
+        t('quick.preview')
       ) : (
         <>
           <PieceSwatches colors={colors} />

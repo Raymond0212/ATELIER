@@ -1,9 +1,10 @@
 import { ChevronDown } from 'lucide-react'
-import { titleCase } from '../domain/labels'
+import { labelFor, type Term } from '../domain/labels'
 import type { TagSet as Tags } from '../domain/organize'
 import { occasions, seasons } from '../domain/types'
+import { t } from '../i18n'
 
-export function TagOptions<T extends string>({
+export function TagOptions<T extends Term>({
   title,
   values,
   active,
@@ -25,7 +26,7 @@ export function TagOptions<T extends string>({
             aria-pressed={!!active?.includes(value)}
             onClick={() => toggle(value)}
           >
-            {titleCase(value)}
+            {labelFor(value)}
           </button>
         ))}
       </div>
@@ -44,13 +45,13 @@ export function TagFields({ tags, change }: { tags: Tags; change: (tags: Tags) =
   return (
     <>
       <TagOptions
-        title="Season"
+        title={t('tags.season')}
         values={seasons}
         active={tags.seasons}
         toggle={(value) => change({ seasons: toggled(seasons, tags.seasons, value) })}
       />
       <TagOptions
-        title="Occasion"
+        title={t('tags.occasion')}
         values={occasions}
         active={tags.occasions}
         toggle={(value) => change({ occasions: toggled(occasions, tags.occasions, value) })}
@@ -60,11 +61,11 @@ export function TagFields({ tags, change }: { tags: Tags; change: (tags: Tags) =
 }
 
 export function PieceTags({ tags, change }: { tags: Tags; change: (tags: Tags) => void }) {
-  const selected = [...(tags.seasons ?? []), ...(tags.occasions ?? [])].map(titleCase)
+  const selected = [...(tags.seasons ?? []), ...(tags.occasions ?? [])].map(labelFor)
   return (
     <details className="piece-tags full">
       <summary>
-        <span>Season &amp; occasion</span>
+        <span>{t('tags.title')}</span>
         <ChevronDown size={18} />
         {selected.length > 0 && <span className="hint">{selected.join(' · ')}</span>}
       </summary>

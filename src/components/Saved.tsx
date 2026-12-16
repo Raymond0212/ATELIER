@@ -1,22 +1,42 @@
 import { ArrowRight, Bookmark, BookmarkMinus, CalendarPlus, Expand, Pencil } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import { isEarlierLook } from '../domain/collection'
+import { isEarlierLook, isSample } from '../domain/collection'
 import { pieceCount } from '../domain/labels'
 import { match } from '../domain/matching'
 import { planLabel } from '../domain/plan'
 import { lookSearch } from '../domain/search'
-import type { Look, Wardrobe } from '../domain/types'
+import type { Look, Piece, Wardrobe } from '../domain/types'
+import { t } from '../i18n'
+import type { MessageKey } from '../i18n/en'
 import { Dialog, DiscardChanges } from './Dialog'
 import { OutfitPalette } from './OutfitPalette'
 import { Photo } from './Photo'
 import { SearchField } from './SearchField'
 
+const sampleNames: Partial<Record<string, Extract<MessageKey, `sample.${string}`>>> = {
+  h1: 'sample.h1',
+  h2: 'sample.h2',
+  c1: 'sample.c1',
+  c2: 'sample.c2',
+  c3: 'sample.c3',
+  c4: 'sample.c4',
+  p1: 'sample.p1',
+  p2: 'sample.p2',
+  s1: 'sample.s1',
+  s2: 'sample.s2',
+}
+
+// The exact historical name is part of the migration fingerprint. Only
+// translate the presentation of a recognized sample, never a personal edit.
+function displayPiece(piece: Piece) {
+  const key = sampleNames[piece.id]
+  return key && isSample(piece) ? { ...piece, name: t(key) } : piece
+}
+
 export function lookTitle(look: Look) {
-  return (
-    look.name ||
-    look.pieces.find((piece) => piece.category === 'top' || piece.category === 'dress')?.name ||
-    look.pieces[0].name
-  )
+  if (look.name) return look.name
+  const lead = look.pieces.find((piece) => piece.category === 'top' || piece.category === 'dress')
+  return displayPiece(lead ?? look.pieces[0]).name
 }
 
 export function Pieces({ look }: { look: Look }) {
@@ -47,9 +67,10 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
   const earlier = wardrobe.saved.filter(isEarlierLook)
   const results = personal.filter(lookSearch(query))
 
-  function card(look: Look) {
+  function card(original: Look) {
+    const previewOnly = isEarlierLook(original)
+    const look = previewOnly ? { ...original, pieces: original.pieces.map(displayPiece) } : original
     const title = lookTitle(look)
-    const previewOnly = isEarlierLook(look)
     const score = match(look.pieces, look.preferences, wardrobe.profile)
     const missing = look.pieces.filter((piece) => !wardrobe.closet.some((p) => p.id === piece.id))
     return (
@@ -57,8 +78,12 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
         <div className="look-head">
           <div>
             <span className="eyebrow">
-              {previewOnly ? 'Previous collection' : score ? `${score.total}% match` : 'Dress'} ·{' '}
-              {pieceCount(look.pieces.length)}
+              {previewOnly
+                ? t('saved.previous')
+                : score
+                  ? t('match.score', { score: score.total })
+                  : t('category.dress')}{' '}
+              · {pieceCount(look.pieces.length)}
               {planLabel(look.preferences) && ` · ${planLabel(look.preferences)}`}
             </span>
             <div className="look-title">
@@ -67,8 +92,8 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={`Rename ${title}`}
-                  title="Rename look"
+                  aria-label={t('saved.renameTitle', { name: title })}
+                  title={t('saved.rename')}
                   onClick={() => rename(look)}
                 >
                   <Pencil size={15} />
@@ -81,8 +106,8 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
               <button
                 type="button"
                 className="icon-button"
-                aria-label={`Schedule ${title}`}
-                title="Add to calendar"
+                aria-label={t('saved.schedule', { name: title })}
+                title={t('saved.addDate')}
                 onClick={() => schedule(look)}
               >
                 <CalendarPlus size={20} />
@@ -91,9 +116,9 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
             <button
               type="button"
               className="icon-button"
-              aria-label={`Remove ${title} from Saved`}
-              title="Remove saved look"
-              onClick={() => forget(look)}
+              aria-label={t('saved.removeTitle', { name: title })}
+              title={t('saved.remove')}
+              onClick={() => forget(original)}
             >
               <BookmarkMinus size={21} />
             </button>
@@ -105,7 +130,7 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
             <button
               type="button"
               className="saved-preview"
-              aria-label={`Preview ${title}`}
+              aria-label={t('saved.preview', { name: title })}
               onClick={() => board(look)}
             >
               <span>
@@ -118,12 +143,12 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
         <div className="look-footer">
           <p>
             {missing.length && !previewOnly
-              ? `Restores ${missing.length} ${missing.length === 1 ? 'piece' : 'pieces'} to your closet.`
+              ? t('saved.restore', { count: missing.length })
               : look.pieces.map((p) => p.name).join(' · ')}
           </p>
           {!previewOnly && (
             <button type="button" className="wear-link eyebrow" onClick={() => wear(look)}>
-              {missing.length ? 'Restore & wear' : 'Wear look'}
+              {missing.length ? t('saved.restoreWear') : t('saved.wear')}
               <ArrowRight size={16} />
             </button>
           )}
@@ -134,21 +159,16 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
   return (
     <div className="archive">
       <div className="archive-heading">
-        <h1>Saved Looks</h1>
-        <span className="eyebrow">
-          {personal.length} {personal.length === 1 ? 'look' : 'looks'}
-        </span>
+        <h1>{t('saved.title')}</h1>
+        <span className="eyebrow">{t('count.saved', { count: personal.length })}</span>
       </div>
       {(personal.length > 1 || query) && (
-        <SearchField label="Search saved looks" query={query} change={setQuery} />
+        <SearchField label={t('saved.search')} query={query} change={setQuery} />
       )}
       {!!earlier.length && (
         <details className="earlier">
-          <summary>Earlier looks ({earlier.length})</summary>
-          <p className="hint">
-            These saved looks include former sample pieces. They stay here for reference and are
-            excluded from your closet and matches.
-          </p>
+          <summary>{t('saved.earlier', { count: earlier.length })}</summary>
+          <p className="hint">{t('saved.earlierInfo')}</p>
           <div className="saved-grid">{earlier.map(card)}</div>
         </details>
       )}
@@ -157,16 +177,16 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
       ) : (
         <div className="empty">
           <Bookmark size={28} />
-          <h2>{query ? 'No matching looks' : 'Save a look you love'}</h2>
+          <h2>{query ? t('saved.none') : t('saved.empty')}</h2>
           {query ? (
             <button className="button outline" type="button" onClick={() => setQuery('')}>
-              Clear search
+              {t('saved.clear')}
             </button>
           ) : (
             <>
-              <p>Choose a dress or combine two pieces, then tap the bookmark in Lookbook.</p>
+              <p>{t('saved.hint')}</p>
               <button type="button" className="button solid" onClick={explore}>
-                Open lookbook
+                {t('calendar.go')}
                 <ArrowRight size={17} />
               </button>
             </>
@@ -208,12 +228,12 @@ export function RenameLook({
   }
   if (discard) return <DiscardChanges resume={() => setDiscard(false)} discard={close} />
   return (
-    <Dialog title="Rename look" close={dismiss}>
+    <Dialog title={t('saved.rename')} close={dismiss}>
       <form className="rename" onSubmit={submit}>
         <Pieces look={look} />
         <OutfitPalette pieces={look.pieces} />
         <label className="field">
-          <span className="eyebrow">Look name</span>
+          <span className="eyebrow">{t('saved.lookName')}</span>
           <input
             value={name}
             onFocus={(event) => {
@@ -226,17 +246,15 @@ export function RenameLook({
         </label>
         {(error || changed) && (
           <p role="alert" className="problem">
-            {changed
-              ? 'This look changed in another window. Close to see the latest version.'
-              : error}
+            {changed ? t('saved.changed') : error}
           </p>
         )}
         <div className="form-end">
           <button type="button" className="button plain" disabled={busy} onClick={close}>
-            Cancel
+            {t('common.cancel')}
           </button>
           <button type="submit" className="button solid" disabled={busy || changed || !name.trim()}>
-            Save name
+            {t('saved.saveName')}
           </button>
         </div>
       </form>

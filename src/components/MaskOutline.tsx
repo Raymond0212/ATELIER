@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import type { AreaAction, Brush } from '../domain/mask'
 import type { Point } from '../domain/maskView'
+import { t } from '../i18n'
 
 export function MaskOutline({
   path,
@@ -64,25 +65,22 @@ export function OutlineActions({
 }) {
   return (
     <div className="outline-actions">
-      <button type="button" aria-label="Cancel outline" disabled={disabled} onClick={cancel}>
-        <X size={15} /> Cancel
+      <button type="button" aria-label={t('outline.cancel')} disabled={disabled} onClick={cancel}>
+        <X size={15} /> {t('common.cancel')}
       </button>
       {brush === 'erase' && (
         <button type="button" disabled={disabled || !ready} onClick={() => apply('keep')}>
-          Keep inside
+          {t('outline.keep')}
         </button>
       )}
       <button type="button" disabled={disabled || !ready} onClick={() => apply(brush)}>
-        {brush === 'erase' ? 'Erase inside' : 'Restore inside'}
+        {brush === 'erase' ? t('outline.erase') : t('outline.restore')}
       </button>
     </div>
   )
 }
 
 export function outlineHint(count: number, brush: Brush) {
-  if (count < 3)
-    return `Tap around the area to outline it. Add at least ${3 - count} ${count === 0 ? 'points' : count === 2 ? 'more point' : 'more points'}.`
-  return brush === 'erase'
-    ? `${count} points. Erase inside removes the outlined area. Keep inside removes the rest.`
-    : `${count} points. Restore inside brings back the original photo within the outline.`
+  if (count < 3) return count === 0 ? t('outline.start') : t('outline.add', { count: 3 - count })
+  return brush === 'erase' ? t('outline.eraseHint', { count }) : t('outline.restoreHint', { count })
 }

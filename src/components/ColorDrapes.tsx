@@ -1,8 +1,9 @@
 import { Check } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { drapes } from '../domain/draping'
-import { numberTag, titleCase } from '../domain/labels'
+import { labelFor, numberTag } from '../domain/labels'
 import type { ColorProfile } from '../domain/types'
+import { t } from '../i18n'
 import { Dialog } from './Dialog'
 
 function Miniature({ source }: { source: HTMLCanvasElement }) {
@@ -44,7 +45,8 @@ export function DrapeLink({ profile, open }: { profile: ColorProfile; open: () =
         <i style={{ backgroundColor: cool }} />
       </span>
       <span>
-        Try fabric drapes<small>Find your palette</small>
+        {t('drapes.try')}
+        <small>{t('drapes.discover')}</small>
       </span>
     </button>
   )
@@ -52,21 +54,21 @@ export function DrapeLink({ profile, open }: { profile: ColorProfile; open: () =
 
 const comparisons = [
   {
-    aspect: 'Temperature',
-    title: 'Warm or cool?',
-    tip: 'Compare the same depth of color. A warm shade can echo peach or gold. A cool shade can bring out that warmth by contrast.',
+    aspect: 'drapes.warmth',
+    title: 'drapes.warmOrCool',
+    tip: 'drapes.warmHint',
     samples: ['warm', 'cool'],
   },
   {
-    aspect: 'Value',
-    title: 'How much contrast?',
-    tip: 'Watch the edge between skin and fabric. A close shade blends in. A bigger step in lightness frames your face.',
+    aspect: 'drapes.value',
+    title: 'drapes.contrast',
+    tip: 'drapes.valueHint',
     samples: ['soft', 'balanced', 'bold'],
   },
   {
-    aspect: 'Intensity',
-    title: 'Muted or clear?',
-    tip: 'These fabrics have the same hue and lightness. Muted colors recede. A clearer color puts the emphasis on the fabric.',
+    aspect: 'drapes.intensity',
+    title: 'drapes.mutedOrClear',
+    tip: 'drapes.intensityHint',
     samples: ['muted', 'clear'],
   },
 ] as const
@@ -91,28 +93,28 @@ export function ColorDrapes({ profile, portrait, close, apply }: TestProps) {
   }
   const last = step === comparisons.length - 1
   return (
-    <Dialog title="Fabric drapes" className="drape-test" close={close} key={step}>
+    <Dialog title={t('drapes.title')} className="drape-test" close={close} key={step}>
       <div className="drape-study">
         <div className="between eyebrow">
-          <span>{aspect}</span>
+          <span>{t(aspect)}</span>
           <span>{numberTag(step + 1)} / 03</span>
         </div>
-        <h3>{title}</h3>
-        <p>{tip}</p>
+        <h3>{t(title)}</h3>
+        <p>{t(tip)}</p>
         <fieldset>
-          <legend>Pick the effect you like near your face</legend>
+          <legend>{t('drapes.choose')}</legend>
           <div className="drape-options">
             {samples.map((key) => (
               <button
                 type="button"
                 key={key}
                 onClick={() => choose(key)}
-                aria-label={titleCase(key)}
+                aria-label={labelFor(key)}
                 aria-pressed={selected === key}
               >
                 <DrapedSwatch hex={paints[key]} swatch={draft.swatch} portrait={portrait} />
                 <span>
-                  {titleCase(key)} {selected === key && <Check size={14} />}
+                  {labelFor(key)} {selected === key && <Check size={14} />}
                 </span>
               </button>
             ))}
@@ -126,7 +128,7 @@ export function ColorDrapes({ profile, portrait, close, apply }: TestProps) {
                 set(step === 0 ? { ...draft, warmth: 'any' } : { ...draft, intensity: undefined })
               }
             >
-              No preference{' '}
+              {t('drapes.either')}
               {(step === 0 ? draft.warmth === 'any' : !draft.intensity) && <Check size={15} />}
             </button>
           )}
@@ -137,14 +139,14 @@ export function ColorDrapes({ profile, portrait, close, apply }: TestProps) {
             className="button plain"
             onClick={() => (step ? show(step - 1) : close)}
           >
-            {step ? 'Back' : 'Cancel'}
+            {step ? t('common.back') : t('common.cancel')}
           </button>
           <button
             type="button"
             className="button solid"
             onClick={() => (last ? apply(draft) : show(step + 1))}
           >
-            {last ? 'Review colors' : 'Next'}
+            {last ? t('drapes.review') : t('common.next')}
           </button>
         </div>
       </div>

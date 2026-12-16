@@ -52,6 +52,9 @@ for (const mode of ['granted', 'denied', 'error', 'already', 'missing'] as const
     page,
   }) => {
     await page.addInitScript((reply) => {
+      // WebKit can recreate the StorageManager wrapper between page startup
+      // and opening settings. Keep the object with the test responses alive.
+      Object.defineProperty(navigator, 'storage', { value: navigator.storage })
       Object.defineProperties(navigator.storage, {
         persisted: { value: reply === 'missing' ? undefined : async () => reply === 'already' },
         persist: {

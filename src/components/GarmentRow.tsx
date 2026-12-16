@@ -7,9 +7,10 @@ import {
   Plus,
 } from 'lucide-react'
 import { useState } from 'react'
-import { labels, numberTag, titleCase } from '../domain/labels'
+import { categoryLabel, labelFor, numberTag, term } from '../domain/labels'
 import { contrastWithSkin, nearFace } from '../domain/personal'
 import type { Category, ColorProfile, Piece } from '../domain/types'
+import { t } from '../i18n'
 import { Photo } from './Photo'
 import { PieceSwatches } from './PieceSwatches'
 import { useSwipe } from './useSwipe'
@@ -43,7 +44,7 @@ export function GarmentRow({
   const piece = pool[index]
   const main = piece?.colors?.[0]
   const contrast = profile && main && nearFace(piece) ? contrastWithSkin(main, profile) : undefined
-  const label = labels[category]
+  const label = categoryLabel(category)
   const canMove = pool.length > 1 && !locked
   const [direction, setDirection] = useState<1 | -1 | null>(null)
   function move(step: 1 | -1) {
@@ -54,7 +55,7 @@ export function GarmentRow({
   const handlers = useSwipe(move, canMove && !!piece)
   const arrow = (step: 1 | -1) => {
     const Icon = step === 1 ? ChevronRight : ChevronLeft
-    const name = (step === 1 ? 'Next ' : 'Previous ') + category
+    const name = t(step === 1 ? 'row.next' : 'row.previous', { category: term(category) })
     const neighbor = pool[(index + step + pool.length) % pool.length]
     return (
       <button
@@ -85,7 +86,8 @@ export function GarmentRow({
             <PieceSwatches colors={piece.colors} />
             {contrast && (
               <span className="skin-effect" id={`effect-${category}`}>
-                {titleCase(contrast)} contrast<span className="sr-only"> near your face</span>
+                {t('color.contrast', { level: labelFor(contrast) })}
+                <span className="sr-only"> {t('row.nearFace')}</span>
               </span>
             )}
           </label>
@@ -95,7 +97,7 @@ export function GarmentRow({
               className="current"
               id={`view-${category}`}
               type="button"
-              aria-label={`View ${piece.name}`}
+              aria-label={t('row.view', { name: piece.name })}
               aria-describedby={contrast ? `effect-${category}` : undefined}
               onClick={() => view(piece)}
               onKeyDown={(event) => {
@@ -128,21 +130,18 @@ export function GarmentRow({
               aria-busy={lockPending}
               disabled={lockPending}
               aria-pressed={lockPending ? !locked : locked}
-              aria-label={
-                (lockPending
-                  ? locked
-                    ? 'Locking '
-                    : 'Unlocking '
-                  : locked
-                    ? 'Unlock '
-                    : 'Lock ') + category
-              }
-              title={
+              aria-label={t(
                 lockPending
-                  ? 'Saving lock…'
+                  ? locked
+                    ? 'row.locking'
+                    : 'row.unlocking'
                   : locked
-                    ? 'Unlock this piece'
-                    : 'Keep this piece in place'
+                    ? 'row.unlock'
+                    : 'row.lock',
+                { category: term(category) },
+              )}
+              title={
+                lockPending ? t('row.saving') : locked ? t('row.unlockPiece') : t('row.lockPiece')
               }
               onClick={lock}
             >
@@ -156,7 +155,7 @@ export function GarmentRow({
             </button>
           </div>
           <span className="sr-only" aria-live="polite">
-            {piece.name}, {index + 1} of {pool.length}
+            {t('row.position', { name: piece.name, index: index + 1, total: pool.length })}
           </span>
         </>
       ) : (
@@ -166,7 +165,7 @@ export function GarmentRow({
           onClick={pool.length ? () => turn(1) : add}
         >
           <Plus size={17} />
-          {pool.length ? 'Include' : 'Add'} {label}
+          {pool.length ? t('row.include') : t('common.add')} {label}
         </button>
       )}
     </section>

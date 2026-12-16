@@ -1,47 +1,53 @@
+import { locale, t } from '../i18n'
+import { term, weatherName } from './labels'
 import { match, tagRank, weights } from './matching'
 import { explainPalette } from './palette'
 import { faceScore, frameNote } from './personal'
 import type { Category, Piece, Preferences, Wardrobe } from './types'
 import { currentPieces } from './wardrobe'
 
-const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
+function list(items: string[]) {
+  return new Intl.ListFormat(locale(), { style: 'long', type: 'conjunction' }).format(items)
+}
 
 function palette(pieces: Piece[]) {
   const tones = new Set(pieces.map((p) => p.tone))
   if (tones.has('cool') && tones.has('warm')) {
-    return 'Warm and cool tones add contrast. A neutral piece can soften the mix.'
+    return t('advice.warmCool')
   }
-  if (tones.size === 1) return `The pieces share a palette of ${pieces[0].tone} tones.`
+  if (tones.size === 1) return t('advice.palette', { tone: term(pieces[0].tone) })
   const accent = [...tones].filter((tone) => tone !== 'neutral')
-  if (tones.has('neutral')) return `Neutrals bring out the ${list.format(accent)} tones.`
-  return `Earth tones pair well with the ${tones.has('warm') ? 'warm' : 'cool'} accents.`
+  if (tones.has('neutral')) return t('advice.neutral', { tones: list(accent.map(term)) })
+  return t('advice.earth', { tone: term(tones.has('warm') ? 'warm' : 'cool') })
 }
 
 export function matchNotes(pieces: Piece[], preferences: Preferences) {
   const styles = new Set(pieces.map((p) => p.style))
   const seasons = [...new Set(pieces.map((p) => p.weather))]
-  let style = 'The smart pieces dress up the casual ones.'
-  if (styles.size === 1) style = `Every piece shares a ${pieces[0].style} style.`
+  let style = t('advice.smartCasual')
+  if (styles.size === 1) style = t('advice.style', { style: term(pieces[0].style) })
   else if (styles.has('street')) {
-    style = styles.has('smart')
-      ? 'Streetwear adds contrast to the smart pieces.'
-      : 'The casual pieces pair easily with streetwear.'
+    style = styles.has('smart') ? t('advice.smartStreet') : t('advice.casualStreet')
   }
   let weather =
     seasons.length === 1
-      ? `Every piece suits ${seasons[0]} weather.`
-      : `This look mixes pieces for ${list.format(seasons)} days.`
+      ? t('advice.weather', { weather: weatherName(seasons[0]) })
+      : t('advice.mixedWeather', { weather: list(seasons.map(weatherName)) })
   if (preferences.style !== 'all') {
     const count = pieces.filter((p) => p.style === preferences.style).length
     style = count
-      ? `${count} of ${pieces.length} pieces ${count === 1 ? 'fits' : 'fit'} your ${preferences.style} style.`
-      : `None of these pieces are tagged ${preferences.style}.`
+      ? t('advice.styleCount', { count, total: pieces.length, style: term(preferences.style) })
+      : t('advice.noStyle', { style: term(preferences.style) })
   }
   if (preferences.weather !== 'all') {
     const count = pieces.filter((p) => p.weather === preferences.weather).length
     weather = count
-      ? `${count} of ${pieces.length} pieces ${count === 1 ? 'suits' : 'suit'} ${preferences.weather} weather.`
-      : `None of these pieces are tagged for ${preferences.weather} days.`
+      ? t('advice.weatherCount', {
+          count,
+          total: pieces.length,
+          weather: weatherName(preferences.weather),
+        })
+      : t('advice.noWeather', { weather: weatherName(preferences.weather) })
   }
   const finding = explainPalette(pieces, preferences)
   return { style, weather, color: finding?.detail ?? palette(pieces) }
@@ -120,24 +126,36 @@ export function swapReason(state: Wardrobe, candidate: Piece) {
         case 'echo':
           return finding.detail
         case 'contrast':
-          return `This creates a clearer light–dark contrast with “${other}”.`
+          return t('advice.contrast', { name: other })
         case 'tonal':
-          return `Its ${finding.first.shade.name} echoes the ${finding.second.shade.name} in “${other}”.`
+          return t('advice.echo', {
+            color: term(finding.first.shade.name),
+            other: term(finding.second.shade.name),
+            name: other,
+          })
         case 'complementary':
-          return `Its ${finding.first.shade.name} brings out the complementary ${finding.second.shade.name} in “${other}”.`
+          return t('advice.complement', {
+            color: term(finding.first.shade.name),
+            other: term(finding.second.shade.name),
+            name: other,
+          })
         case 'analogous':
-          return `Its ${finding.first.shade.name} sits next to the ${finding.second.shade.name} of “${other}” on the color wheel.`
+          return t('advice.analogous', {
+            color: term(finding.first.shade.name),
+            other: term(finding.second.shade.name),
+            name: other,
+          })
         case 'neutral':
           return finding.detail
         case 'mixed':
-          return `Its ${finding.first.shade.name} changes the balance with “${other}”.`
+          return t('advice.balance', { color: term(finding.first.shade.name), name: other })
       }
     }
-    return `Its ${candidate.tone} tone works with more of the tones in this look.`
+    return t('advice.tone', { tone: term(candidate.tone) })
   }
   if (gains.weather > gains.style)
-    return `It suits ${candidate.weather} days and brings the weather tags closer together.`
+    return t('advice.suits', { weather: weatherName(candidate.weather) })
   return candidate.style === state.preferences.style
-    ? `It matches your ${candidate.style} preference.`
-    : `Its ${candidate.style} style works with more of the pieces in this look.`
+    ? t('advice.preference', { style: term(candidate.style) })
+    : t('advice.works', { style: term(candidate.style) })
 }

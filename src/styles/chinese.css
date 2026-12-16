@@ -1,0 +1,67 @@
+/* Use local CJK fonts. Keep the logotype and Latin numerals in the original faces. */
+:root:lang(zh) {
+  font-family: "Instrument Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --serif: "Instrument Serif", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  line-break: strict;
+}
+
+:lang(zh):is(h1, h2, h3, em) {
+  line-height: 1.25;
+  font-style: normal;
+}
+
+:lang(zh):is(.button, .eyebrow, .my-colors) {
+  font-size: 12px;
+  letter-spacing: 0.045em;
+}
+
+:lang(zh).welcome-copy h1 {
+  font-size: clamp(26px, 8vw, 58px);
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+:lang(zh).welcome-copy p {
+  max-width: 22em;
+  white-space: pre-line;
+  text-wrap: balance;
+  line-height: 1.75;
+}
+
+/* Do not split short labels when the row of color swatches scrolls. */
+:lang(zh).filter-paints > .eyebrow,
+:lang(zh).credits a {
+  white-space: nowrap;
+}
+
+:lang(zh).credits,
+:lang(zh).look-title h2 {
+  text-wrap: balance;
+}
+
+:lang(zh).sheet-head h2 {
+  font-size: clamp(20px, 5.8vw, 28px);
+}
+
+:lang(zh).archive-heading h1 {
+  font-size: clamp(27px, 5vw, 52px);
+}
+
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) and (max-height: 550px) {
+  :lang(zh).welcome-copy h1 {
+    font-size: clamp(25px, 4.4vw, 68px);
+  }
+}
+
+:lang(zh).weekday {
+  letter-spacing: normal;
+}
+
+/* Keep the final actions in the scrolling content when a short display
+   would leave labels and palette controls partly behind the footer. */
+@media (max-height: 600px) {
+  :lang(zh).piece-form .form-end,
+  :lang(zh).plan-body .form-end {
+    position: static;
+  }
+}

@@ -8,6 +8,14 @@ ATELIER turns photos of your clothes into a searchable closet and a personal loo
 
 **No account required · Photos stay on your device · Works offline after setup**
 
+## Language · 语言
+
+Choose **Manage closet → Language → 简体中文** to switch to Simplified Chinese. Choose **Use browser language** to follow your browser’s language preferences. English is the fallback. Languages work offline after setup, and the choice stays in this browser. Your saved names and backup files stay unchanged.
+
+在 **管理衣橱 → 语言** 中选择 **简体中文** 或 **English**，界面会立即切换。选择 **跟随浏览器** 即可恢复自动选择。首次加载完成后，离线也能切换语言。语言偏好只保存在当前浏览器中，不会改动单品名称、穿搭名称或备份内容。
+
+See [Adding a language](docs/localization.md) for contributor instructions.
+
 ## What goes with this shirt?
 
 Imagine a cream shirt with a tiny navy print. You want to pick up that blue somewhere else in the outfit. Here’s how to try it before pulling everything out of the closet.

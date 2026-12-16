@@ -472,6 +472,9 @@ main {
   .add .more {
     display: inline;
   }
+  .add .compact {
+    display: none;
+  }
   .brand {
     font-size: 32px;
   }

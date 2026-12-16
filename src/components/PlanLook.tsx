@@ -11,7 +11,14 @@ import {
 import { useMemo, useState } from 'react'
 import { matchNotes } from '../domain/advice'
 import { currentLook, dateLabel, type Wear } from '../domain/calendar'
-import { labels, numberTag, titleCase } from '../domain/labels'
+import {
+  categoryLabel,
+  labelFor,
+  numberTag,
+  term,
+  weatherLabel,
+  weatherName,
+} from '../domain/labels'
 import { match } from '../domain/matching'
 import { canSave } from '../domain/outfit'
 import { explainPalette } from '../domain/palette'
@@ -34,6 +41,7 @@ import {
   type Wardrobe,
 } from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
+import { t } from '../i18n'
 import { Dialog } from './Dialog'
 import { Dropdown } from './Dropdown'
 import { OutfitPalette, PaletteControls } from './OutfitPalette'
@@ -71,25 +79,27 @@ function WhyPlan({ look, pieces, focus }: { look: Wardrobe; pieces: Piece[]; foc
           <p>{finding.detail}</p>
         </>
       ) : focus && !focus.colors?.length && pieces.length > 1 ? (
-        <p>
-          “{focus.name}” uses its {focus.tone} tone tag. Add a swatch to compare its exact color.
-        </p>
+        <p>{t('plan.tone', { name: focus.name, tone: term(focus.tone) })}</p>
       ) : pieces.length > 1 ? (
         <p>{matchNotes(pieces, preferences).color}</p>
       ) : (
-        <p>Add another category to see how its colors work with this piece.</p>
+        <p>{t('plan.more')}</p>
       )}
       {face && profile && <p>{frameNote(face, profile)}</p>}
       {coverage(pieces, preferences).map(({ tag, matches, untagged, other }) => (
         <p className="plan-coverage" key={tag}>
-          <strong>{titleCase(tag)}</strong> · {matches} of {pieces.length} tagged
-          {untagged > 0 && ` · ${untagged} untagged`}
-          {other > 0 && ` · ${other} tagged differently`}
+          <strong>{labelFor(tag)}</strong> {t('plan.tagged', { matches, total: pieces.length })}
+          {untagged > 0 && <> · {t('plan.untagged', { count: untagged })}</>}
+          {other > 0 && <> · {t('plan.other', { count: other })}</>}
         </p>
       ))}
       {opposite.map((p) => (
         <p className="plan-coverage" key={p.id}>
-          “{p.name}” is tagged for {p.weather} weather. Check it for this {weather} day.
+          {t('plan.check', {
+            name: p.name,
+            weather: weatherName(p.weather),
+            target: weatherName(weather),
+          })}
         </p>
       ))}
     </div>
@@ -107,14 +117,14 @@ function PlanConditions({
     <div className="plan-conditions">
       <label>
         <select
-          aria-label="Weather for this look"
+          aria-label={t('plan.weather')}
           value={prefs.weather}
           onChange={(e) => update({ weather: e.currentTarget.value as Preferences['weather'] })}
         >
-          <option value="all">Any temperature</option>
+          <option value="all">{t('look.anyWeather')}</option>
           {climates.map((value) => (
             <option key={value} value={value}>
-              {titleCase(value)} weather
+              {t('context.weather', { weather: weatherLabel(value) })}
             </option>
           ))}
         </select>
@@ -122,14 +132,14 @@ function PlanConditions({
       </label>
       <label>
         <select
-          aria-label="Style for this look"
+          aria-label={t('plan.style')}
           value={prefs.style}
           onChange={(e) => update({ style: e.currentTarget.value as Preferences['style'] })}
         >
-          <option value="all">All styles</option>
+          <option value="all">{t('plan.allStyles')}</option>
           {styles.map((value) => (
             <option key={value} value={value}>
-              {titleCase(value)} style
+              {t('context.style', { style: labelFor(value) })}
             </option>
           ))}
         </select>
@@ -185,7 +195,7 @@ export function PlanLook({
   }
   return (
     <Dialog
-      title="Plan a look"
+      title={t('plan.title')}
       close={() => {
         if (!busy) close()
       }}
@@ -193,9 +203,9 @@ export function PlanLook({
     >
       {conflict || !look || !pieces.length ? (
         <div className="confirm-body">
-          <p role="alert">{conflict || 'Add a piece to plan a look.'}</p>
+          <p role="alert">{conflict || t('plan.empty')}</p>
           <button type="button" className="button solid wide" onClick={close}>
-            Got it
+            {t('common.ok')}
           </button>
         </div>
       ) : (
@@ -204,7 +214,7 @@ export function PlanLook({
             <p className="plan-anchor">
               <Pin size={15} />
               <span>
-                Built around <strong>{anchor.name}</strong>
+                {t('plan.anchor')} <strong>{anchor.name}</strong>
               </span>
             </p>
           )}
@@ -221,7 +231,7 @@ export function PlanLook({
           {(hasTags || prefs.occasion || prefs.season) && (
             <div className="plan-tags">
               <Dropdown
-                title="Occasion"
+                title={t('tags.occasion')}
                 name="occasion"
                 value={prefs.occasion ?? 'any'}
                 options={['any', ...occasions] as const}
@@ -230,7 +240,7 @@ export function PlanLook({
                 }
               />
               <Dropdown
-                title="Season"
+                title={t('tags.season')}
                 name="season"
                 value={prefs.season ?? 'any'}
                 options={['any', ...seasons] as const}
@@ -247,15 +257,19 @@ export function PlanLook({
           <div className="plan-switch between">
             <div>
               <span className="eyebrow">
-                {current === 0 ? 'Best fit' : revisiting ? 'Rediscover' : `Option ${current + 1}`}
-                {score && ` · ${score.total}% match`}
+                {current === 0
+                  ? t('plan.best')
+                  : revisiting
+                    ? t('plan.rediscover')
+                    : t('plan.option', { index: current + 1 })}
+                {score && t('plan.score', { score: score.total })}
               </span>
             </div>
             {looks.length > 1 && (
               <div className="plan-pages">
                 <button
                   type="button"
-                  aria-label="Previous outfit"
+                  aria-label={t('plan.previous')}
                   className="icon-button"
                   onClick={() => move((current + looks.length - 1) % looks.length)}
                 >
@@ -266,7 +280,7 @@ export function PlanLook({
                 </span>
                 <button
                   type="button"
-                  aria-label="Next outfit"
+                  aria-label={t('plan.next')}
                   className="icon-button"
                   onClick={() => move((current + 1) % looks.length)}
                 >
@@ -284,7 +298,9 @@ export function PlanLook({
                     {look.locks.includes(piece.category) && (
                       <span className="plan-lock">
                         <LockKeyhole size={13} />
-                        <span className="sr-only">{labels[piece.category]} locked</span>
+                        <span className="sr-only">
+                          {t('plan.locked', { category: categoryLabel(piece.category) })}
+                        </span>
                       </span>
                     )}
                   </div>
@@ -296,7 +312,7 @@ export function PlanLook({
             {changed && previous && (
               <p className="plan-change">
                 {previous.name}
-                <span className="sr-only">replaced with</span>
+                <span className="sr-only">{t('plan.replaced')}</span>
                 <ArrowRight size={13} /> <strong>{changed.name}</strong>
               </p>
             )}
@@ -310,25 +326,23 @@ export function PlanLook({
                 <RefreshCcw size={17} />
                 <span className="rotation-name">
                   <strong>
-                    {revisiting ? 'Back to Best Fit' : `Rediscover ${rotation.piece.name}`}
+                    {revisiting ? t('plan.return') : t('plan.try', { name: rotation.piece.name })}
                   </strong>
                   <small>
                     {rotation.wear
-                      ? `${rotation.count} ${rotation.count === 1 ? 'wear' : 'wears'} · Last worn ${dateLabel(rotation.wear.last, 'dated')}`
-                      : 'No wears logged'}
-                    {revisiting ? ` for ${rotation.piece.name}` : ''}
+                      ? t('piece.worn', {
+                          count: rotation.count,
+                          date: dateLabel(rotation.wear.last, 'dated'),
+                        })
+                      : t('closet.unworn')}
+                    {revisiting ? t('plan.for', { name: rotation.piece.name }) : ''}
                   </small>
                 </span>
                 <ChevronRight size={15} />
               </button>
             )}
             <WhyPlan look={look} pieces={pieces} focus={changed ?? anchor} />
-            {saveColors && (
-              <p className="hint save-colors-note">
-                Using this look saves your skin swatch and preferences on this device. Your
-                reference photo is discarded.
-              </p>
-            )}
+            {saveColors && <p className="hint save-colors-note">{t('plan.saveHint')}</p>}
           </div>
           {error && (
             <p role="alert" className="problem">
@@ -337,7 +351,7 @@ export function PlanLook({
           )}
           <div className="form-end" data-dated={!!dated}>
             <button className="button plain" type="button" disabled={busy} onClick={close}>
-              Cancel
+              {t('common.cancel')}
             </button>
             {schedule && dated && (
               <button
@@ -349,7 +363,7 @@ export function PlanLook({
                   if (snapshot) schedule(snapshot)
                 }}
               >
-                <CalendarPlus size={15} /> Pick a date
+                <CalendarPlus size={15} /> {t('plan.date')}
               </button>
             )}
             <button
@@ -358,7 +372,7 @@ export function PlanLook({
               disabled={busy}
               onClick={() => void apply()}
             >
-              {saveColors ? 'Save colors & use look' : 'Use this look'}
+              {saveColors ? t('plan.saveUse') : t('plan.use')}
             </button>
           </div>
         </div>

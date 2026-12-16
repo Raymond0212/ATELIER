@@ -1,7 +1,7 @@
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { colorInfo, type Family, families } from '../domain/color'
-import { titleCase } from '../domain/labels'
+import { labelFor, term } from '../domain/labels'
 import {
   type ClosetFilter,
   type ClosetOrder,
@@ -11,6 +11,7 @@ import {
   sortNames,
 } from '../domain/search'
 import { occasions, type Piece, seasons } from '../domain/types'
+import { t } from '../i18n'
 import { Dialog } from './Dialog'
 import { TagOptions } from './Tags'
 
@@ -22,7 +23,7 @@ interface Props {
 }
 
 function shadeLabel(hex: string) {
-  return `Near ${colorInfo(hex).name} ${hex.toUpperCase()}`
+  return t('filters.near', { color: term(colorInfo(hex).name), hex: hex.toUpperCase() })
 }
 
 function Options({ filter, pieces, change, close, order }: Props & { close: () => void }) {
@@ -30,10 +31,10 @@ function Options({ filter, pieces, change, close, order }: Props & { close: () =
   const count = closetResults(pieces, draft).length
   const colors = closetPalette(pieces)
   return (
-    <Dialog title="Filter & sort" close={close} className="filters-sheet">
+    <Dialog title={t('filters.title')} close={close} className="filters-sheet">
       <div className="filter-body">
         <label className="field">
-          <span className="eyebrow">Sort by</span>
+          <span className="eyebrow">{t('filters.sort')}</span>
           <span className="select-wrap">
             <select
               value={draft.sort}
@@ -49,7 +50,7 @@ function Options({ filter, pieces, change, close, order }: Props & { close: () =
                 )
                 .map(([value, title]) => (
                   <option key={value} value={value}>
-                    {title}
+                    {t(title)}
                   </option>
                 ))}
             </select>
@@ -57,7 +58,7 @@ function Options({ filter, pieces, change, close, order }: Props & { close: () =
           </span>
         </label>
         <fieldset className="tag-options">
-          <legend className="eyebrow">Color · main or accent</legend>
+          <legend className="eyebrow">{t('filters.colors')}</legend>
           {colors.size ? (
             <div className="tag-row palette-options">
               {filter.near && (
@@ -88,16 +89,16 @@ function Options({ filter, pieces, change, close, order }: Props & { close: () =
                     }
                   >
                     <span style={{ backgroundColor: colors.get(family) }} />
-                    {titleCase(family)}
+                    {labelFor(family)}
                   </button>
                 ))}
             </div>
           ) : (
-            <p className="hint">Add a color to a piece to filter by swatch.</p>
+            <p className="hint">{t('filters.empty')}</p>
           )}
         </fieldset>
         <TagOptions
-          title="Season"
+          title={t('tags.season')}
           values={seasons}
           active={draft.season ? [draft.season] : []}
           toggle={(season) =>
@@ -105,7 +106,7 @@ function Options({ filter, pieces, change, close, order }: Props & { close: () =
           }
         />
         <TagOptions
-          title="Occasion"
+          title={t('tags.occasion')}
           values={occasions}
           active={draft.occasion ? [draft.occasion] : []}
           toggle={(occasion) =>
@@ -115,7 +116,7 @@ function Options({ filter, pieces, change, close, order }: Props & { close: () =
       </div>
       <div className="form-end filter-apply">
         <button type="button" className="button plain" onClick={() => set(defaultFilter)}>
-          Reset all
+          {t('filters.resetAll')}
         </button>
         <button
           type="button"
@@ -125,7 +126,7 @@ function Options({ filter, pieces, change, close, order }: Props & { close: () =
             close()
           }}
         >
-          Show {count} {count === 1 ? 'piece' : 'pieces'}
+          {t('filters.show', { count })}
         </button>
       </div>
     </Dialog>
@@ -141,13 +142,13 @@ export function ClosetFilters(props: Props) {
       <button
         type="button"
         className="filter-open"
-        aria-label={`Filter & sort${count ? `, ${count} active` : ''}`}
+        aria-label={count ? t('filters.active', { count }) : t('filters.title')}
         aria-haspopup="dialog"
         data-active={!!count || sort !== 'newest'}
         onClick={() => setOpen(true)}
       >
         <SlidersHorizontal size={19} />
-        <span className="eyebrow">Filter &amp; sort</span>
+        <span className="eyebrow">{t('filters.title')}</span>
       </button>
       {open && <Options {...props} close={() => setOpen(false)} />}
     </>
@@ -166,8 +167,10 @@ export function QuickColors({
   const { category, query, season, occasion, sort, color } = filter
   const colors = useMemo(
     () =>
-      closetPalette(closetResults(pieces, { ...defaultFilter, category, query, season, occasion })),
-    [pieces, query, category, season, occasion],
+      closetPalette(
+        closetResults(pieces, { ...defaultFilter, category, query, season, occasion }, order),
+      ),
+    [pieces, query, category, season, occasion, order],
   )
   if (!pieces.length || (!colors.size && !order.profile)) return null
   const sorted = sort === 'personal'
@@ -176,17 +179,17 @@ export function QuickColors({
   }
   return (
     <div className="quick-colors">
-      <fieldset aria-label="Quick color filters" className="filter-paints">
-        {colors.size > 0 && <span className="eyebrow">Color</span>}
+      <fieldset aria-label={t('filters.quick')} className="filter-paints">
+        {colors.size > 0 && <span className="eyebrow">{t('filters.color')}</span>}
         {families
           .filter((key) => colors.has(key))
           .map((key) => (
             <button
               type="button"
               key={key}
-              aria-label={`Filter by ${key}`}
+              aria-label={t('filters.family', { family: term(key) })}
               aria-pressed={color === key}
-              title={titleCase(key)}
+              title={labelFor(key)}
               onClick={() => pick(key)}
             >
               <i style={{ backgroundColor: colors.get(key) }} />
@@ -197,11 +200,11 @@ export function QuickColors({
         <button
           type="button"
           className="colors-first"
-          aria-label={sorted ? 'Adjust my colors' : 'My colors first'}
+          aria-label={sorted ? t('colors.adjust') : t('sort.personal')}
           onClick={() => (sorted ? personalize() : change({ ...filter, sort: 'personal' }))}
         >
           <i style={{ backgroundColor: order.profile.swatch }} />
-          {sorted ? 'Adjust' : 'My colors'}
+          {sorted ? t('common.adjust') : t('colors.title')}
         </button>
       )}
     </div>
@@ -217,13 +220,13 @@ export function ActiveFilters({
   if (!color && !near && !season && !occasion && sort === 'newest') return null
   const labels = [color, season, occasion]
     .filter((v): v is NonNullable<typeof v> => !!v)
-    .map(titleCase)
+    .map(labelFor)
   if (near) labels.unshift(shadeLabel(near))
   if (sort === 'personal' && order.profile) {
-    labels.push(sortNames[sort], `${titleCase(order.profile.effect)} contrast`)
-    if (order.profile.warmth !== 'any') labels.push(titleCase(order.profile.warmth))
-    if (order.profile.intensity) labels.push(titleCase(order.profile.intensity))
-  } else if (sort !== 'newest') labels.push(sortNames[sort])
+    labels.push(t(sortNames[sort]), t('color.contrast', { level: labelFor(order.profile.effect) }))
+    if (order.profile.warmth !== 'any') labels.push(labelFor(order.profile.warmth))
+    if (order.profile.intensity) labels.push(labelFor(order.profile.intensity))
+  } else if (sort !== 'newest') labels.push(t(sortNames[sort]))
   return (
     <div className="active-filters">
       <span>
@@ -232,11 +235,11 @@ export function ActiveFilters({
       </span>
       <button
         type="button"
-        aria-label="Clear filters"
+        aria-label={t('filters.clear')}
         onClick={() => change({ ...defaultFilter, category: filter.category, query: filter.query })}
       >
         <X size={15} />
-        Clear
+        {t('common.clear')}
       </button>
     </div>
   )

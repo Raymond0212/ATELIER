@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import { type CSSProperties, useRef, useState } from 'react'
 import type { Lesson } from '../domain/harmony'
-import { titleCase } from '../domain/labels'
+import { labelFor, weatherLabel, weatherName } from '../domain/labels'
 import { bestFit, match, shuffle } from '../domain/matching'
 import { canSave, rowsFor } from '../domain/outfit'
 import { explainPalette } from '../domain/palette'
@@ -29,6 +29,7 @@ import {
   type Wardrobe,
 } from '../domain/types'
 import { changeBase, currentPieces, savedLook, saveLook, shift } from '../domain/wardrobe'
+import { t } from '../i18n'
 import type { Write } from '../storage/session'
 import { GarmentRow } from './GarmentRow'
 import { MatchDetails } from './MatchDetails'
@@ -55,16 +56,18 @@ function Filters({
             aria-pressed={style === preferences.style}
             onClick={() => onChange({ ...preferences, style })}
           >
-            {titleCase(style)}
+            {labelFor(style)}
           </button>
         ))}
       </div>
       <label className="weather eyebrow">
         <WeatherIcon className="sky" size={18} />
-        <span>{preferences.weather === 'all' ? 'Any temp' : preferences.weather}</span>
+        <span>
+          {preferences.weather === 'all' ? t('look.anyTemp') : weatherName(preferences.weather)}
+        </span>
         <ChevronDown size={14} />
         <select
-          aria-label="Weather preference"
+          aria-label={t('look.weather')}
           value={preferences.weather}
           onChange={(event) =>
             onChange({
@@ -73,10 +76,10 @@ function Filters({
             })
           }
         >
-          <option value="all">Any temperature</option>
+          <option value="all">{t('look.anyWeather')}</option>
           {climates.map((temp) => (
             <option key={temp} value={temp}>
-              {titleCase(temp)}
+              {weatherLabel(temp)}
             </option>
           ))}
         </select>
@@ -99,7 +102,7 @@ interface Props {
   view: (piece: Piece) => void
   add: (category: Category) => void
   notify: (
-    message: string,
+    message: () => string,
     action?: { removed?: Wardrobe['saved'][number]; savedId?: string },
   ) => void
 }
@@ -130,15 +133,15 @@ export function Lookbook({
   const palette = explainPalette(pieces, preferences)
   const summary = palette
     ? {
-        tonal: 'Tonal pairing',
-        contrast: 'Light & dark',
-        analogous: 'Related hues',
-        complementary: 'Opposite hues',
-        neutral: 'Neutral base',
-        echo: 'Color echo',
-        split: 'Split palette',
-        triadic: 'Triadic color',
-        mixed: 'Color balance',
+        tonal: t('look.tonal'),
+        contrast: t('look.value'),
+        analogous: t('look.related'),
+        complementary: t('look.opposite'),
+        neutral: t('look.neutral'),
+        echo: t('look.echo'),
+        split: t('look.split'),
+        triadic: t('guide.triadic'),
+        mixed: t('look.balance'),
       }[palette.kind]
     : score?.reason
   const slots = rowsFor(outfit)
@@ -170,11 +173,11 @@ export function Lookbook({
   const updating = confirmed?.id !== saved?.id
   const bookmark = updating
     ? saved
-      ? 'Saving look'
-      : 'Removing look'
+      ? t('look.saving')
+      : t('look.removing')
     : saved
-      ? 'Unsave look'
-      : 'Save look'
+      ? t('look.unsave')
+      : t('look.save')
   function customize(action: 'shuffle' | 'best', prefs = preferences) {
     const state = { ...wardrobe, preferences: prefs }
     const next = action === 'shuffle' ? shuffle(closet, state) : bestFit(closet, state)
@@ -187,19 +190,13 @@ export function Lookbook({
           !locks.includes(p.category) &&
           p.id !== outfit[p.category],
       )
-      notify(
-        fixed
-          ? locks.length
-            ? 'Unlock a piece to try another look'
-            : 'Add more pieces to try another look'
-          : 'Already your best fit',
-      )
+      notify(() => (fixed ? (locks.length ? t('look.unlock') : t('look.add')) : t('look.already')))
       return
     }
     const updated = { ...state, outfit: next }
     if (action === 'best' && preferences === prefs) {
       waitForFit(wardrobe)
-      void write(updated, { message: 'Best fit selected' }).finally(() => waitForFit(null))
+      void write(updated, { message: () => t('look.selected') }).finally(() => waitForFit(null))
     } else void write(updated)
   }
   function toggleLock(category: Category) {
@@ -207,7 +204,10 @@ export function Lookbook({
     const next = pinned ? locks.filter((item) => item !== category) : [...locks, category]
     void write(
       { ...wardrobe, locks: next },
-      { message: `${titleCase(category)} ${pinned ? 'unlocked' : 'locked'}` },
+      {
+        message: () =>
+          t(pinned ? 'look.unlocked' : 'look.locked', { category: labelFor(category) }),
+      },
     )
   }
   async function toggleSaved() {
@@ -215,12 +215,12 @@ export function Lookbook({
       ? { ...wardrobe, saved: wardrobe.saved.filter((item) => item.id !== saved.id) }
       : saveLook(wardrobe)
     if (!(await write(state))) return
-    if (saved) notify('Removed from Saved', { removed: saved })
-    else notify('Look saved', { savedId: state.saved[0].id })
+    if (saved) notify(() => t('look.removed'), { removed: saved })
+    else notify(() => t('look.saved'), { savedId: state.saved[0].id })
   }
   return (
     <div className="builder">
-      <h1 className="sr-only">Lookbook</h1>
+      <h1 className="sr-only">{t('nav.lookbook')}</h1>
       <div inert={fitting}>
         <Filters preferences={preferences} onChange={(prefs) => customize('best', prefs)} />
         <div className="look-context" data-guides-only={!switchable && !planner && !preview}>
@@ -228,21 +228,21 @@ export function Lookbook({
           <button
             type="button"
             className="open-edit eyebrow"
-            aria-label="Open The Edit"
+            aria-label={t('guide.open')}
             onClick={() => explore()}
           >
             <span className="palette-icon" aria-hidden="true" />
-            <span>The Edit</span>
+            <span>{t('guide.title')}</span>
           </button>
           {preview && (
             <button
               type="button"
               className="board-open eyebrow"
-              aria-label="Preview outfit"
+              aria-label={t('look.preview')}
               onClick={board}
             >
               <PanelsTopLeft size={16} />
-              <span>Preview</span>
+              <span>{t('common.preview')}</span>
             </button>
           )}
           {planner && (
@@ -250,9 +250,9 @@ export function Lookbook({
               type="button"
               className="plan-open eyebrow"
               onClick={plan}
-              aria-label={context ? `Plan a look, ${context}` : 'Plan a look'}
+              aria-label={context ? t('plan.withContext', { context }) : t('plan.title')}
             >
-              <CalendarDays size={15} /> <span>{context || 'Plan a look'}</span>
+              <CalendarDays size={15} /> <span>{context || t('plan.title')}</span>
               <ChevronRight size={12} />
             </button>
           )}
@@ -288,9 +288,10 @@ export function Lookbook({
             disabled={fitting}
             onClick={() => setExplain(true)}
           >
-            <span className="sr-only">Explain</span>
+            <span className="sr-only">{t('look.explain')}</span>
             <span className="score-head">
-              <span className="percent">{score.total}%</span> <span className="eyebrow">Match</span>
+              <span className="percent">{score.total}%</span>{' '}
+              <span className="eyebrow">{t('look.match')}</span>
             </span>
             <span className="reason">
               {summary}
@@ -299,17 +300,15 @@ export function Lookbook({
           </button>
         ) : (
           <span className="score-hint">
-            {outfit.dress
-              ? 'Add shoes or a hat to compare colors.'
-              : 'Choose at least two pieces to match.'}
+            {outfit.dress ? t('look.dressHint') : t('look.matchHint')}
           </span>
         )}
         <div className="actions">
           <button
             type="button"
             className="button outline shuffle"
-            aria-label="Shuffle unlocked pieces"
-            title="Shuffle"
+            aria-label={t('look.shuffleUnlocked')}
+            title={t('look.shuffle')}
             disabled={!closet.length || fitting}
             onClick={() => customize('shuffle')}
           >
@@ -326,7 +325,7 @@ export function Lookbook({
             }}
           >
             {fitting ? <Hourglass size={17} /> : <Sparkles size={17} />}
-            Best Fit
+            {t('look.best')}
           </button>
           <button
             type="button"
@@ -339,7 +338,9 @@ export function Lookbook({
             aria-pressed={!!confirmed}
           >
             <Bookmark size={19} fill={confirmed ? 'currentColor' : 'none'} />
-            <span>{updating ? 'Updating…' : confirmed ? 'Saved' : 'Save look'}</span>
+            <span>
+              {updating ? t('common.updating') : confirmed ? t('nav.bookmarked') : t('look.save')}
+            </span>
           </button>
         </div>
       </div>
