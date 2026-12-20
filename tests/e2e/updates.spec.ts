@@ -19,6 +19,7 @@ const mime: Record<string, string> = {
 }
 type Release = {
   url: string
+  requestedAfterPublish: Set<string>
   publish: (broken?: boolean) => void
   disconnect: (stall?: boolean) => void
 }
@@ -28,10 +29,12 @@ const test = base.extend<{ release: Release }>({
       broken = false,
       unavailable = false,
       hang = false
+    const requestedAfterPublish = new Set<string>()
     const root = resolve('dist')
     const app = createServer((req, res) => {
       const pathname = new URL(req.url ?? '/', baseURL).pathname
       const name = pathname.slice('/app/'.length) || 'index.html'
+      if (newer) requestedAfterPublish.add(name)
       const file = resolve(
         root,
         name
@@ -80,6 +83,7 @@ const test = base.extend<{ release: Release }>({
     if (!address || typeof address === 'string') throw new Error('No test port')
     try {
       await use({
+        requestedAfterPublish,
         url: `http://127.0.0.1:${address.port}/app/`,
         disconnect: (stall = false) => {
           hang = stall
@@ -123,6 +127,27 @@ async function check(page: Page) {
     await (await navigator.serviceWorker.ready).update()
   })
 }
+
+test('an interface update reuses offline language, storage and React modules', async ({
+  page,
+  release,
+}) => {
+  await ready(page, release.url)
+  const modules = await page
+    .locator('link[rel="modulepreload"]')
+    .evaluateAll((links) =>
+      links.map((link) => new URL((link as HTMLLinkElement).href).pathname.split('/app/')[1]),
+    )
+  const common = modules.filter((name) => /^assets\/(messages|storage|react)-.*\.js$/.test(name))
+  expect(common).toHaveLength(3)
+  release.publish()
+  await check(page)
+  await expect(button(page, 'Update now')).toBeVisible({ timeout: 10000 })
+  expect([...release.requestedAfterPublish]).toContainEqual(
+    expect.stringMatching(/^assets\/index-.*\.js$/),
+  )
+  for (const name of common) expect(release.requestedAfterPublish.has(name), name).toBe(false)
+})
 
 test('an update can be deferred, then installed offline from settings with the page, photos and colors intact', async ({
   page,
