@@ -404,8 +404,10 @@ function PieceEntry({
             {t('piece.sample')}
           </button>
         )}
-        <PriceEditor input={input} price={price} change={setInput} />
-        <PieceTags tags={draft} change={(tags) => setDraft({ ...draft, ...tags })} />
+        <div className="full">
+          <PriceEditor input={input} price={price} change={setInput} />
+          <PieceTags tags={draft} change={(tags) => setDraft({ ...draft, ...tags })} />
+        </div>
         {!!queue.pending.length && !!(draft.seasons?.length || draft.occasions?.length) && (
           <label className="repeat-tags full">
             <input

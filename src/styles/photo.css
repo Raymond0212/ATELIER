@@ -351,6 +351,16 @@
 .piece-form .photo-pick {
   gap: 6px;
 }
+@media (max-width: 579px) {
+  /* Leave room above the sticky actions for both optional sections. */
+  .piece-form form {
+    row-gap: 12px;
+    padding-top: 16px;
+  }
+  .piece-form .field {
+    gap: 6px;
+  }
+}
 @media (max-width: 345px) {
   .photo-pick {
     font-size: 12px;
