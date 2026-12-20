@@ -2,6 +2,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  ChartNoAxesColumn,
   Check,
   CheckSquare2,
   Download,
@@ -149,6 +150,7 @@ function ClosetGrid({
 
 interface Props {
   order: ClosetOrder
+  insights: () => void
   personalize: () => void
   pieces: Piece[]
   archived: boolean
@@ -168,6 +170,7 @@ interface Props {
 export function Closet({
   pieces,
   order,
+  insights,
   personalize,
   archived,
   archiveCount,
@@ -215,6 +218,12 @@ export function Closet({
           </span>
         </div>
         <div className="closet-actions">
+          {!archived && !selected && pieces.length > 0 && (
+            <button type="button" className="scope-link" onClick={insights} aria-haspopup="dialog">
+              <ChartNoAxesColumn size={17} />
+              {t('insights.openSheet')}
+            </button>
+          )}
           {(archived || archiveCount > 0) && (
             <button className="scope-link" type="button" onClick={switchList}>
               {archived ? (
