@@ -69,6 +69,7 @@ npm run test:e2e -- --project=mobile --project=desktop --workers=2
 - `check` runs Biome and TypeScript. `test` runs Vitest once over `src/**/*.test.ts`. Place focused tests beside the affected module. For example, run `npm test -- src/domain/plan.test.ts`.
 - `build` type-checks and builds `dist/`. Rebuild after source changes before browser tests. Playwright starts a production preview on port 4173 and can reuse a local server there. Keep that port free of unrelated previews.
 - Add browser workflows under `tests/e2e/`. Chromium mobile and desktop are the primary targets. For all configured projects, also run `npx playwright install webkit firefox` followed by `npm run test:e2e`. Project exclusions are in `playwright.config.ts`.
+- Run `npm run test:e2e -- --config playwright.storage.config.ts` for [large offline transfers](docs/validation.md#large-offline-backup-check). It creates a 136 MiB fixture at runtime. The ordinary browser suite omits this high-memory test.
 - Report checks run and any gaps. See [validation notes](docs/validation.md) for device coverage and limitations. Use a disposable browser profile for destructive recovery tests.
 
 ## Privacy and recovery
@@ -80,6 +81,8 @@ The active wardrobe, laundry, archives, saved looks, calendar, packing lists, se
 In **Manage closet**, choose **Download backup**. The unencrypted ZIP includes garments, photos, purchase prices, locks, laundry and archive state, colors, tags, calendar history, plans, packing lists and saved looks. The skin swatch and personal color preferences are excluded unless you check the inclusion box. Treat the ZIP as private.
 
 For selected garments, choose **Closet → Select → Export → Download selection**. You can include saved looks made entirely of those pieces. Export archived garments separately. Selection files omit calendar entries, packing lists, locks, personal colors and purchase prices, including prices inside saved looks.
+
+**Compare backup** is read-only. Use the same validation as restore, compare photo content and wardrobe records, and invalidate a result when the local revision changes. A selection file cannot confirm a full backup. Report intentionally omitted personal colors separately. Keep filenames and personal data out of stored status.
 
 **Restore backup** validates references, image formats and decoded dimensions before applying changes. Review the totals. A selection ZIP offers only **Add new items**.
 

@@ -136,6 +136,7 @@ test('damaged local data is preserved until a verified backup is accepted', asyn
   await expect(warning).toContainText('original data')
   await page.getByRole('button', { name: /^Closet/ }).click()
   await manage(page)
+  await expect(page.getByLabel('Compare backup')).toHaveCount(0)
   await page.getByLabel('Restore backup').setInputFiles(file)
   await expect(page.getByRole('dialog')).toContainText('unreadable wardrobe')
   await page.getByRole('button', { name: 'Cancel' }).click()

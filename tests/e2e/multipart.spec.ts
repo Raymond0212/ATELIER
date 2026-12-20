@@ -111,6 +111,69 @@ test('split a private wardrobe offline, restore parts out of order and preserve 
   }
 })
 
+test('compare a complete set offline without losing personal colors or replacing local photo bytes', async ({
+  page,
+  context,
+}, info) => {
+  await load(page)
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  await context.setOffline(true)
+  await tap(page, 'Download in parts')
+  const first = await part(page, info, 1)
+  const last = await part(page, info, 2)
+  await tap(page, 'Back to settings')
+  const view = dialog(page)
+  const choose = page.getByLabel('Compare backup')
+  await choose.setInputFiles([first])
+  await expect(view.getByRole('alert')).toContainText('Some parts are missing')
+  await choose.setInputFiles([last, first])
+  await expect(view).toContainText('Everything except personal colors matches')
+  const photos = view.getByRole('row', { name: /Photos/ })
+  await expect(photos.getByRole('cell')).toHaveText(['10', '10', 'Match'])
+  await tap(page, 'Back to settings')
+  // Simulate a same-ID, same-size replacement. A matching count is insufficient.
+  const marker = await page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const open = indexedDB.open('atelier')
+        open.onsuccess = () => {
+          const db = open.result
+          const tx = db.transaction('photos', 'readwrite')
+          const images = tx.objectStore('photos')
+          const read = images.get('upload-3')
+          let marker = 0
+          read.onsuccess = () => {
+            const data = read.result
+            const bytes = new Uint8Array(data.bytes)
+            marker = bytes[bytes.length - 1] ^ 1
+            bytes[bytes.length - 1] = marker
+            images.put(data, 'upload-3')
+          }
+          tx.oncomplete = () => {
+            db.close()
+            resolve(marker)
+          }
+          tx.onabort = () => reject(tx.error)
+        }
+        open.onerror = () => reject(open.error)
+      }),
+  )
+  await choose.setInputFiles([first, last])
+  await expect(view).toContainText('This backup differs')
+  await expect(photos.getByRole('cell')).toHaveText(['10', '10', 'Different'])
+  await expect(view.getByRole('row', { name: /Closet/ })).toContainText('Match')
+  await tap(page, 'Back to settings')
+  await view.getByRole('checkbox', { name: /Include my skin/ }).check()
+  const event = page.waitForEvent('download')
+  await tap(page, 'Download backup')
+  const path = info.outputPath('after-comparison.zip')
+  await (await event).saveAs(path)
+  const recovered = await readBackup(new Blob([await readFile(path)]))
+  expect(recovered.wardrobe).toEqual(source)
+  const bytes = await recovered.photos.get('upload-3')?.arrayBuffer()
+  expect(bytes && new Uint8Array(bytes).at(-1)).toBe(marker)
+})
+
 test('another tab blocks unfinished parts and the new set never mixes old and new photos', async ({
   page,
   context,
