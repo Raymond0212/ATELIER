@@ -1,6 +1,7 @@
 import { samePiece } from './identity'
 import { eligiblePieces } from './matching'
 import { compatible, optionalRow } from './outfit'
+import { reconcileTrips } from './packing'
 import { updateLinks } from './references'
 import { categories, occasions, type Piece, seasons, type Wardrobe } from './types'
 import { replaceMissingBase } from './wardrobe'
@@ -93,8 +94,9 @@ export function organize(
     action.kind === 'wash'
       ? { laundry: [...moving, ...laundry] }
       : { archived: [...moving, ...archived] }
-  return replaceMissingBase(
+  const moved = replaceMissingBase(
     { ...state, closet: remaining, ...destination, outfit, locks },
     state.outfit,
   )
+  return action.kind === 'wash' ? reconcileTrips(moved) : moved
 }

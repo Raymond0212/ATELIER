@@ -15,6 +15,24 @@ function scan(page: Page) {
   }
 }
 
+test('packing a trip works with assistive technology', async ({ page }) => {
+  const check = scan(page)
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/#calendar')
+  await tap('Wore today')
+  await tap('Packing lists')
+  await check('New trip')
+  await page.getByLabel('Trip name').fill('Kyoto')
+  await tap('Create list')
+  await page.getByRole('dialog').getByText('Kyoto').waitFor()
+  await check('Packing list with garments')
+  await tap('Add essential')
+  await check('Essential')
+  await page.keyboard.press('Escape')
+  await tap('Add pieces')
+  await check('Choose extras')
+})
+
 test('core pages and sheets have no automated WCAG A/AA violations', async ({ page }) => {
   test.setTimeout(60000)
   await page.goto('/')

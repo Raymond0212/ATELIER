@@ -13,7 +13,7 @@ const maxEntry = 10 * MiB
 const index = 'wardrobe.json'
 const manifest = v.object({
   app: v.literal('ATELIER'),
-  version: v.picklist([1, 2, 3, 4, 5, 6, 7]),
+  version: v.picklist([1, 2, 3, 4, 5, 6, 7, 8]),
   wardrobe: wardrobeSchema,
   selection: v.optional(v.literal(true)),
 })
@@ -26,6 +26,7 @@ const extensions: Record<string, string> = {
 type ExportMode = 'wardrobe' | 'with-profile' | 'selection'
 
 function requiredVersion(state: Wardrobe) {
+  if (state.trips?.length) return 8
   if (state.laundry?.length) return 7
   let required = state.calendar?.length || state.profile?.intensity ? 4 : 1
   for (const piece of pieceRecords(state)) {

@@ -170,6 +170,7 @@ export function ManageCloset({
               </p>
               <OfflineBadge ready={version.enabled} />
               {!!wardrobe.calendar?.length && <p>{t('manage.history')}</p>}
+              {!!wardrobe.trips?.length && <p>{t('trip.privacy')}</p>}
             </div>
             {version.available && (
               <AppUpdates version={version} inactive={!!waiting || filesBusy} />

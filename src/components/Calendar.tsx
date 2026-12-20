@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Expand,
+  Luggage,
   Trash2,
   WashingMachine,
 } from 'lucide-react'
@@ -32,6 +33,7 @@ interface Props {
   open: () => void
   wear: (look: Look) => Promise<void>
   wash: (items: Piece[]) => void
+  packing: () => void
   board: (look: Look) => void
 }
 
@@ -398,7 +400,7 @@ function OtherDays({ days, calendar }: { days: CalendarEntry[]; calendar: Calend
   )
 }
 
-export function Calendar({ calendar, wardrobe, wear, open, board, wash }: Props) {
+export function Calendar({ calendar, wardrobe, wear, open, board, wash, packing }: Props) {
   const { date, today, choice, stale, propose, busy } = calendar
   const [choosing, showChoices] = useState(false)
   const days = useMemo(
@@ -452,6 +454,15 @@ export function Calendar({ calendar, wardrobe, wear, open, board, wash }: Props)
           </span>
         )}
       </div>
+      <button
+        type="button"
+        className="day-link packing-open"
+        disabled={busy || !!choice}
+        onClick={packing}
+      >
+        <Luggage size={18} />
+        {t('trip.title')}
+      </button>
       <DayStrip days={days} calendar={calendar} />
       <div className="day-view" aria-busy={busy}>
         {stale ? (

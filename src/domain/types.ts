@@ -63,7 +63,24 @@ export interface CalendarEntry {
   status: 'planned' | 'worn'
   look: Look
 }
+export interface Essential {
+  id: string
+  name: string
+  quantity: number
+  packed: boolean
+}
+export interface Trip {
+  id: string
+  name: string
+  start: string
+  end: string
+  manual: string[]
+  packed: string[]
+  essentials: Essential[]
+}
+
 export interface Wardrobe extends Selection {
+  trips?: Trip[]
   calendar?: CalendarEntry[]
   closet: Piece[]
   archived?: Piece[]
