@@ -40,7 +40,11 @@ test('storage denial is visible and the temporary wardrobe is still usable and e
   await expect(page.getByRole('dialog')).toContainText('before closing this tab')
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download backup' }).click()
-  expect((await download).suggestedFilename()).toMatch(/\.zip$/)
+  const backup = await download
+  expect(backup.suggestedFilename()).toMatch(/\.zip$/)
+  await page.getByLabel('Compare backup').setInputFiles(await backup.path())
+  await expect(page.getByRole('dialog')).toContainText('Compared with the temporary wardrobe')
+  await expect(page.getByRole('dialog')).toContainText('This backup matches')
   await page.reload()
   await expect(page.getByRole('button', { name: /^Closet/ })).toContainText('0')
 })

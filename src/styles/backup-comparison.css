@@ -1,0 +1,65 @@
+.comparison-report h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 27px / 1.1 var(--serif);
+  letter-spacing: -0.012em;
+}
+.comparison-report h3 svg {
+  flex: none;
+}
+.comparison-report h3[data-state="same"] {
+  color: #505736;
+}
+.comparison-report p {
+  margin-top: 12px;
+}
+.comparison-report table {
+  margin-top: 20px;
+  width: 100%;
+  font-size: 14px;
+  border-collapse: collapse;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.comparison-report th,
+.comparison-report td {
+  border-block: 1px solid var(--line);
+  padding: 10px 0 10px 12px;
+  font-weight: 450;
+}
+.comparison-report thead th {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--quiet);
+}
+.comparison-report th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.comparison-report tr[data-state="same"] td:last-child {
+  color: #505736;
+}
+.comparison-report tr[data-state="omitted"] td:last-child {
+  color: var(--quiet);
+}
+.comparison-report tr[data-state="different"] :is(th, td:last-child) {
+  color: #863e23;
+  font-weight: 650;
+}
+.comparison-report .button {
+  margin-top: 18px;
+}
+@media (max-width: 389px) {
+  .comparison-report table {
+    font-size: 13px;
+  }
+  .comparison-report th,
+  .comparison-report td {
+    padding-left: 6px;
+  }
+  .comparison-report th:first-child {
+    max-width: 96px;
+    overflow-wrap: anywhere;
+  }
+}

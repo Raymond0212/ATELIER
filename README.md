@@ -78,6 +78,8 @@ ATELIER starts empty and stores your wardrobe in this browser on this device. On
 
 **Download backup** splits full backups above 128 MiB into numbered ZIPs. You can also choose **Download in parts** when you have at least two personal photos. Tap each part and check your downloads. Keep the files together and private. If another window edits the wardrobe during a transfer, start a fresh set.
 
+Before switching devices, open **Manage closet → Compare backup** and choose your downloaded ZIP or all numbered parts together. ATELIER checks the records, decodes the photos and compares photo files with the current wardrobe on this device. Even when counts match, edits can make the contents different. The report flags omitted personal colors and never imports anything. Keep your original ZIPs until you have checked the new copy.
+
 On the destination, use **Restore backup** and select all parts together in any order. Review the totals before importing. Each set can be up to 512 MiB, with at most 32 ZIPs and 10 MiB per entry. Leave space on the destination for all photos. Exporting a selection is for sharing a subset of clothes and omits personal data such as calendar history.
 
 ## License

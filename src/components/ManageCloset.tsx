@@ -1,4 +1,4 @@
-import { ChevronRight, Download, Files, FolderOpen } from 'lucide-react'
+import { ChevronRight, Download, FileSearch, Files, FolderOpen } from 'lucide-react'
 import { useState } from 'react'
 import type { Wardrobe } from '../domain/types'
 import { LocalizedError, type PlainKey, t } from '../i18n'
@@ -8,10 +8,12 @@ import type { AppVersion } from '../pwa/useAppUpdates'
 // ZIP I/O available even after its old service worker cache is retired.
 import { startDownload } from '../storage/archive'
 import { prepareDownloads, readBackup } from '../storage/backup'
+import { type Comparison, compareBackup } from '../storage/compare'
 import { recoverWardrobe, userPhotos } from '../storage/database'
 import type { Merge } from '../storage/merge'
 import { useStorage, type Write } from '../storage/session'
 import { AppUpdates, OfflineBadge } from './AppUpdates'
+import { BackupComparison } from './BackupComparison'
 import { BackupParts, type BackupSet } from './BackupParts'
 import {
   BackupReview,
@@ -71,17 +73,22 @@ export function ManageCloset({
   const [preview, setPreview] = useState<Preview | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [downloads, setDownloads] = useState<BackupSet>()
+  const [comparison, setComparison] = useState<Comparison>()
   const canSplit = userPhotos(wardrobe).length > 1
   useUpdateGuard(!!preview || !!waiting || !!downloads)
   const confirming = confirm && preview && (waiting || preview.base === wardrobe)
-  async function run(label: string, action: () => Promise<void>) {
+  async function run(
+    label: string,
+    action: () => Promise<void>,
+    fallback: PlainKey = 'backup.failed',
+  ) {
     if (waiting) return
     setWaiting(label)
     setProblem('')
     try {
       await action()
     } catch (e) {
-      setProblem(e instanceof LocalizedError ? e.key : 'backup.failed')
+      setProblem(e instanceof LocalizedError ? e.key : fallback)
     } finally {
       setWaiting('')
     }
@@ -93,19 +100,57 @@ export function ManageCloset({
       else setDownloads({ parts, revision })
     })
   }
-  function review(files: File[]) {
+  function review(files: File[], compare: boolean) {
     if (!files.length) return
-    void run(t('backup.checking'), async () => {
-      const backup = await readBackup(files)
-      let number = 0
-      for (const photo of backup.photos.values()) {
-        number++
-        if (number === 1 || number % 10 === 0 || number === backup.photos.size)
-          setWaiting(t('parts.checking', { number, total: backup.photos.size }))
-        await checkPhoto(photo)
-      }
-      setPreview({ ...backup, base: wardrobe, partCount: files.length })
-    })
+    void run(
+      t('backup.checking'),
+      async () => {
+        const backup = await readBackup(files)
+        let number = 0
+        for (const photo of backup.photos.values()) {
+          number++
+          if (number === 1 || number % 10 === 0 || number === backup.photos.size)
+            setWaiting(t('parts.checking', { number, total: backup.photos.size }))
+          await checkPhoto(photo)
+        }
+        if (compare) {
+          setComparison(
+            await compareBackup(backup, storage, revision, (number, total) => {
+              if (number === 1 || number % 10 === 0 || number === total)
+                setWaiting(t('compare.progress', { number, total }))
+            }),
+          )
+        } else {
+          setPreview({ ...backup, base: wardrobe, partCount: files.length })
+        }
+      },
+      compare ? 'compare.failed' : 'backup.failed',
+    )
+  }
+
+  function picker(compare: boolean) {
+    const title = compare ? t('compare.open') : t('manage.restore')
+    const Icon = compare ? FileSearch : FolderOpen
+    return (
+      <label>
+        <Icon size={19} />
+        {title}
+        <input
+          type="file"
+          className="sr-only"
+          aria-label={title}
+          accept=".zip,application/zip"
+          multiple
+          aria-describedby={compare ? 'compare-hint' : 'parts-restore'}
+          disabled={!!waiting || version.applying}
+          onChange={(event) => {
+            review(Array.from(event.target.files ?? []), compare)
+            event.target.value = ''
+          }}
+        />
+        <ChevronRight size={16} />
+      </label>
+    )
   }
   function change(next: Wardrobe, message: () => string, photos?: Map<string, Blob>) {
     void run(t('common.saving'), async () => {
@@ -125,6 +170,15 @@ export function ManageCloset({
     })
   }
 
+  if (comparison)
+    return (
+      <BackupComparison
+        report={comparison}
+        revision={revision}
+        temporary={temporary}
+        back={() => setComparison(undefined)}
+      />
+    )
   if (downloads)
     return (
       <BackupParts
@@ -236,27 +290,12 @@ export function ManageCloset({
                   <ChevronRight size={16} />
                 </button>
               )}
-              <label>
-                <FolderOpen size={19} />
-                {t('manage.restore')}
-                <input
-                  type="file"
-                  className="sr-only"
-                  aria-label={t('manage.restore')}
-                  accept=".zip,application/zip"
-                  multiple
-                  aria-describedby="parts-restore"
-                  disabled={!!waiting || version.applying}
-                  onChange={(event) => {
-                    review(Array.from(event.target.files ?? []))
-                    event.target.value = ''
-                  }}
-                />
-                <ChevronRight size={16} />
-              </label>
+              {!damaged && picker(true)}
+              {picker(false)}
             </div>
             <p className="hint">
               {canSplit && <span id="parts-option">{t('parts.option')} </span>}
+              {!damaged && <span id="compare-hint">{t('compare.hint')} </span>}
               <span id="parts-restore">{t('parts.restore')}</span>
             </p>
             <p className="hint">{t('manage.privacy')}</p>

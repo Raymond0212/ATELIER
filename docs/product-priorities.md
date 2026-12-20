@@ -20,4 +20,6 @@ These priorities reflect the open issue, how often a workflow could be useful an
 
 [WardrobeNest](https://microtechworks.com/apps/wardrobenest/) offers local backups and [GetWardrobe](https://help.getwardrobe.com/latest/features/) exports wardrobe data and images together. Above ATELIER’s original 128 MiB ZIP limit, the only option was to export selected groups. Those transfers deliberately omit personal details and cannot reconstruct a full calendar. Numbered ZIPs keep one complete wardrobe and its photos together without adding an account or server.
 
+[Time Machine](https://support.apple.com/guide/mac-help/verify-your-backup-disk-mh26840/mac) offers manual verification of network backups. For this wardrobe, the user’s practical question before a device change is whether the downloaded files still match the local data. Compare the records and photo contents without importing, show differences by section and flag omitted personal colors. A browser download request alone cannot establish that the wearer has the files.
+
 Every workflow should work from the wearer’s own clothes, with no account or remote service. Reuse the existing calendar, revision checks and ZIP recovery. Keep personal details out of transfers of selected pieces. Social styling, live weather and cloud synchronization would add network dependencies and are outside this scope.
