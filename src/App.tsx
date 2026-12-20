@@ -115,7 +115,7 @@ export function App({ session }: { session: Session }) {
       window.clearTimeout(timer.current)
     }
   }, [notify, session.temporary])
-  const { wardrobe, revision, committed, writing, write, error, clearError } = useWardrobe(
+  const { wardrobe, revision, refresh, committed, writing, write, error, clearError } = useWardrobe(
     session,
     notify,
   )
@@ -612,6 +612,8 @@ export function App({ session }: { session: Session }) {
       {overlay?.kind === 'export' && (
         <ExportSelection
           wardrobe={wardrobe}
+          revision={revision}
+          refresh={refresh}
           selected={overlay.items}
           archived={overlay.archived}
           close={close}

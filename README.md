@@ -82,6 +82,8 @@ ATELIER starts empty and stores your wardrobe in this browser on this device. On
 
 **Back up before switching devices or clearing browser data.** Choose **Manage closet → Download backup** and keep the unencrypted ZIP private. Full backups include purchase prices and packing lists. Exports of selected pieces omit lists and prices, including prices in saved outfits. Personal color preferences are included only if you opt in. Use **Restore backup** to bring your wardrobe to another device.
 
+When sharing selected pieces, a change in another tab stops the download. Choose **Review selection** to check the latest photos and opt in again to include saved looks. If a selected piece was edited or removed, close the panel and select the pieces again.
+
 ### Large backups
 
 **Download backup** splits full backups above 128 MiB into numbered ZIPs. You can also choose **Download in parts** when you have at least two personal photos. Tap each part and check your downloads. Keep the files together and private. If another window edits the wardrobe during a transfer, start a fresh set.

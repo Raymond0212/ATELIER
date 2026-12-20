@@ -4,7 +4,7 @@ import { pieceRecords } from '../domain/references'
 import { selectionContents } from '../domain/selection'
 import type { Wardrobe } from '../domain/types'
 import { LocalizedError } from '../i18n'
-import { planArchive, readArchive, startDownload } from './archive'
+import { planArchive, readArchive } from './archive'
 import { type Storage, userPhotos } from './database'
 import { wardrobeSchema } from './schema'
 
@@ -49,13 +49,19 @@ function payload(state: Wardrobe, scope: ExportMode) {
   return { json, keys: userPhotos(wardrobe) }
 }
 
-async function single(state: Wardrobe, photo: Storage['photo'], scope: ExportMode) {
+async function single(
+  state: Wardrobe,
+  photo: Storage['photo'],
+  scope: ExportMode,
+  verify?: () => Promise<void>,
+) {
   const { json, keys } = payload(state, scope)
   const [plan] = await planArchive(
     json,
     keys,
     photo,
     scope === 'selection' ? 'selection' : 'single',
+    verify,
   )
   return plan
 }
@@ -67,12 +73,27 @@ export async function createBackup(
 ) {
   return (await single(state, photo, scope)).create()
 }
-export async function downloadBackup(
-  wardrobe: Wardrobe,
-  read: Storage['photo'],
-  scope: ExportMode,
+
+function verifyRevision(
+  storage: Pick<Storage, 'read'>,
+  revision: number,
+  message: 'parts.changed' | 'export.stale',
 ) {
-  await startDownload(await single(wardrobe, read, scope))
+  return async () => {
+    if ((await storage.read()).revision !== revision) throw new LocalizedError(message)
+  }
+}
+
+export function prepareSelection(
+  { wardrobe, revision }: Awaited<ReturnType<Storage['read']>>,
+  storage: Pick<Storage, 'photo' | 'read'>,
+) {
+  return single(
+    wardrobe,
+    storage.photo,
+    'selection',
+    verifyRevision(storage, revision, 'export.stale'),
+  )
 }
 
 export async function prepareDownloads(
@@ -82,9 +103,7 @@ export async function prepareDownloads(
   split: boolean,
 ) {
   const { json, keys } = payload(wardrobe, includeProfile ? 'with-profile' : 'wardrobe')
-  const verify = async () => {
-    if ((await storage.read()).revision !== revision) throw new LocalizedError('parts.changed')
-  }
+  const verify = verifyRevision(storage, revision, 'parts.changed')
   return planArchive(json, keys, storage.photo, split ? 'split' : 'auto', verify)
 }
 
