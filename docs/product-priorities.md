@@ -14,6 +14,8 @@ These priorities reflect the open issue, how often a workflow could be useful an
 
 [YourCloset](https://www.yourclosetapp.com/) offers a monthly overview and [Stylebook](https://stylebookapp.com/features.html) shows outfits on a calendar. A week is useful for planning the next few days. A month makes it easier to recognize a previous look visually and spot dates still open on a trip. Render the existing records with a garment thumbnail and a distinct mark for each status. Count only confirmed wears up to today toward the piece total.
 
+[Stylebook’s calendar](https://www.stylebookapp.com/stylebook8.html) supports copying outfits between days. ATELIER can reuse a dated outfit even after its bookmark was removed. Keep both the old date and the new proposal visible in the workflow, distinguish plans from confirmed wears and require an explicit choice before replacing another outfit.
+
 ## Keeping a large wardrobe
 
 [WardrobeNest](https://microtechworks.com/apps/wardrobenest/) offers local backups and [GetWardrobe](https://help.getwardrobe.com/latest/features/) exports wardrobe data and images together. Above ATELIER’s original 128 MiB ZIP limit, the only option was to export selected groups. Those transfers deliberately omit personal details and cannot reconstruct a full calendar. Numbered ZIPs keep one complete wardrobe and its photos together without adding an account or server.

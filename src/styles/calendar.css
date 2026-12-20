@@ -217,8 +217,8 @@
   font-size: 30px;
   margin-bottom: 6px;
 }
-.other-days button,
-.choose-day > button {
+.other-days section button,
+.choose-day > button:not(.history-open) {
   display: grid;
   grid-template-columns: 52px 1fr 20px;
   align-items: center;
@@ -248,7 +248,7 @@
 .choose-day {
   padding: var(--pad);
 }
-.choose-day > button {
+.choose-day > button:not(.history-open) {
   grid-template-columns: 32% 1fr 20px;
   line-height: 1.35;
   border-bottom: 1px solid var(--line);
@@ -262,6 +262,9 @@
 .choose-day .saved-piece {
   aspect-ratio: 1;
   max-height: 78px;
+}
+.choose-day .history-open {
+  margin-bottom: 12px;
 }
 .choose-day .search {
   margin-bottom: 12px;
