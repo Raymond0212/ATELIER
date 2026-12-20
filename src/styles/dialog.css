@@ -63,6 +63,9 @@
   .sheet[data-pulling] {
     transition: none;
   }
+  .sheet.piece-form {
+    max-height: calc(100dvh - max(32px, var(--safe-t)));
+  }
   .sheet-head {
     touch-action: pinch-zoom;
     user-select: none;

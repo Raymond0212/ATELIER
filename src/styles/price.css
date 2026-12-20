@@ -6,7 +6,6 @@
   row-gap: 10px;
 }
 .price-editor + .piece-tags {
-  margin-top: -1px;
   border-top: 0;
 }
 .price-editor .price-fields {
