@@ -68,6 +68,17 @@ function paired(photos: FrameSize[], area: Box, axis: 'x' | 'y' = 'y') {
   return [slot(a, first), slot(b, second)]
 }
 
+// Keep the jacket and shirt together. A dress or long bottom shares
+// the other column with the smaller accessories.
+export function spreadColumns<T extends { category: Category }>(pieces: T[]) {
+  const order: Category[] = ['outerwear', 'top', 'shoes']
+  const left = order
+    .flatMap((category) => pieces.filter((p) => p.category === category))
+    .slice(0, 2)
+  const right = pieces.filter((piece) => !left.includes(piece))
+  return [left, right]
+}
+
 export function compose(photos: FrameSize[], layout: Layout): BoardSlot[] {
   if (!photos.length) return []
   if (layout === 'grid') return grid(photos)
@@ -94,8 +105,17 @@ export function compose(photos: FrameSize[], layout: Layout): BoardSlot[] {
     ]
   }
   const [left, right] = divide(stage, 'x', 0.53)
-  const first = photos.filter((p) => p.category === 'top' || p.category === 'shoes')
-  const second = photos.filter((p) => !first.includes(p))
+  const [first, second] = spreadColumns(photos)
+  if (second.length === 3) {
+    const [cap, rest] = divide(right, 'y', 0.22)
+    const [trousers, feet] = divide(rest, 'y', 0.7)
+    return [
+      ...paired(first, left),
+      ...second.map((p) =>
+        slot(p, p.category === 'hat' ? cap : p.category === 'bottom' ? trousers : feet),
+      ),
+    ]
+  }
   return [...paired(first, left), ...paired(second, right)]
 }
 

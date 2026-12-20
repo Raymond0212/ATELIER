@@ -1,4 +1,5 @@
 import { ArrowUpRight, Maximize2 } from 'lucide-react'
+import { spreadColumns } from '../domain/board'
 import { labelFor, term } from '../domain/labels'
 import { canSave } from '../domain/outfit'
 import { contrastWithSkin, nearFace } from '../domain/personal'
@@ -19,13 +20,13 @@ interface Props {
 // shoes below the top. A partial outfit uses the same space without gaps.
 function columns(pieces: Piece[]) {
   if (pieces.length < 3) return pieces.map((piece) => [piece])
+  if (pieces.length >= 4) return spreadColumns(pieces)
   const anchor = pieces.find((p) => p.category === 'dress' || p.category === 'bottom')
   if (!anchor || anchor.category === 'dress') {
     const left = anchor ?? pieces[1]
     return [[left], pieces.filter((p) => p !== left)]
   }
-  const right = pieces.filter((p) => p === anchor || (pieces.length === 4 && p.category === 'hat'))
-  return [pieces.filter((p) => !right.includes(p)), right]
+  return [pieces.filter((p) => p !== anchor), [anchor]]
 }
 
 export function LiveSpread({ wardrobe, board, explain, view }: Props) {

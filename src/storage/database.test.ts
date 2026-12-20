@@ -54,7 +54,7 @@ describe('Local wardrobe', () => {
     await db.write(revision, {
       ...wardrobe,
       closet: [],
-      outfit: { hat: null, top: null, bottom: null, dress: null, shoes: null },
+      outfit: { outerwear: null, hat: null, top: null, bottom: null, dress: null, shoes: null },
     })
     db.close()
     const next = await openStorage(name)

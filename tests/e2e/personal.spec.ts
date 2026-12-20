@@ -295,7 +295,7 @@ test('the palette explains a real swap, saves the preference, and keeps a locked
     ...prototype,
     saved: [],
     closet: [ink, denim, light],
-    outfit: { hat: null, top: ink.id, bottom: denim.id, dress: null, shoes: null },
+    outfit: { outerwear: null, hat: null, top: ink.id, bottom: denim.id, dress: null, shoes: null },
     locks: ['top'],
     preferences: { style: 'all', weather: 'all' },
   })

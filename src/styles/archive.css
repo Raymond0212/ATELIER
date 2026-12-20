@@ -131,18 +131,24 @@
   }
 }
 .archive-tools .tabs {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
   justify-content: space-between;
-  gap: clamp(7px, 1.9vw, 28px);
+  gap: clamp(10px, 1.9vw, 28px);
 }
-@media (max-width: 420px) {
-  .archive-tools .text-tab {
-    font-size: clamp(9px, 2.65vw, 11px);
-    letter-spacing: 0.055em;
-  }
+.archive-tools .text-tab {
+  flex: none;
+  outline-offset: -3px;
 }
-@media (max-width: 355px) {
+@media (max-width: 480px) {
   .archive-tools .tabs {
     gap: 4px;
+  }
+  .archive-tools .text-tab {
+    min-width: 24px;
+    font-size: clamp(9px, 2.65vw, 11px);
+    letter-spacing: 0.03em;
   }
 }
 @media (min-width: 760px) and (max-width: 970px) {

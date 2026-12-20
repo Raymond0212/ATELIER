@@ -5,16 +5,18 @@ import type { Category } from '../domain/types'
 import { t } from '../i18n'
 import { PieceSwatches } from './PieceSwatches'
 
-// Small line drawings for the five destinations. Keep the garment names
+// Small line drawings for the categories. Keep the garment names
 // visible because silhouettes alone cannot distinguish every category.
 const outlines: Record<Category, string> = {
   top: 'M9 4Q12 9 15 4L19 5L23 10L19 13L17.5 11V21H6.5V11L5 13L1 10L5 5Z',
   bottom: 'M6.5 3H17.5L20 21H14L12 10L10 21H4ZM6.3 5.5H17.7M12 5.5V8',
   dress: 'M8 3H10Q12 8 14 3H16L15 10Q19 15 20 20Q12 23 4 20Q5 15 9 10ZM9 10H15',
   shoes: 'M2 9L5 10Q8 11 10 6L15 12L20 13Q23 14 22 18H2ZM2 15.5H22M10 11L12 9M12.5 13L14 11',
+  outerwear:
+    'M9 3H15L20 6L22 17L18 18L17 11V21H7V11L6 18L2 17L4 6ZM9 3L12 10L15 3M12 10V21M9 4L7 8L12 12L17 8L15 4',
   hat: 'M5 14L7 6Q8 4 12 6Q16 4 17 6L19 14M5.5 12Q12 14 18.5 12M5 14Q-2 16 4 18Q12 20 20 18Q26 16 19 14Q12 16 5 14Z',
 }
-const order = ['top', 'bottom', 'dress', 'shoes', 'hat'] as const
+const order = ['top', 'bottom', 'dress', 'outerwear', 'shoes', 'hat'] as const
 
 export function QuickSave({
   colors,

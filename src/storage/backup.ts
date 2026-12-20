@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, type Zippable, zipSync } from 'fflate'
 import * as v from 'valibot'
-import type { Wardrobe } from '../domain/types'
+import { retainedLooks } from '../domain/references'
+import type { Piece, Wardrobe } from '../domain/types'
 import { LocalizedError } from '../i18n'
 import { type Storage, userPhotos } from './database'
 import { wardrobeSchema } from './schema'
@@ -11,7 +12,7 @@ const maxEntry = 10 * MiB
 const index = 'wardrobe.json'
 const manifest = v.object({
   app: v.literal('ATELIER'),
-  version: v.picklist([1, 2, 3, 4]),
+  version: v.picklist([1, 2, 3, 4, 5]),
   wardrobe: wardrobeSchema,
   selection: v.optional(v.literal(true)),
 })
@@ -22,6 +23,15 @@ const extensions: Record<string, string> = {
 }
 
 type ExportMode = 'wardrobe' | 'with-profile' | 'selection'
+
+function hasLayer(state: Wardrobe) {
+  const layer = (piece: Piece) => piece.category === 'outerwear'
+  return (
+    state.closet.some(layer) ||
+    state.archived?.some(layer) ||
+    retainedLooks(state).some((look) => look.pieces.some(layer))
+  )
+}
 
 export async function createBackup(
   state: Wardrobe,
@@ -34,13 +44,18 @@ export async function createBackup(
     calendar: selection ? undefined : state.calendar,
     profile: scope === 'with-profile' ? state.profile : undefined,
   }
-  // Use v3 for previous readers unless we need dates or the new drape preference.
-  const version = wardrobe.calendar?.length || wardrobe.profile?.intensity ? 4 : 3
+  // Earlier readers validate outfit keys strictly, even when a slot is empty.
+  const version = hasLayer(wardrobe)
+    ? 5
+    : wardrobe.calendar?.length || wardrobe.profile?.intensity
+      ? 4
+      : 3
+  const outfit = version < 5 ? { ...wardrobe.outfit, outerwear: undefined } : wardrobe.outfit
   const json = strToU8(
     JSON.stringify(
-      { app: 'ATELIER', version, selection, wardrobe },
+      { app: 'ATELIER', version, selection, wardrobe: { ...wardrobe, outfit } },
       null,
-      version === 4 ? undefined : 2,
+      version >= 4 ? undefined : 2,
     ),
   )
   const files: Zippable = { [index]: json }
@@ -122,6 +137,7 @@ export async function readBackup(input: Blob): Promise<Backup> {
     )
     if ((wardrobe.calendar?.length || wardrobe.profile?.intensity) && (selection || version < 4))
       throw invalid
+    if (version < 5 && hasLayer(wardrobe)) throw invalid
     const keys = userPhotos(wardrobe)
     if (keys.length !== names.size - 1) throw invalid
     const photos = new Map<string, Blob>()

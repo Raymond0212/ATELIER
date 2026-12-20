@@ -44,7 +44,7 @@ const any: Preferences = { style: 'all', weather: 'all' }
 const target: Preferences = { style: 'smart', weather: 'mild' }
 const closet = [street, denim, hat, shoes, base, bottom]
 const initial: Selection = {
-  outfit: { hat: 'e', top: 'c', bottom: 'd', dress: null, shoes: 'f' },
+  outfit: { outerwear: null, hat: 'e', top: 'c', bottom: 'd', dress: null, shoes: 'f' },
   locks: [],
   preferences: target,
 }
@@ -133,6 +133,7 @@ describe('Best Fit', () => {
   })
   it('selects matching pieces across all categories and respects locked rows', () => {
     expect(bestFit(closet, initial)).toEqual({
+      outerwear: null,
       hat: 'e',
       top: 'a',
       bottom: 'b',
@@ -140,6 +141,7 @@ describe('Best Fit', () => {
       shoes: 'f',
     })
     expect(bestFit(closet, { ...initial, locks: ['top'] })).toEqual({
+      outerwear: null,
       hat: 'e',
       top: 'c',
       bottom: 'b',
@@ -151,6 +153,7 @@ describe('Best Fit', () => {
   it('matches the remaining rows even without hats or shoes', () => {
     const underfilled = [street, denim, base, bottom]
     expect(bestFit(underfilled, initial)).toEqual({
+      outerwear: null,
       hat: null,
       top: 'a',
       bottom: 'b',
@@ -158,6 +161,7 @@ describe('Best Fit', () => {
       shoes: null,
     })
     expect(bestFit([], initial)).toEqual({
+      outerwear: null,
       hat: null,
       top: null,
       bottom: null,
@@ -184,6 +188,7 @@ describe('Shuffle', () => {
   it('changes something whenever possible without moving pinned rows', () => {
     const pinned: Selection = { ...initial, locks: ['bottom', 'shoes', 'hat'] }
     expect(shuffle(closet, pinned, () => 0)).toEqual({
+      outerwear: null,
       hat: 'e',
       top: 'a',
       bottom: 'd',
@@ -225,6 +230,7 @@ describe('Personal wardrobes', () => {
     const selection: Selection = {
       ...initial,
       outfit: {
+        outerwear: null,
         hat: 'garment-0',
         top: 'garment-1',
         bottom: 'garment-2',

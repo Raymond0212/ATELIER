@@ -15,7 +15,14 @@ function manyPieces() {
   return {
     ...initial,
     closet,
-    outfit: { hat: null, top: closet[0].id, bottom: null, dress: null, shoes: null },
+    outfit: {
+      outerwear: null,
+      hat: null,
+      top: closet[0].id,
+      bottom: null,
+      dress: null,
+      shoes: null,
+    },
   }
 }
 
@@ -70,7 +77,14 @@ async function largeCollection() {
   const state = {
     ...initial,
     closet,
-    outfit: { hat: null, top: closet[0].id, bottom: null, dress: null, shoes: null },
+    outfit: {
+      outerwear: null,
+      hat: null,
+      top: closet[0].id,
+      bottom: null,
+      dress: null,
+      shoes: null,
+    },
   }
   const jpeg = new Blob([readFileSync('public/garments/c1.jpg')], { type: 'image/jpeg' })
   const file = await createBackup(state, async () => jpeg)

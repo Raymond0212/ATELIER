@@ -1,4 +1,4 @@
-/* A short landscape display has room across the screen for four pieces. */
+/* A short landscape display has room across the screen to show the pieces side by side. */
 @media (min-width: 480px) and (max-height: 550px) and (orientation: landscape) {
   :root {
     --inset: clamp(14px, 3vw, 32px);
@@ -71,6 +71,18 @@
   }
   .stack[data-dress="true"] {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .stack[data-layer="true"] {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .stack[data-layer="true"][data-dress="true"] {
+    grid-template-columns: 1fr 1fr 1.5fr 1fr;
+  }
+  :where(.stack[data-layer="true"]) .empty-slot {
+    padding-inline: 4px;
+    gap: 3px;
+    font-size: 9px;
+    letter-spacing: 0.02em;
   }
   .slot {
     grid-template-columns: minmax(0, 1fr);

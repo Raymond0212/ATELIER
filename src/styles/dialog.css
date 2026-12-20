@@ -176,6 +176,40 @@
 .detail-body .hint {
   margin-top: 10px;
 }
+.layer-note,
+.layer-control label,
+.layer-control button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.layer-control {
+  margin-top: 12px;
+  font-size: 14px;
+  background: var(--tile);
+}
+.layer-control label,
+.layer-control button {
+  width: 100%;
+  min-height: 46px;
+  padding-inline: 12px;
+}
+.layer-control span {
+  flex: none;
+}
+.layer-control select {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  min-height: 44px;
+  font-size: 16px;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+.layer-control button {
+  justify-content: center;
+}
 .detail-actions {
   margin-top: 25px;
   display: flex;

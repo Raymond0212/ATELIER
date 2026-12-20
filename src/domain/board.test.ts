@@ -10,6 +10,7 @@ const frames = [
   { category: 'bottom', width: 280, height: 805 },
   { category: 'shoes', width: 765, height: 346 },
   { category: 'dress', width: 364, height: 1010 },
+  { category: 'outerwear', width: 750, height: 770 },
 ] as const
 function framesFor(...categories: Category[]) {
   return frames.filter((frame) => categories.includes(frame.category))
@@ -17,7 +18,7 @@ function framesFor(...categories: Category[]) {
 describe('Outfit board', () => {
   it('fits every real garment without cropping, overlap or stretching in both compositions', () => {
     for (const layout of ['spread', 'grid'] as const) {
-      for (let i = 1; i < 32; i++) {
+      for (let i = 1; i < 2 ** frames.length; i++) {
         const parts = frames.filter((_, j) => i & (1 << j))
         if (
           parts.some((p) => p.category === 'dress') &&

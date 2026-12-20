@@ -1,14 +1,24 @@
-import { Archive, ArrowRight, ArrowUpRight, Crop, Trash2 } from 'lucide-react'
+import {
+  Archive,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  Crop,
+  Layers,
+  LockKeyhole,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { canSuggest, rankSwaps } from '../domain/advice'
 import { dateLabel, type Wear } from '../domain/calendar'
 import { categoryLabel, categoryPlural, labelFor, term, weatherLabel } from '../domain/labels'
 import { match } from '../domain/matching'
-import { compatible, conflicts } from '../domain/outfit'
+import { compatible, conflicts, optionalRow } from '../domain/outfit'
 import { sampleId } from '../domain/pairings'
 import { nearFace } from '../domain/personal'
 import { pieceSearch } from '../domain/search'
-import type { Piece, Wardrobe } from '../domain/types'
+import type { Category, Piece, Wardrobe } from '../domain/types'
 import { currentPieces } from '../domain/wardrobe'
 import { samples } from '../domain/wheel'
 import { t } from '../i18n'
@@ -32,7 +42,8 @@ interface DetailProps {
   plan: () => void
   personalize: (sample: string) => void
   selectedSample?: string
-  choose: (piece: Piece | null) => Promise<void>
+  choose: (category: Category, id: string | null) => Promise<void>
+  addLayer: () => void
   remove: () => void
   archive: () => void
   error: string
@@ -133,6 +144,7 @@ export function PieceDetail({
   edit,
   editPhoto,
   choose,
+  addLayer,
   explore,
   findShade,
   plan,
@@ -154,11 +166,24 @@ export function PieceDetail({
   const hasOptions = wardrobe.closet.some(
     (item) => item.category === category && item.id !== piece.id,
   )
-  async function wear(next: Piece | null) {
+  const layerLocked = wardrobe.locks.includes('outerwear')
+  const layerBase = current && (category === 'top' || category === 'dress')
+  const layers = layerBase ? wardrobe.closet.filter((p) => p.category === 'outerwear') : []
+  const underneath =
+    category === 'outerwear' &&
+    current &&
+    wardrobe.closet.find((p) => p.id === (wardrobe.outfit.dress ?? wardrobe.outfit.top))
+  async function select(slot: Category, id: string | null) {
     if (busy) return
     setBusy(true)
-    await choose(next)
-    setBusy(false)
+    try {
+      await choose(slot, id)
+    } finally {
+      setBusy(false)
+    }
+  }
+  function wear(next: Piece | null) {
+    return select(category, next?.id ?? null)
   }
   function dismiss() {
     if (!busy) close()
@@ -188,6 +213,40 @@ export function PieceDetail({
         </div>
         <h3>{piece.name}</h3>
         <p className="hint">{attributes(piece)}</p>
+        {underneath && (
+          <p className="hint layer-note">
+            <Layers size={15} />
+            {t('piece.layeredOver', { name: underneath.name })}
+          </p>
+        )}
+        {place === 'lookbook' && layerBase && (
+          <div className="layer-control">
+            {layers.length ? (
+              <label>
+                <Layers size={17} />
+                <span>{t('piece.layer')}</span>
+                <select
+                  aria-label={t('piece.layer')}
+                  value={wardrobe.outfit.outerwear ?? ''}
+                  disabled={busy || layerLocked}
+                  onChange={(e) => void select('outerwear', e.currentTarget.value || null)}
+                >
+                  <option value="">{t('piece.noLayer')}</option>
+                  {layers.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+                {layerLocked ? <LockKeyhole size={15} /> : <ChevronDown size={15} />}
+              </label>
+            ) : (
+              <button type="button" onClick={addLayer} disabled={busy}>
+                <Plus size={16} /> {t('piece.addLayer')}
+              </button>
+            )}
+          </div>
+        )}
         {wearHistory && (
           <button type="button" className="last-worn" onClick={() => visitDay(wearHistory.last)}>
             {t('piece.worn', {
@@ -281,14 +340,14 @@ export function PieceDetail({
           <Archive size={16} />
           {t('piece.archive')}
         </button>
-        {place === 'lookbook' && category === 'hat' && (
+        {place === 'lookbook' && optionalRow(category) && (
           <button
             type="button"
             className="button plain wide omit"
-            disabled={busy}
+            disabled={busy || (category === 'outerwear' && locked)}
             onClick={() => void wear(null)}
           >
-            {t('piece.noHat')}
+            {t(category === 'hat' ? 'piece.noHat' : 'piece.noLayer')}
           </button>
         )}
       </div>

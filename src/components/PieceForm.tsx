@@ -357,6 +357,7 @@ function PieceEntry({
           value={draft.style}
           change={(style) => setDraft({ ...draft, style })}
         />
+        {draft.category === 'outerwear' && <p className="hint full">{t('piece.layerHint')}</p>}
         {draft.category === 'dress' && <p className="hint full">{t('piece.dressHint')}</p>}
         <ColorFields
           showPalette={!showPhoto}
