@@ -497,7 +497,7 @@ export const en = {
     other: 'Include {count} saved looks made entirely from these pieces',
   },
   'export.info':
-    'Keep a smaller ZIP of these pieces, their tags and photos. Importing it adds new items only. Your settings and skin swatch stay here.',
+    'Keep a smaller ZIP of these pieces, their tags and photos. Importing it adds new items only. Your prices, settings and skin swatch stay here.',
   'export.preparing': 'Preparing ZIP…',
   'export.privacy': 'Keep this file private. For a complete backup, use Manage closet.',
   'export.title': 'Export pieces',
@@ -692,7 +692,8 @@ export const en = {
   'manage.license': 'GPLv3 only',
   'manage.local':
     'Your wardrobe lives in this browser. Download a backup before switching devices or clearing site data.',
-  'manage.privacy': 'The ZIP includes your uploaded photos. Keep it somewhere private.',
+  'manage.privacy':
+    'The ZIP includes your uploaded photos and any purchase prices. Keep it somewhere private.',
   'manage.restore': 'Restore backup',
   'manage.source': 'Source code',
   'manage.temporary': 'Storage is unavailable. Download a backup before closing this tab.',
@@ -887,6 +888,21 @@ export const en = {
   'piece.current': 'Wearing now',
   'piece.dress': 'This dress replaces the top and bottom in your look.',
   'piece.dressHint': 'A dress takes the place of both a top and a bottom.',
+  'price.optional': 'Purchase price (optional)',
+  'price.currency': 'Currency',
+  'price.amount': 'Amount',
+  'price.fix': 'Check the amount',
+  'price.integer': 'Enter a whole {currency} amount using up to 12 digits.',
+  'price.decimal': 'Use up to 10 digits and 2 decimal places, like 25.50 {currency}.',
+  'price.hint':
+    'Leave blank to remove the price. Full backups keep it. Exports of selected pieces leave it out.',
+  'price.purchase': 'Purchase price',
+  'price.perWear': 'Cost per wear',
+  'price.awaiting': 'Log a wear to calculate',
+  'price.each': '{cost} per wear',
+  'price.costs': 'Costs ({count})',
+  'price.compare':
+    'Purchase price divided by all confirmed wears. Each currency lists unworn pieces first, then the highest cost per wear.',
   'piece.edit': 'Edit piece',
   'piece.editHint':
     'Edits also update saved looks and calendar entries. Changing category keeps the original in those looks.',

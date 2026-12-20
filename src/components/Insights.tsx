@@ -4,10 +4,12 @@ import { dateLabel, type Wear } from '../domain/calendar'
 import { type Period, periods, wardrobeInsights } from '../domain/insights'
 import { categoryPlural } from '../domain/labels'
 import { planConflict } from '../domain/plan'
+import { rankCosts } from '../domain/price'
 import type { Category, Piece, Wardrobe } from '../domain/types'
 import { t } from '../i18n'
 import { Dialog } from './Dialog'
 import { Photo } from './Photo'
+import { CostNote } from './Price'
 
 interface Props {
   wardrobe: Wardrobe
@@ -33,7 +35,7 @@ function coverageLabel(count: number, total: number) {
 export function Insights({ wardrobe, today, history, close, view, plan, visit, lookbook }: Props) {
   const [period, setPeriod] = useState<Period>(30)
   const [category, setCategory] = useState<Category>()
-  const [list, setList] = useState<'worn' | 'unworn'>()
+  const [list, setList] = useState<'worn' | 'unworn' | 'costs'>()
   const [limit, setLimit] = useState(batch)
   const report = useMemo(
     () => wardrobeInsights(wardrobe, today, period, history),
@@ -44,10 +46,17 @@ export function Insights({ wardrobe, today, history, close, view, plan, visit, l
   const selected = byCategory.find((item) => item.category === category)
   const used = selected?.used ?? worn.length
   const available = selected?.total ?? total
-  const active = list ?? (used === available ? 'worn' : 'unworn')
-  const items = selected
-    ? report[active].filter((p) => p.category === selected.category)
-    : report[active]
+  const costs = useMemo(() => rankCosts(wardrobe.closet, history), [wardrobe.closet, history])
+  const selectedCosts = selected ? costs.filter((p) => p.category === selected.category) : costs
+  const active =
+    (list === 'costs' && !selectedCosts.length ? undefined : list) ??
+    (used === available ? 'worn' : 'unworn')
+  const items =
+    active === 'costs'
+      ? selectedCosts
+      : selected
+        ? report[active].filter((p) => p.category === selected.category)
+        : report[active]
   function filter(next?: Category) {
     setCategory(next)
     setList(undefined)
@@ -150,15 +159,29 @@ export function Insights({ wardrobe, today, history, close, view, plan, visit, l
                     : t('insights.most', { count: used })}
                 </button>
               ))}
+              {!!selectedCosts.length && (
+                <button
+                  type="button"
+                  aria-pressed={active === 'costs'}
+                  onClick={() => {
+                    setList('costs')
+                    setLimit(batch)
+                  }}
+                >
+                  {t('price.costs', { count: selectedCosts.length })}
+                </button>
+              )}
             </fieldset>
             <p className="hint insight-caption" role="status">
-              {active === 'worn'
-                ? items.length
-                  ? t('insights.frequent')
-                  : t('insights.noneWorn')
-                : items.length
-                  ? t('insights.forgotten')
-                  : t('insights.allWorn')}
+              {active === 'costs'
+                ? t('price.compare')
+                : active === 'worn'
+                  ? items.length
+                    ? t('insights.frequent')
+                    : t('insights.noneWorn')
+                  : items.length
+                    ? t('insights.forgotten')
+                    : t('insights.allWorn')}
             </p>
             <ul className="insight-list">
               {items.slice(0, limit).map((piece) => {
@@ -173,13 +196,20 @@ export function Insights({ wardrobe, today, history, close, view, plan, visit, l
                       <span>
                         <span className="insight-name">{piece.name}</span>
                         <span className="insight-history">
-                          {recent
-                            ? t('count.worn', { count: recent.count }) +
-                              ' · ' +
-                              dateLabel(recent.last)
-                            : last
-                              ? t('insights.last', { date: dateLabel(last, 'dated') })
-                              : t('closet.unworn')}
+                          {active === 'costs' && piece.price ? (
+                            <CostNote
+                              price={piece.price}
+                              count={history.get(piece.id)?.count ?? 0}
+                            />
+                          ) : recent ? (
+                            t('count.worn', { count: recent.count }) +
+                            ' · ' +
+                            dateLabel(recent.last)
+                          ) : last ? (
+                            t('insights.last', { date: dateLabel(last, 'dated') })
+                          ) : (
+                            t('closet.unworn')
+                          )}
                         </span>
                       </span>
                     </button>

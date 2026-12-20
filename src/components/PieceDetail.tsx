@@ -26,6 +26,7 @@ import { Dialog } from './Dialog'
 import { PersonalFabric } from './FabricNotes'
 import { Photo } from './Photo'
 import { FindShade } from './PieceSwatches'
+import { PieceCost } from './Price'
 import { SearchField } from './SearchField'
 
 interface DetailProps {
@@ -256,6 +257,7 @@ export function PieceDetail({
             <ArrowUpRight size={15} />
           </button>
         )}
+        {piece.price && <PieceCost price={piece.price} count={wearHistory?.count ?? 0} />}
         <DetailColors
           personalize={personalize}
           selectedSample={selectedSample}

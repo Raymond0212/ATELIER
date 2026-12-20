@@ -50,11 +50,13 @@ In **Lookbook**, tap **Wore today** to log the outfit on screen or **Mark worn**
 
 Use **Closet → Insights** to see how much of the active closet you wore in the last 30 days, 90 days or all time. Filter by category, see the most worn pieces or choose **Rediscover → Plan** to try a piece that has been sitting out. The totals follow changes to Calendar automatically.
 
+To track **Cost per wear**, enter a currency and amount under **Purchase price** when adding or editing a piece. Its details and **Closet → Insights → Costs** use all confirmed wears, even when you view a shorter period. Each currency is shown separately. Leave the amount blank to remove a price. Use zero for a gift.
+
 ## Keep your wardrobe private
 
 ATELIER starts empty and stores your wardrobe in this browser on this device. Once **Manage closet** shows **Available offline**, you can browse, match and edit without a connection. Download the optional cutout tool separately for offline background removal.
 
-**Back up before switching devices or clearing browser data.** Choose **Manage closet → Download backup** and keep the unencrypted ZIP private. Personal color preferences are included only if you opt in. Use **Restore backup** to bring your wardrobe to another device.
+**Back up before switching devices or clearing browser data.** Choose **Manage closet → Download backup** and keep the unencrypted ZIP private. Full backups include purchase prices. Exports of selected pieces omit prices, including in saved outfits. Personal color preferences are included only if you opt in. Use **Restore backup** to bring your wardrobe to another device.
 
 ## License
 

@@ -6,6 +6,14 @@ export function retainedLooks(state: Wardrobe) {
   return [...state.saved, ...state.calendar.map((day) => day.look)]
 }
 
+// Keep active records first for legacy ID migration. Include every stored
+// copy when validating, retaining photos and determining backup compatibility.
+export function* pieceRecords(state: Wardrobe) {
+  yield* state.closet
+  yield* state.archived ?? []
+  for (const look of retainedLooks(state)) yield* look.pieces
+}
+
 export function updateLinks(state: Wardrobe, update: (piece: Piece) => Piece) {
   const linked = (look: Look) => ({ ...look, pieces: look.pieces.map(update) })
   return {

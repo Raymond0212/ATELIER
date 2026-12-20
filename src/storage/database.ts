@@ -1,6 +1,6 @@
 import { type DBSchema, openDB } from 'idb'
 import { initial, studioPhotos } from '../domain/collection'
-import { retainedLooks } from '../domain/references'
+import { pieceRecords } from '../domain/references'
 import type { Wardrobe } from '../domain/types'
 import { LocalizedError } from '../i18n'
 import { isDamaged, parseSnapshot } from './schema'
@@ -19,11 +19,7 @@ const start: Snapshot = { revision: 0, wardrobe: initial }
 
 export function photoKeys(wardrobe: Wardrobe) {
   const keys = new Set<string>()
-  for (const piece of wardrobe.closet) if (piece.photo) keys.add(piece.photo)
-  for (const piece of wardrobe.archived ?? []) if (piece.photo) keys.add(piece.photo)
-  for (const look of retainedLooks(wardrobe)) {
-    for (const piece of look.pieces) if (piece.photo) keys.add(piece.photo)
-  }
+  for (const piece of pieceRecords(wardrobe)) if (piece.photo) keys.add(piece.photo)
   return keys
 }
 
