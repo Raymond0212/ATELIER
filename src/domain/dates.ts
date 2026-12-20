@@ -30,6 +30,11 @@ export function firstOpenDay(start: string, entries?: CalendarEntry[]) {
   return day
 }
 
+export function isWeekday(date: string) {
+  const day = civil(date).getUTCDay()
+  return day > 0 && day < 6
+}
+
 export function chooseWeek(date: string) {
   const index = (civil(date).getUTCDay() + 6) % 7
   return [...new Set(Array.from({ length: 7 }, (_, i) => dayOffset(date, i - index)))]

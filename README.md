@@ -52,6 +52,14 @@ To repeat a look, choose the destination day, then tap **Search calendar** above
 
 In **Lookbook**, tap **Wore today** to log the outfit on screen or **Mark worn** to confirm a matching plan. When another outfit is already on today’s calendar, **Review today** highlights the differences before you choose. You can undo a change or open **Logged today** to see the entry.
 
+## Plan a week
+
+Choose a start date in **Calendar → Plan a week**. The next seven days can include a weekend, cross a month or coincide with a packing list. Tap the date range to move the start. Existing plans and wear records stay put.
+
+**From closet** builds combinations using your current Lookbook preferences, locks and available pieces. **Saved looks** rotates your own bookmarks with their original settings. Neither option draws from laundry or the archive. Use the arrows to change one day. Choose **Weekdays** for Monday to Friday, or **Select none** to pick just a couple of days. Check the piece count before a trip.
+
+Confirm to save the checked days as plans. Undo removes the batch in one step. Nothing is marked worn or changed in Lookbook. If another window edits your wardrobe or the day changes, review the latest suggestions first.
+
 ## Put pieces in the wash
 
 Choose **Send to laundry** on a piece, on a worn calendar outfit, or use **Closet → Select → Wash** for a batch. Choose exactly what goes in. Washing releases the selected locks and pauses matching for these items. Your photos, saved looks and calendar remain available. Open **Closet → Laundry** to mark some or all clean, or **Check laundry** from a look that needs them. You can undo either change.

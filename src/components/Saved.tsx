@@ -40,7 +40,13 @@ export function lookTitle(look: Look) {
   return displayPiece(lead ?? look.pieces[0]).name
 }
 
-export function Pieces({ look, muted }: { look: Look; muted?: ReadonlySet<string> }) {
+export function Pieces({
+  look,
+  muted,
+}: {
+  look: Pick<Look, 'pieces'>
+  muted?: ReadonlySet<string>
+}) {
   return (
     <div className="saved-pieces">
       {look.pieces.map((piece) => (

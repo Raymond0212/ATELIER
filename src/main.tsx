@@ -29,6 +29,7 @@ import './styles/month.css'
 import './styles/history.css'
 import './styles/laundry.css'
 import './styles/packing.css'
+import './styles/week.css'
 import './styles/landscape.css'
 import './styles/chinese.css'
 

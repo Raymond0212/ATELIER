@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   CalendarDays,
+  CalendarRange,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -37,6 +38,7 @@ interface Props {
   wear: (look: Look) => Promise<void>
   wash: (items: Piece[]) => void
   packing: () => void
+  planWeek: () => void
   board: (look: Look) => void
 }
 
@@ -432,7 +434,16 @@ function OtherDays({
   )
 }
 
-export function Calendar({ calendar, wardrobe, wear, open, board, wash, packing }: Props) {
+export function Calendar({
+  calendar,
+  wardrobe,
+  wear,
+  open,
+  board,
+  wash,
+  packing,
+  planWeek,
+}: Props) {
   const { date, today, choice, stale, propose, busy } = calendar
   const [choosing, showChoices] = useState<'saved' | 'history'>()
   const root = useRef<HTMLDivElement>(null)
@@ -505,15 +516,30 @@ export function Calendar({ calendar, wardrobe, wear, open, board, wash, packing 
           </span>
         )}
       </div>
-      <button
-        type="button"
-        className="day-link packing-open"
-        disabled={busy || !!choice}
-        onClick={packing}
-      >
-        <Luggage size={18} />
-        {t('trip.title')}
-      </button>
+      <div className="calendar-tools">
+        {!!wardrobe.closet.length && (
+          <button
+            type="button"
+            className="day-link"
+            aria-haspopup="dialog"
+            disabled={busy || !!choice}
+            onClick={planWeek}
+          >
+            <CalendarRange size={17} />
+            {t('week.open')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="day-link"
+          aria-haspopup="dialog"
+          disabled={busy || !!choice}
+          onClick={packing}
+        >
+          <Luggage size={18} />
+          {t('trip.title')}
+        </button>
+      </div>
       <DayStrip days={days} calendar={calendar} />
       <div className="day-view" aria-busy={busy}>
         {stale ? (

@@ -149,12 +149,6 @@ function validReferences(state: Wardrobe) {
     pieces.set(item.id, item)
   }
   for (const look of retainedLooks(state)) {
-    const slots = new Set(look.pieces.map((item) => item.category))
-    if (
-      slots.size !== look.pieces.length ||
-      (slots.has('dress') && (slots.has('top') || slots.has('bottom')))
-    )
-      return false
     for (const item of look.pieces) {
       const existing = pieces.get(item.id)
       if (existing && !samePiece(existing, item) && !studioPhotos.has(item.id)) return false

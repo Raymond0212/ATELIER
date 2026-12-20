@@ -40,6 +40,12 @@ Locks, the current outfit type and deliberately omitted hats or outerwear constr
 
 Treat the percentage as a way to compare choices. Controlled experiments reported a preference for moderate coordination on average in [Gray et al., PLOS ONE](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0102772). They do not establish an ideal personal palette or validate the app’s numerical weights.
 
+### Weekly suggestions
+
+[Plan a week](../src/domain/week.ts) can mix dresses and separates when locks allow. **From closet** keeps the weather and tag filters above and prefers an exact requested style within each category when available. It tries up to seven less recently worn garments per base category and four per accessory or outerwear category. For each base it uses the outfit planner to find companions and alternatives. This keeps the work bounded on a phone. A lock fixes the garment. A hat or jacket left out in Lookbook stays out.
+
+**Saved looks** keeps the original combinations and preferences of compatible bookmarks. Both sources require available garments and respect locks. The planner accounts for existing dates and earlier suggestions in the preview, favoring distinct outfits and different tops or dresses on adjacent days. Frequency of use within the week and the existing match score break ties. Changing one day leaves the other suggestions alone. A small closet or fixed pieces can lead to repeats.
+
 ## Skin tone and clothing
 
 Start on **Lookbook → Skin tone**. This works even with an empty wardrobe. Choose one of 18 starting swatches, set a custom color or tap one to three evenly lit spots on your own photo. Use a magnified drag or keyboard arrows and Space. Check the result in daylight. Shadows, exposure, makeup and white balance can all affect a sample. [Research using photographed skin-tone standards](https://pmc.ncbi.nlm.nih.gov/articles/PMC10247498/) illustrates changes from camera angle and distance.

@@ -1,0 +1,187 @@
+.calendar-tools,
+.week-choice label,
+.week-arrows,
+.week-period,
+.week-source {
+  display: flex;
+  align-items: center;
+}
+.calendar-tools {
+  gap: clamp(12px, 4vw, 26px);
+}
+.calendar-tools .day-link {
+  margin: 0;
+}
+@media (max-width: 419px) {
+  .calendar-page {
+    column-gap: 9px;
+  }
+  .calendar-tools .day-link {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .calendar-tools {
+    gap: 12px;
+  }
+}
+@media (max-width: 389px) {
+  .calendar-tools .day-link svg {
+    display: none;
+  }
+}
+@media (max-width: 374px) {
+  .calendar-page .archive-heading h1 {
+    font-size: 32px;
+  }
+}
+.week-planner {
+  scroll-padding-block: 92px 100px;
+  overflow-wrap: anywhere;
+}
+.week-review {
+  padding: 9px var(--pad) 12px;
+}
+.week-period {
+  width: fit-content;
+  font-size: 21px;
+  color: var(--ink);
+  font-weight: 500;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 5px;
+  letter-spacing: -0.03em;
+}
+.week-source {
+  margin: 4px 0 12px;
+}
+.week-source button {
+  flex: 1;
+  min-height: 44px;
+  font-size: 14px;
+  background: var(--tile);
+}
+.week-source [aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+}
+.week-select {
+  margin-top: 5px;
+  flex-wrap: wrap;
+  gap: 0 clamp(12px, 4vw, 22px);
+}
+.week-select .text-tab {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.week-choices {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.week-choice,
+.week-kept {
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.week-kept {
+  background: var(--tile);
+  color: var(--quiet);
+  font-size: 13px;
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+.week-kept strong,
+.week-option strong,
+.week-save strong {
+  font-weight: 550;
+  color: var(--ink);
+}
+.week-kept svg {
+  color: #545837;
+}
+.week-choice {
+  padding: 3px 0 13px;
+}
+.week-choice label {
+  flex: 1;
+  cursor: pointer;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.week-choice input {
+  accent-color: var(--ink);
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.week-arrows {
+  margin-right: -10px;
+}
+.week-option {
+  display: grid;
+  grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.week-option .saved-pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
+  gap: 3px;
+  margin: 0;
+}
+.week-option .saved-pieces:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.week-option .saved-piece {
+  aspect-ratio: 1.3;
+  max-height: 84px;
+}
+.week-option strong,
+.week-save strong {
+  display: block;
+  margin-bottom: 3px;
+}
+.week-option .hint {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.week-choice[data-skipped="true"] .week-option .saved-pieces {
+  opacity: 0.45;
+}
+.week-save {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 12px var(--pad);
+  border-top: 1px solid var(--line);
+  background: white;
+}
+.week-save .button {
+  padding-inline: 16px;
+}
+@media (min-width: 580px) {
+  .sheet.week-planner {
+    width: min(92vw, 560px);
+  }
+}
+@media (max-width: 360px) {
+  .week-planner {
+    --pad: 16px;
+  }
+  .week-option .hint {
+    font-size: 12px;
+  }
+  .week-period {
+    font-size: 18px;
+  }
+}
