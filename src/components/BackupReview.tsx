@@ -7,9 +7,21 @@ import { type Merge, mergeBackup } from '../storage/merge'
 
 export type Preview = Awaited<ReturnType<typeof readBackup>> & { base: Wardrobe }
 
-function totals(active: number, archived: number, looks: number, days = 0) {
+export function hasWardrobeData(state: Wardrobe) {
+  return !!(
+    state.closet.length ||
+    state.archived?.length ||
+    state.laundry?.length ||
+    state.saved.length ||
+    state.profile ||
+    state.calendar?.length
+  )
+}
+
+function totals(active: number, archived: number, looks: number, days = 0, laundry = 0) {
   return [
     pieceCount(active),
+    laundry && t('laundry.total', { count: laundry }),
     archived && t('count.archived', { count: archived }),
     t('count.looks', { count: looks }),
     days && t('count.days', { count: days }),
@@ -23,6 +35,7 @@ export function counts(wardrobe: Wardrobe) {
     wardrobe.archived?.length ?? 0,
     wardrobe.saved.length,
     wardrobe.calendar?.length,
+    wardrobe.laundry?.length,
   )
 }
 
@@ -49,22 +62,21 @@ export function BackupReview({
 }: Props) {
   const { base, wardrobe, selection } = preview
   const changed = !busy && base !== current
-  const adding =
-    selection ||
-    (!!(
-      base.closet.length ||
-      base.archived?.length ||
-      base.saved.length ||
-      base.profile ||
-      base.calendar?.length
-    ) &&
-      !temporary)
+  const adding = selection || (hasWardrobeData(base) && !temporary)
   const additions = useMemo(
     () => (adding ? mergeBackup(base, preview) : null),
     [adding, base, preview],
   )
   const count = additions?.added
-  const hasNew = count && !!(count.active || count.archived || count.looks || additions?.daysAdded)
+  const hasNew =
+    count &&
+    !!(
+      count.active ||
+      count.archived ||
+      count.looks ||
+      additions?.daysAdded ||
+      additions?.laundryAdded
+    )
   return (
     <div className="review">
       <span className="eyebrow">{selection ? t('backup.selection') : t('backup.contents')}</span>
@@ -88,7 +100,13 @@ export function BackupReview({
           <span className="eyebrow">{t('backup.new')}</span>
           <strong>
             {hasNew
-              ? totals(count.active, count.archived, count.looks, additions.daysAdded)
+              ? totals(
+                  count.active,
+                  count.archived,
+                  count.looks,
+                  additions.daysAdded,
+                  additions.laundryAdded,
+                )
               : t('backup.noChanges')}
           </strong>
           {additions.daysSkipped > 0 && (

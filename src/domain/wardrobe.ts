@@ -2,7 +2,7 @@ import { isEarlierLook, studioPhotos } from './collection'
 import { samePiece, uniqueId } from './identity'
 import { bestFit, eligiblePieces } from './matching'
 import { canSave, compatible, conflicts, emptyOutfit, optionalRow, rowsFor } from './outfit'
-import { updateLinks } from './references'
+import { laundryInLook, updateLinks } from './references'
 import {
   type Category,
   categories,
@@ -157,13 +157,13 @@ export function restoreBookmark(state: Wardrobe, look: Look): Wardrobe | null {
       (item.pieces.length === look.pieces.length &&
         item.pieces.every((p) => look.pieces.some((piece) => p.id === piece.id))),
   )
-  const known = [...state.closet, ...(state.archived ?? [])]
+  const known = [...state.closet, ...(state.archived ?? []), ...(state.laundry ?? [])]
   if (duplicate || !look.pieces.every((p) => known.some((item) => samePiece(item, p)))) return null
   return { ...state, saved: [look, ...state.saved] }
 }
 
 export function wearLook(state: Wardrobe, look: Look): Wardrobe {
-  if (isEarlierLook(look)) return state
+  if (isEarlierLook(look) || laundryInLook(state, look).length) return state
   const outfit = emptyOutfit()
   for (const piece of look.pieces) outfit[piece.category] = piece.id
   const restored = look.pieces.filter((piece) => !state.closet.some((p) => p.id === piece.id))

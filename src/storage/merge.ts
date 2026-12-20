@@ -31,6 +31,7 @@ export function mergeBackup(local: Wardrobe, backup: Backup) {
   const unseen = (item: Piece) => !known.has(item.id) && !conflicts.has(item.id)
   const active = incoming.closet.filter(unseen)
   const archived = incoming.archived?.filter(unseen) ?? []
+  const laundry = incoming.laundry?.filter(unseen) ?? []
   const localLook = (look: Look) => ({
     ...look,
     pieces: look.pieces.map((p) => known.get(p.id) ?? p),
@@ -64,6 +65,7 @@ export function mergeBackup(local: Wardrobe, backup: Backup) {
     ...local,
     outfit,
     closet: [...active, ...local.closet],
+    laundry: laundry.length ? [...laundry, ...(local.laundry ?? [])] : local.laundry,
     archived: archived.length ? [...archived, ...(local.archived ?? [])] : local.archived,
     saved: [...looks, ...local.saved],
     calendar: days.length ? [...(local.calendar ?? []), ...days] : local.calendar,
@@ -77,6 +79,7 @@ export function mergeBackup(local: Wardrobe, backup: Backup) {
     photos,
     conflicts: conflicts.size,
     daysAdded: days.length,
+    laundryAdded: laundry.length,
     daysSkipped: (incoming.calendar?.length ?? 0) - days.length,
     added: { active: active.length, archived: archived.length, looks: looks.length },
   }

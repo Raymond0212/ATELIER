@@ -11,7 +11,17 @@ export function retainedLooks(state: Wardrobe) {
 export function* pieceRecords(state: Wardrobe) {
   yield* state.closet
   yield* state.archived ?? []
+  yield* state.laundry ?? []
   for (const look of retainedLooks(state)) yield* look.pieces
+}
+
+export function laundryInLook(state: Wardrobe, look: Look) {
+  return state.laundry?.filter((item) => look.pieces.some((p) => p.id === item.id)) ?? []
+}
+
+// Washing temporarily changes availability, not ownership or wear history.
+export function everydayPieces(state: Wardrobe) {
+  return state.laundry?.length ? [...state.closet, ...state.laundry] : state.closet
 }
 
 export function updateLinks(state: Wardrobe, update: (piece: Piece) => Piece) {

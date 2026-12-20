@@ -5,6 +5,7 @@ import { type Period, periods, wardrobeInsights } from '../domain/insights'
 import { categoryPlural } from '../domain/labels'
 import { planConflict } from '../domain/plan'
 import { rankCosts } from '../domain/price'
+import { everydayPieces } from '../domain/references'
 import type { Category, Piece, Wardrobe } from '../domain/types'
 import { t } from '../i18n'
 import { Dialog } from './Dialog'
@@ -16,6 +17,7 @@ interface Props {
   today: string
   history: ReadonlyMap<string, Wear>
   close: () => void
+  clean: (piece: Piece) => void
   view: (piece: Piece) => void
   plan: (piece: Piece) => void
   visit: (date: string) => void
@@ -32,7 +34,17 @@ function coverageLabel(count: number, total: number) {
   return `${percent}%`
 }
 
-export function Insights({ wardrobe, today, history, close, view, plan, visit, lookbook }: Props) {
+export function Insights({
+  wardrobe,
+  today,
+  history,
+  close,
+  view,
+  plan,
+  visit,
+  lookbook,
+  clean,
+}: Props) {
   const [period, setPeriod] = useState<Period>(30)
   const [category, setCategory] = useState<Category>()
   const [list, setList] = useState<'worn' | 'unworn' | 'costs'>()
@@ -46,7 +58,8 @@ export function Insights({ wardrobe, today, history, close, view, plan, visit, l
   const selected = byCategory.find((item) => item.category === category)
   const used = selected?.used ?? worn.length
   const available = selected?.total ?? total
-  const costs = useMemo(() => rankCosts(wardrobe.closet, history), [wardrobe.closet, history])
+  const laundry = useMemo(() => new Set(wardrobe.laundry?.map((p) => p.id)), [wardrobe.laundry])
+  const costs = useMemo(() => rankCosts(everydayPieces(wardrobe), history), [wardrobe, history])
   const selectedCosts = selected ? costs.filter((p) => p.category === selected.category) : costs
   const active =
     (list === 'costs' && !selectedCosts.length ? undefined : list) ??
@@ -185,16 +198,22 @@ export function Insights({ wardrobe, today, history, close, view, plan, visit, l
             </p>
             <ul className="insight-list">
               {items.slice(0, limit).map((piece) => {
+                const pending = laundry.has(piece.id)
                 const recent = wears.get(piece.id)
                 const last = history.get(piece.id)?.last
                 return (
                   <li key={piece.id} className="insight-piece">
-                    <button type="button" className="insight-detail" onClick={() => view(piece)}>
+                    <button
+                      type="button"
+                      className="insight-detail"
+                      onClick={() => (pending ? clean(piece) : view(piece))}
+                    >
                       <span className="insight-thumb" aria-hidden="true">
                         <Photo lazy piece={piece} />
                       </span>
                       <span>
                         <span className="insight-name">{piece.name}</span>
+                        {pending && <span className="laundry-badge">{t('laundry.pending')}</span>}
                         <span className="insight-history">
                           {active === 'costs' && piece.price ? (
                             <CostNote
@@ -213,7 +232,7 @@ export function Insights({ wardrobe, today, history, close, view, plan, visit, l
                         </span>
                       </span>
                     </button>
-                    {total > 1 && !planConflict(wardrobe, piece) && (
+                    {!pending && wardrobe.closet.length > 1 && !planConflict(wardrobe, piece) && (
                       <button
                         type="button"
                         className="insight-plan"

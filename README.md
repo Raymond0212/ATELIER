@@ -48,7 +48,13 @@ Bookmark a favorite in **Saved** or pick a date in **Calendar**. Planning Friday
 
 In **Lookbook**, tap **Wore today** to log the outfit on screen or **Mark worn** to confirm a matching plan. When another outfit is already on today’s calendar, **Review today** highlights the differences before you choose. You can undo a change or open **Logged today** to see the entry.
 
-Use **Closet → Insights** to see how much of the active closet you wore in the last 30 days, 90 days or all time. Filter by category, see the most worn pieces or choose **Rediscover → Plan** to try a piece that has been sitting out. The totals follow changes to Calendar automatically.
+## Put pieces in the wash
+
+Choose **Send to laundry** on a piece, on a worn calendar outfit, or use **Closet → Select → Wash** for a batch. Choose exactly what goes in. Washing releases the selected locks and pauses matching for these items. Your photos, saved looks and calendar remain available. Open **Closet → Laundry** to mark some or all clean, or **Check laundry** from a look that needs them. You can undo either change.
+
+## Learn from your wardrobe
+
+Use **Closet → Insights** to see how much of the closet (including laundry, excluding archives) you wore in the last 30 days, 90 days or all time. Filter by category, see the most worn pieces or choose **Rediscover → Plan** to try a piece that has been sitting out. The totals follow changes to Calendar automatically.
 
 To track **Cost per wear**, enter a currency and amount under **Purchase price** when adding or editing a piece. Its details and **Closet → Insights → Costs** use all confirmed wears, even when you view a shorter period. Each currency is shown separately. Leave the amount blank to remove a price. Use zero for a gift.
 

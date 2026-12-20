@@ -8,6 +8,7 @@ import {
   LockKeyhole,
   Plus,
   Trash2,
+  WashingMachine,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { canSuggest, rankSwaps } from '../domain/advice'
@@ -47,6 +48,7 @@ interface DetailProps {
   addLayer: () => void
   remove: () => void
   archive: () => void
+  wash: () => void
   error: string
 }
 
@@ -155,6 +157,7 @@ export function PieceDetail({
   visitDay,
   remove,
   archive,
+  wash,
   error,
 }: DetailProps) {
   const [comparing, setComparing] = useState(false)
@@ -333,15 +336,21 @@ export function PieceDetail({
             <Trash2 size={17} />
           </button>
         </div>
-        <button
-          className="button plain archive-piece"
-          type="button"
-          onClick={archive}
-          disabled={busy}
-        >
-          <Archive size={16} />
-          {t('piece.archive')}
-        </button>
+        <div className="piece-care">
+          <button type="button" className="button plain" disabled={busy} onClick={wash}>
+            <WashingMachine size={16} />
+            {t('laundry.send')}
+          </button>
+          <button
+            className="button plain archive-piece"
+            type="button"
+            onClick={archive}
+            disabled={busy}
+          >
+            <Archive size={16} />
+            {t('piece.archive')}
+          </button>
+        </div>
         {place === 'lookbook' && optionalRow(category) && (
           <button
             type="button"

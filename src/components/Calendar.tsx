@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Expand,
   Trash2,
+  WashingMachine,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { chooseWeek, currentLook, dateLabel, dayOffset, validDay } from '../domain/calendar'
@@ -13,8 +14,9 @@ import { isEarlierLook } from '../domain/collection'
 import { labelFor, term, weatherLabel } from '../domain/labels'
 import { explainPalette } from '../domain/palette'
 import { planLabel } from '../domain/plan'
+import { laundryInLook } from '../domain/references'
 import { lookSearch } from '../domain/search'
-import type { CalendarEntry, Look, Wardrobe } from '../domain/types'
+import type { CalendarEntry, Look, Piece, Wardrobe } from '../domain/types'
 import { t } from '../i18n'
 import { Dialog } from './Dialog'
 import { OutfitPalette } from './OutfitPalette'
@@ -29,6 +31,7 @@ interface Props {
   calendar: CalendarState
   open: () => void
   wear: (look: Look) => Promise<void>
+  wash: (items: Piece[]) => void
   board: (look: Look) => void
 }
 
@@ -197,6 +200,7 @@ function DayActions({
   canChoose,
   pick,
   missing,
+  pending,
   wear,
 }: {
   calendar: CalendarState
@@ -205,6 +209,7 @@ function DayActions({
   canChoose: boolean
   pick: () => void
   missing: number
+  pending: boolean
   wear: Props['wear']
 }) {
   const { date, today, busy, choice, commit, propose } = calendar
@@ -302,7 +307,11 @@ function DayActions({
               disabled={disabled}
               onClick={() => void open()}
             >
-              {missing ? t('calendar.restoreOpen') : t('calendar.open')}
+              {pending
+                ? t('laundry.check')
+                : missing
+                  ? t('calendar.restoreOpen')
+                  : t('calendar.open')}
             </button>
           </div>
           <div className="day-changes">
@@ -389,7 +398,7 @@ function OtherDays({ days, calendar }: { days: CalendarEntry[]; calendar: Calend
   )
 }
 
-export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
+export function Calendar({ calendar, wardrobe, wear, open, board, wash }: Props) {
   const { date, today, choice, stale, propose, busy } = calendar
   const [choosing, showChoices] = useState(false)
   const days = useMemo(
@@ -402,8 +411,9 @@ export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
   const worn = thisWeek.filter((day) => day.status === 'worn').length
   const current = useMemo(() => currentLook(wardrobe), [wardrobe])
   const look = choice ?? entry?.look ?? current
-  const missing =
-    look?.pieces.filter((p) => !wardrobe.closet.some((active) => active.id === p.id)).length ?? 0
+  const pending = look ? laundryInLook(wardrobe, look) : []
+  const active = look?.pieces.filter((p) => wardrobe.closet.some((item) => p.id === item.id)) ?? []
+  const missing = (look?.pieces.length ?? 0) - active.length - pending.length
   const displayDate =
     date === today
       ? t('calendar.today')
@@ -478,6 +488,11 @@ export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
             <OutfitPalette pieces={look.pieces} />
             {context && <p className="day-context">{context}</p>}
             <p className="hint day-pieces">{look.pieces.map((p) => p.name).join(' · ')}</p>
+            {pending.length > 0 && (
+              <p className="hint day-note">
+                {t('laundry.inLook', { pieces: pending.map((p) => p.name).join(' · ') })}
+              </p>
+            )}
             {missing > 0 && (
               <p className="hint day-note">{t('calendar.missing', { count: missing })}</p>
             )}
@@ -489,10 +504,22 @@ export function Calendar({ calendar, wardrobe, wear, open, board }: Props) {
               entry={entry}
               look={look}
               missing={missing}
+              pending={!!pending.length}
               wear={wear}
               canChoose={!!saved.length || (!!entry && !!current)}
               pick={() => showChoices(true)}
             />
+            {entry?.status === 'worn' && !choice && active.length > 0 && (
+              <button
+                type="button"
+                className="day-link day-wash"
+                disabled={calendar.busy}
+                onClick={() => wash(active)}
+              >
+                <WashingMachine size={16} />
+                {t('laundry.send')}
+              </button>
+            )}
           </article>
         ) : (
           <div className="empty calendar-empty">
