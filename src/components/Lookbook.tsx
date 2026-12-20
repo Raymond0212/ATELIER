@@ -12,7 +12,7 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react'
-import { type CSSProperties, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react'
 import type { Lesson } from '../domain/harmony'
 import { labelFor, weatherLabel, weatherName } from '../domain/labels'
 import { bestFit, match, shuffle } from '../domain/matching'
@@ -89,6 +89,7 @@ function Filters({
 }
 
 interface Props {
+  today: ReactNode
   wardrobe: Wardrobe
   explain: boolean
   setExplain: (value: boolean) => void
@@ -109,6 +110,7 @@ interface Props {
 
 export function Lookbook({
   wardrobe: latest,
+  today,
   committed,
   write,
   view,
@@ -253,10 +255,13 @@ export function Lookbook({
               onClick={plan}
               aria-label={context ? t('plan.withContext', { context }) : t('plan.title')}
             >
-              <CalendarDays size={15} /> <span>{context || t('plan.title')}</span>
+              <CalendarDays size={15} />{' '}
+              <span className="today-full">{context || t('plan.title')}</span>
+              <span className="today-short">{t('today.planShort')}</span>
               <ChevronRight size={12} />
             </button>
           )}
+          {today}
         </div>
       </div>
       <div
