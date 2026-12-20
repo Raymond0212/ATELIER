@@ -11,7 +11,13 @@ import { recoverWardrobe } from '../storage/database'
 import type { Merge } from '../storage/merge'
 import { useStorage, type Write } from '../storage/session'
 import { AppUpdates, OfflineBadge } from './AppUpdates'
-import { BackupReview, ConfirmReplacement, counts, type Preview } from './BackupReview'
+import {
+  BackupReview,
+  ConfirmReplacement,
+  counts,
+  hasWardrobeData,
+  type Preview,
+} from './BackupReview'
 import { Dialog } from './Dialog'
 import { LanguagePicker } from './LanguagePicker'
 import { MyColorsLink } from './MyColors'
@@ -145,15 +151,7 @@ export function ManageCloset({
             }}
             replace={(backup) => {
               const { base } = backup
-              if (
-                damaged ||
-                base.closet.length ||
-                base.archived?.length ||
-                base.saved.length ||
-                base.calendar?.length ||
-                base.profile
-              )
-                setConfirm(true)
+              if (damaged || hasWardrobeData(base)) setConfirm(true)
               else replace(backup)
             }}
             merge={(additions) => void run(t('backup.adding'), () => merge(additions))}

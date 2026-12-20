@@ -93,21 +93,37 @@ export function FirstPiece({
   onFiles,
   manual,
   archived,
-}: Pick<CaptureProps, 'onFiles'> & { manual: () => void; archived?: () => void }) {
+  laundry,
+}: Pick<CaptureProps, 'onFiles'> & {
+  manual: () => void
+  archived?: () => void
+  laundry?: () => void
+}) {
   return (
     <section className="welcome">
       <SwatchBook />
       <div className="welcome-copy">
         <span className="eyebrow">{t('welcome.eyebrow')}</span>
-        {archived ? (
+        {archived || laundry ? (
           <>
             <h1>
               <Emphasis text={t('welcome.bring')} />
             </h1>
-            <p>{t('welcome.archived')}</p>
-            <button className="button solid wide" type="button" onClick={archived}>
-              {t('welcome.viewArchive')}
-            </button>
+            <p>{t(laundry ? 'laundry.empty' : 'welcome.archived')}</p>
+            {laundry && (
+              <button className="button solid wide" type="button" onClick={laundry}>
+                {t('laundry.view')}
+              </button>
+            )}
+            {archived && (
+              <button
+                className={laundry ? 'button plain wide' : 'button solid wide'}
+                type="button"
+                onClick={archived}
+              >
+                {t('welcome.viewArchive')}
+              </button>
+            )}
             <button className="button manual-entry" type="button" onClick={manual}>
               {t('welcome.add')}
             </button>

@@ -9,6 +9,7 @@ import { Editorial, EditPreview } from './components/Editorial'
 import { EditPhotos } from './components/EditPhotos'
 import { ExportSelection } from './components/ExportSelection'
 import { Insights } from './components/Insights'
+import { Laundry } from './components/Laundry'
 import { Lookbook } from './components/Lookbook'
 import { ManageCloset } from './components/ManageCloset'
 import { MyColors, MyColorsLink } from './components/MyColors'
@@ -26,9 +27,10 @@ import { isEarlierLook } from './domain/collection'
 import { guideIndex } from './domain/guides'
 import type { Lesson } from './domain/harmony'
 import { samePiece } from './domain/identity'
-import type { Organize } from './domain/organize'
+import type { LaundryOperation, Organize } from './domain/organize'
 import { applyPairing, type Pairing } from './domain/pairings'
 import { explainPalette } from './domain/palette'
+import { laundryInLook } from './domain/references'
 import { defaultFilter, reveal } from './domain/search'
 import { recordToday, type TodayChoice, todayAction } from './domain/today'
 import type { CalendarEntry, Category, Look, Piece, Wardrobe } from './domain/types'
@@ -56,6 +58,7 @@ type Overlay =
   | { kind: 'photos'; items: Piece[] }
   | { kind: 'plan'; piece?: Piece }
   | { kind: 'insights' }
+  | { kind: 'laundry'; operation: LaundryOperation; items: Piece[] }
   | { kind: 'board'; saved?: Look }
   | { kind: 'today'; base: Wardrobe; previous: CalendarEntry; current: Look }
   | { kind: 'delete'; piece: Piece }
@@ -145,7 +148,7 @@ export function App({ session }: { session: Session }) {
       setFilter((current) => ({ ...current, sort: 'newest' }))
   }, [filter.sort, order])
   const storedLooks = committed.saved
-  const { closet, saved, archived = [] } = wardrobe
+  const { closet, saved, archived = [], laundry = [] } = wardrobe
   // A second tab can archive a piece while the explanation is open.
   // Retire that sheet so it cannot reappear on a later undo.
   useEffect(() => {
@@ -193,6 +196,12 @@ export function App({ session }: { session: Session }) {
   }
   function review(operation: Organize['kind'], items: Piece[]) {
     setOverlay({ kind: 'organize', operation, items })
+  }
+  function wash(items: Piece[]) {
+    setOverlay({ kind: 'laundry', operation: 'wash', items })
+  }
+  function clean(items: Piece[]) {
+    setOverlay({ kind: 'laundry', operation: 'clean', items })
   }
   async function organize(next: Wardrobe, label: () => string) {
     if (!(await write(next))) return false
@@ -301,7 +310,10 @@ export function App({ session }: { session: Session }) {
     return false
   }
   async function wear(look: Look) {
-    if (await write(wearLook(wardrobe, look))) {
+    const pending = laundryInLook(wardrobe, look)
+    if (pending.length) return clean(pending)
+    const next = wearLook(wardrobe, look)
+    if (next !== wardrobe && (await write(next))) {
       navigate('lookbook')
       notify(() => t('notice.ready'))
     }
@@ -397,6 +409,7 @@ export function App({ session }: { session: Session }) {
       <main ref={main}>
         {page === 'lookbook' && !closet.length && (
           <FirstPiece
+            laundry={laundry.length ? () => clean(laundry) : undefined}
             manual={() => add('top')}
             archived={
               archived.length
@@ -440,6 +453,9 @@ export function App({ session }: { session: Session }) {
         )}
         {page === 'closet' && (
           <Closet
+            laundryCount={laundry.length}
+            clean={() => clean(laundry)}
+            wash={wash}
             insights={() => setOverlay({ kind: 'insights' })}
             order={order}
             personalize={() => personalize(null)}
@@ -474,6 +490,7 @@ export function App({ session }: { session: Session }) {
         )}
         {page === 'calendar' && (
           <Calendar
+            wash={wash}
             wardrobe={wardrobe}
             calendar={calendar}
             open={() => navigate('lookbook')}
@@ -583,6 +600,16 @@ export function App({ session }: { session: Session }) {
           }}
         />
       )}
+      {overlay?.kind === 'laundry' && (
+        <Laundry
+          wardrobe={wardrobe}
+          items={overlay.items}
+          operation={overlay.operation}
+          error={error}
+          commit={organize}
+          close={close}
+        />
+      )}
       {overlay?.kind === 'organize' && (
         <OrganizeDialog
           operation={overlay.operation}
@@ -595,6 +622,7 @@ export function App({ session }: { session: Session }) {
       )}
       {overlay?.kind === 'insights' && (
         <Insights
+          clean={(piece) => clean([piece])}
           wardrobe={wardrobe}
           history={order.wears}
           today={calendar.today}
@@ -769,6 +797,7 @@ export function App({ session }: { session: Session }) {
           plan={() => setOverlay({ kind: 'plan', piece: overlay.piece })}
           choose={selectPiece}
           addLayer={() => add('outerwear')}
+          wash={() => wash([overlay.piece])}
           archive={() => review('archive', [overlay.piece])}
           remove={() => setOverlay({ kind: 'delete', piece: overlay.piece })}
         />

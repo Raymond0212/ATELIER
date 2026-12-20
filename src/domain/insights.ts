@@ -1,11 +1,12 @@
 import { dayOffset, type Wear, wearStats } from './calendar'
+import { everydayPieces } from './references'
 import { categories, type Piece, type Wardrobe } from './types'
 
 export const periods = [30, 90, 'all'] as const
 export type Period = (typeof periods)[number]
 
 // Logged days belong to the calendar, even if a garment has since left the
-// closet. The coverage denominator and both lists refer to today's active pieces.
+// closet. The coverage denominator and both lists refer to the closet including laundry.
 export function wardrobeInsights(
   state: Wardrobe,
   today: string,
@@ -24,7 +25,7 @@ export function wardrobeInsights(
   const worn: Piece[] = []
   const unworn: Piece[] = []
   const counts = new Map(categories.map((category) => [category, { category, used: 0, total: 0 }]))
-  for (const piece of state.closet) {
+  for (const piece of everydayPieces(state)) {
     const entry = counts.get(piece.category)
     if (!entry) continue
     entry.total++

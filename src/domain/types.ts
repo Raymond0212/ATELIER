@@ -67,5 +67,6 @@ export interface Wardrobe extends Selection {
   calendar?: CalendarEntry[]
   closet: Piece[]
   archived?: Piece[]
+  laundry?: Piece[]
   saved: Look[]
 }

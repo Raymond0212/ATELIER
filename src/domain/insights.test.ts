@@ -59,6 +59,13 @@ describe('Wardrobe insights', () => {
     expect(insights(state, 30).unworn.at(-1)?.id).toBe('owned-c2')
     expect(owned.closet[2].id).toBe('owned-c1')
   })
+  it('keeps coverage stable while an owned garment is in laundry', () => {
+    const clean = insights(state, 30)
+    const dirty = insights(organize(state, [owned.closet[2]], { kind: 'wash' }), 30)
+    expect(dirty.byCategory).toEqual(clean.byCategory)
+    expect(dirty.worn).toHaveLength(clean.worn.length)
+    expect(dirty.worn.find((p) => p.id === owned.closet[2].id)).toBeDefined()
+  })
   it('keeps day totals when an item leaves the active closet, and handles an empty wardrobe', () => {
     const archived = organize(state, [owned.closet[2]], { kind: 'archive' })
     const current = insights(archived, 30)

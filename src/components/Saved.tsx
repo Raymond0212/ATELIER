@@ -4,6 +4,7 @@ import { isEarlierLook, isSample } from '../domain/collection'
 import { pieceCount } from '../domain/labels'
 import { match } from '../domain/matching'
 import { planLabel } from '../domain/plan'
+import { laundryInLook } from '../domain/references'
 import { lookSearch } from '../domain/search'
 import type { Look, Piece, Wardrobe } from '../domain/types'
 import { t } from '../i18n'
@@ -77,6 +78,7 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
     const look = previewOnly ? { ...original, pieces: original.pieces.map(displayPiece) } : original
     const title = lookTitle(look)
     const score = match(look.pieces, look.preferences, wardrobe.profile)
+    const pending = laundryInLook(wardrobe, look)
     const missing = look.pieces.filter((piece) => !wardrobe.closet.some((p) => p.id === piece.id))
     return (
       <article key={look.id} className="look">
@@ -147,13 +149,19 @@ export function Saved({ wardrobe, wear, forget, rename, explore, board, schedule
         <OutfitPalette pieces={look.pieces} />
         <div className="look-footer">
           <p>
-            {missing.length && !previewOnly
-              ? t('saved.restore', { count: missing.length })
-              : look.pieces.map((p) => p.name).join(' · ')}
+            {pending.length && !previewOnly
+              ? t('laundry.inLook', { pieces: pending.map((p) => p.name).join(' · ') })
+              : missing.length && !previewOnly
+                ? t('saved.restore', { count: missing.length })
+                : look.pieces.map((p) => p.name).join(' · ')}
           </p>
           {!previewOnly && (
             <button type="button" className="wear-link eyebrow" onClick={() => wear(look)}>
-              {missing.length ? t('saved.restoreWear') : t('saved.wear')}
+              {pending.length
+                ? t('laundry.check')
+                : missing.length
+                  ? t('saved.restoreWear')
+                  : t('saved.wear')}
               <ArrowRight size={16} />
             </button>
           )}

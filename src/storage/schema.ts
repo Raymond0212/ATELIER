@@ -72,6 +72,7 @@ const data = v.object({
   ),
   closet: v.array(piece),
   archived: v.optional(v.array(piece)),
+  laundry: v.optional(v.array(piece)),
   saved: v.array(look),
   calendar: v.optional(
     v.array(
@@ -124,7 +125,7 @@ function validReferences(state: Wardrobe) {
     const id = state.outfit[slot]
     if (id === null ? state.locks.includes(slot) : pieces.get(id)?.category !== slot) return false
   }
-  for (const item of state.archived ?? []) {
+  for (const item of [...(state.archived ?? []), ...(state.laundry ?? [])]) {
     if (pieces.has(item.id) || isSample(item)) return false
     pieces.set(item.id, item)
   }

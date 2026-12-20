@@ -24,6 +24,7 @@ import './styles/color-card.css'
 import './styles/updates.css'
 import './styles/board.css'
 import './styles/calendar.css'
+import './styles/laundry.css'
 import './styles/landscape.css'
 import './styles/chinese.css'
 

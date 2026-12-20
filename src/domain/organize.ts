@@ -1,6 +1,6 @@
 import { samePiece } from './identity'
 import { eligiblePieces } from './matching'
-import { compatible } from './outfit'
+import { compatible, optionalRow } from './outfit'
 import { updateLinks } from './references'
 import { categories, occasions, type Piece, seasons, type Wardrobe } from './types'
 import { replaceMissingBase } from './wardrobe'
@@ -46,20 +46,28 @@ function applyTags(state: Wardrobe, items: Piece[], action: Extract<Organize, { 
   }
 }
 
-export function organize(state: Wardrobe, items: Piece[], action: Organize): Wardrobe {
+export type LaundryOperation = 'wash' | 'clean'
+export function organize(
+  state: Wardrobe,
+  items: Piece[],
+  action: Organize | { kind: LaundryOperation },
+): Wardrobe {
   const archived = state.archived ?? []
-  const source = action.kind === 'restore' ? archived : state.closet
+  const laundry = state.laundry ?? []
+  const source =
+    action.kind === 'restore' ? archived : action.kind === 'clean' ? laundry : state.closet
   if (!selectionCurrent(source, items)) return state
   if (action.kind === 'tags') return applyTags(state, items, action)
   const ids = new Set(items.map((item) => item.id))
   const moving = source.filter((p) => ids.has(p.id))
   const remaining = source.filter((p) => !ids.has(p.id))
   const outfit = { ...state.outfit }
-  if (action.kind === 'restore') {
+  if (action.kind === 'restore' || action.kind === 'clean') {
     // Returning a piece must not replace an outfit the wearer has chosen.
     for (const slot of categories) {
       if (
         compatible(outfit, slot) &&
+        (action.kind !== 'clean' || !state.closet.length || !optionalRow(slot)) &&
         !outfit[slot] &&
         !state.closet.some((p) => p.category === slot)
       ) {
@@ -67,7 +75,11 @@ export function organize(state: Wardrobe, items: Piece[], action: Organize): War
         outfit[slot] = eligiblePieces(options, state.preferences)[0]?.id ?? null
       }
     }
-    return { ...state, archived: remaining, closet: [...moving, ...state.closet], outfit }
+    const returned =
+      action.kind === 'restore'
+        ? { archived: remaining }
+        : { laundry: remaining.length ? remaining : undefined }
+    return { ...state, ...returned, closet: [...moving, ...state.closet], outfit }
   }
   for (const slot of categories) {
     const id = outfit[slot]
@@ -77,8 +89,12 @@ export function organize(state: Wardrobe, items: Piece[], action: Organize): War
     }
   }
   const locks = state.locks.filter((slot) => outfit[slot] === state.outfit[slot])
+  const destination =
+    action.kind === 'wash'
+      ? { laundry: [...moving, ...laundry] }
+      : { archived: [...moving, ...archived] }
   return replaceMissingBase(
-    { ...state, closet: remaining, archived: [...moving, ...archived], outfit, locks },
+    { ...state, closet: remaining, ...destination, outfit, locks },
     state.outfit,
   )
 }
