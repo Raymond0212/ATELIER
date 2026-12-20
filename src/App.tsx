@@ -8,6 +8,7 @@ import { Dialog } from './components/Dialog'
 import { Editorial, EditPreview } from './components/Editorial'
 import { EditPhotos } from './components/EditPhotos'
 import { ExportSelection } from './components/ExportSelection'
+import { Insights } from './components/Insights'
 import { Lookbook } from './components/Lookbook'
 import { ManageCloset } from './components/ManageCloset'
 import { MyColors, MyColorsLink } from './components/MyColors'
@@ -54,6 +55,7 @@ type Overlay =
   | { kind: 'form'; category: Category; piece?: Piece; files?: File[] }
   | { kind: 'photos'; items: Piece[] }
   | { kind: 'plan'; piece?: Piece }
+  | { kind: 'insights' }
   | { kind: 'board'; saved?: Look }
   | { kind: 'today'; base: Wardrobe; previous: CalendarEntry; current: Look }
   | { kind: 'delete'; piece: Piece }
@@ -438,6 +440,7 @@ export function App({ session }: { session: Session }) {
         )}
         {page === 'closet' && (
           <Closet
+            insights={() => setOverlay({ kind: 'insights' })}
             order={order}
             personalize={() => personalize(null)}
             pieces={browsingArchive ? archived : closet}
@@ -588,6 +591,21 @@ export function App({ session }: { session: Session }) {
           commit={organize}
           close={close}
           error={error}
+        />
+      )}
+      {overlay?.kind === 'insights' && (
+        <Insights
+          wardrobe={wardrobe}
+          history={order.wears}
+          today={calendar.today}
+          close={close}
+          view={view}
+          lookbook={() => navigate('lookbook')}
+          visit={(date) => {
+            calendar.select(date)
+            navigate('calendar')
+          }}
+          plan={(piece) => setOverlay({ kind: 'plan', piece })}
         />
       )}
       {overlay?.kind === 'manage' && (

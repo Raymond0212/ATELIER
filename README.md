@@ -48,6 +48,8 @@ Bookmark a favorite in **Saved** or pick a date in **Calendar**. Planning Friday
 
 In **Lookbook**, tap **Wore today** to log the outfit on screen or **Mark worn** to confirm a matching plan. When another outfit is already on today’s calendar, **Review today** highlights the differences before you choose. You can undo a change or open **Logged today** to see the entry.
 
+Use **Closet → Insights** to see how much of the active closet you wore in the last 30 days, 90 days or all time. Filter by category, see the most worn pieces or choose **Rediscover → Plan** to try a piece that has been sitting out. The totals follow changes to Calendar automatically.
+
 ## Keep your wardrobe private
 
 ATELIER starts empty and stores your wardrobe in this browser on this device. Once **Manage closet** shows **Available offline**, you can browse, match and edit without a connection. Download the optional cutout tool separately for offline background removal.
