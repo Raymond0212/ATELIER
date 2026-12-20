@@ -113,7 +113,10 @@ export function App({ session }: { session: Session }) {
       window.clearTimeout(timer.current)
     }
   }, [notify, session.temporary])
-  const { wardrobe, committed, writing, write, error, clearError } = useWardrobe(session, notify)
+  const { wardrobe, revision, committed, writing, write, error, clearError } = useWardrobe(
+    session,
+    notify,
+  )
   useUnloadWarning(
     writing || (session.temporary && !session.damaged && committed !== session.snapshot.wardrobe),
   )
@@ -676,6 +679,7 @@ export function App({ session }: { session: Session }) {
       )}
       {overlay?.kind === 'manage' && (
         <ManageCloset
+          revision={revision}
           version={version}
           personalize={() => personalize({ kind: 'manage' })}
           wardrobe={wardrobe}

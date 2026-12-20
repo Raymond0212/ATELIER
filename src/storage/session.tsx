@@ -188,6 +188,7 @@ export function useWardrobe(
   }
   return {
     wardrobe: snapshot.wardrobe,
+    revision: snapshot.revision,
     committed: stored.wardrobe,
     writing: writes > 0,
     write,

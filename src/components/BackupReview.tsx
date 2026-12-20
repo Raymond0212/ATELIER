@@ -5,7 +5,10 @@ import { t } from '../i18n'
 import type { readBackup } from '../storage/backup'
 import { type Merge, mergeBackup } from '../storage/merge'
 
-export type Preview = Awaited<ReturnType<typeof readBackup>> & { base: Wardrobe }
+export type Preview = Awaited<ReturnType<typeof readBackup>> & {
+  base: Wardrobe
+  partCount?: number
+}
 
 export function hasWardrobeData(state: Wardrobe) {
   return !!(
@@ -85,6 +88,9 @@ export function BackupReview({
     <div className="review">
       <span className="eyebrow">{selection ? t('backup.selection') : t('backup.contents')}</span>
       <strong>{counts(wardrobe)}</strong>
+      {!!preview.partCount && preview.partCount > 1 && (
+        <p>{t('parts.selected', { count: preview.partCount })}</p>
+      )}
       {changed && (
         <div className="backup-change">
           <p className="problem" role="alert">

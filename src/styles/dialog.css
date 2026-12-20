@@ -373,6 +373,48 @@
   font-size: 15px;
   line-height: 1.55;
 }
+.backup-parts .button {
+  margin-top: 18px;
+}
+.manage-body .manage-feedback {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  z-index: 1;
+}
+.parts-status {
+  font-weight: 600;
+  margin: 20px 0 12px;
+  color: #505736;
+}
+.backup-parts .problem {
+  margin-bottom: 14px;
+}
+.part-file {
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 0;
+}
+.part-file > span {
+  flex: 1;
+  min-width: 0;
+}
+.part-file > span > span {
+  overflow-wrap: anywhere;
+  display: block;
+  color: var(--quiet);
+  font-size: 12px;
+  margin-top: 4px;
+}
+.part-file:where(:has(svg:last-child)) svg {
+  color: #505736;
+}
 .language-setting {
   margin-bottom: 18px;
   border-bottom: 1px solid var(--line);

@@ -219,6 +219,28 @@ test('The Edit, personal colors and reversible organization are keyboard and scr
   await check('Archive review')
 })
 
+cleanTest('requesting and retrying a multipart backup is accessible', async ({ page }) => {
+  await page.goto('/')
+  const tap = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page
+    .getByLabel('Garment photo')
+    .setInputFiles(['public/garments/c1.jpg', 'public/garments/s1.jpg'])
+  await tap('Quick save as Top')
+  await tap('Quick save as Shoes')
+  await tap('Manage closet')
+  const check = scan(page)
+  await check('Settings with multiple photos')
+  await tap('Download in parts')
+  const first = page.getByRole('button', { name: 'Download part 1 of 2' })
+  await first.waitFor()
+  await check('Backup in parts')
+  const download = page.waitForEvent('download')
+  await first.press('Enter')
+  await download
+  await expect(page.getByRole('dialog')).toContainText('1 of 2 requested')
+  await check('Retry part')
+})
+
 test('ZIP review and final replacement warning label their controls', async ({
   page,
 }, testInfo) => {
