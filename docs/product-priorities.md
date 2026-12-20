@@ -10,6 +10,10 @@ These priorities reflect the open issue, how often a workflow could be useful an
 | 4        | What can I wear while the wash is running? | Temporarily set pieces aside, keep history and return clean pieces together.                                                | [Stylebook clothing status](https://stylebookapp.com/features.html) and [WardrobeNest laundry](https://play.google.com/store/apps/details?id=com.wardrobenest.app)        |
 | 5        | What goes in my suitcase?                  | Turn dated outfits into a deduplicated checklist that remembers progress offline.                                           | [Whering packing lists](https://whering.co.uk/faq/planner-and-packing-list) and [Indyx collections](https://apps.apple.com/us/app/indyx-wardrobe-outfit-app/id1599179405) |
 
+## Finding a day
+
+[YourCloset](https://www.yourclosetapp.com/) offers a monthly overview and [Stylebook](https://stylebookapp.com/features.html) shows outfits on a calendar. A week is useful for planning the next few days. A month makes it easier to recognize a previous look visually and spot dates still open on a trip. Render the existing records with a garment thumbnail and a distinct mark for each status. Count only confirmed wears up to today toward the piece total.
+
 ## Keeping a large wardrobe
 
 [WardrobeNest](https://microtechworks.com/apps/wardrobenest/) offers local backups and [GetWardrobe](https://help.getwardrobe.com/latest/features/) exports wardrobe data and images together. Above ATELIER’s original 128 MiB ZIP limit, the only option was to export selected groups. Those transfers deliberately omit personal details and cannot reconstruct a full calendar. Numbered ZIPs keep one complete wardrobe and its photos together without adding an account or server.

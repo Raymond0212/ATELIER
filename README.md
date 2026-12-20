@@ -46,6 +46,8 @@ Open **Preview** to arrange the outfit on a board. Try a different pair of shoes
 
 Bookmark a favorite in **Saved** or pick a date in **Calendar**. Planning Friday’s outfit leaves today’s look alone. Only confirmed wears count toward your wear history.
 
+Tap the month name in **Calendar** to see the month’s outfits, confirmed wear days, planned days and number of different pieces worn. Swipe left or right to change months, or use the arrows by the title. Choose a day to see or plan the outfit. With a keyboard, use the arrow keys to move by day or week, Page Up or Page Down for a month, Shift with those keys for a year, Enter to choose and Escape to cancel.
+
 In **Lookbook**, tap **Wore today** to log the outfit on screen or **Mark worn** to confirm a matching plan. When another outfit is already on today’s calendar, **Review today** highlights the differences before you choose. You can undo a change or open **Logged today** to see the entry.
 
 ## Put pieces in the wash

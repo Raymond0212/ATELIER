@@ -2,6 +2,7 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Expand,
@@ -9,7 +10,7 @@ import {
   Trash2,
   WashingMachine,
 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { chooseWeek, currentLook, dateLabel, dayOffset, validDay } from '../domain/calendar'
 import { isEarlierLook } from '../domain/collection'
 import { labelFor, term, weatherLabel } from '../domain/labels'
@@ -20,6 +21,7 @@ import { lookSearch } from '../domain/search'
 import type { CalendarEntry, Look, Piece, Wardrobe } from '../domain/types'
 import { t } from '../i18n'
 import { Dialog } from './Dialog'
+import { MonthView } from './MonthView'
 import { OutfitPalette } from './OutfitPalette'
 import { Photo } from './Photo'
 import { lookTitle, Pieces } from './Saved'
@@ -45,15 +47,29 @@ function DayStrip({
   calendar: CalendarState
 }) {
   const { date, today, select, busy } = calendar
+  const [month, showMonth] = useState(false)
+  const weekRef = useRef<HTMLElement>(null)
   const shift = (step: 1 | -1) => {
     if (!busy) select(dayOffset(date, step * 7))
   }
   const gesture = useSwipe(shift, !busy)
   return (
-    <section className="week" aria-label={t('calendar.chooseDay')}>
+    <section className="week" aria-label={t('calendar.chooseDay')} ref={weekRef}>
       <div className="between">
         <div className="month-title">
-          <h2>{dateLabel(date, 'month')}</h2>
+          <h2>
+            <button
+              className="month-open"
+              type="button"
+              disabled={busy}
+              aria-haspopup="dialog"
+              aria-label={t('month.open', { month: dateLabel(date, 'month') })}
+              onClick={() => showMonth(true)}
+            >
+              {dateLabel(date, 'month')}
+              <ChevronDown size={15} />
+            </button>
+          </h2>
           <label className="icon-button date-jump" title={t('calendar.chooseDate')}>
             <CalendarDays size={19} />
             <input
@@ -141,6 +157,21 @@ function DayStrip({
           )
         })}
       </div>
+      {month && (
+        <MonthView
+          selected={date}
+          days={days}
+          today={today}
+          close={() => showMonth(false)}
+          choose={(day) => {
+            select(day)
+            showMonth(false)
+            requestAnimationFrame(() =>
+              weekRef.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus(),
+            )
+          }}
+        />
+      )}
     </section>
   )
 }

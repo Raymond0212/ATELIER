@@ -1,4 +1,4 @@
-import { test as cleanTest, expect } from '@playwright/test'
+import { type BrowserContext, test as cleanTest, expect, type Locator } from '@playwright/test'
 import { test } from './fixtures'
 
 cleanTest(
@@ -56,18 +56,13 @@ cleanTest(
   },
 )
 
-test('touch swipes move a garment without triggering a tap, and cancellation resets the row', async ({
-  page,
-  context,
-}) => {
-  await page.goto('/')
-  const top = page.getByRole('region', { name: 'Top' }).locator('.current')
-  const client = await context.newCDPSession(page)
-  const box = await top.boundingBox()
-  if (!box) throw new Error('Missing top')
+async function horizontalSwipe(context: BrowserContext, target: Locator) {
+  const client = await context.newCDPSession(target.page())
+  const box = await target.boundingBox()
+  if (!box) throw new Error('Missing swipe target')
   const x = box.x + box.width / 2,
     y = box.y + box.height / 2
-  async function slide(dx: number, finish: 'touchEnd' | 'touchCancel') {
+  return async function slide(dx: number, finish: 'touchEnd' | 'touchCancel') {
     await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
     for (let i = 1; i <= 6; i++)
       await client.send('Input.dispatchTouchEvent', {
@@ -76,6 +71,39 @@ test('touch swipes move a garment without triggering a tap, and cancellation res
       })
     await client.send('Input.dispatchTouchEvent', { type: finish, touchPoints: [] })
   }
+}
+
+test('a swipe browses the month without choosing an outfit, cancellation keeps the month', async ({
+  page,
+  context,
+}) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 20, 12))
+  await page.goto('/#calendar')
+  await page.getByRole('button', { name: /Month view/ }).tap()
+  const dialog = page.getByRole('dialog')
+  const grid = dialog.locator('.month-days')
+  await expect(grid).toBeVisible()
+  await dialog.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished))
+  })
+  const slide = await horizontalSwipe(context, dialog.locator('[data-date="2026-12-17"]'))
+  await slide(-92, 'touchEnd')
+  await expect(dialog).toContainText('January 2027')
+  await expect(page.locator('.date-jump input')).toHaveValue('2026-12-20')
+  await slide(94, 'touchCancel')
+  await expect(dialog).toContainText('January 2027')
+  await expect(dialog.locator('[data-dragging]')).toHaveCount(0)
+  await dialog.locator('[data-date="2027-01-13"]').tap()
+  await expect(page.locator('.date-jump input')).toHaveValue('2027-01-13')
+})
+
+test('touch swipes move a garment without triggering a tap, and cancellation resets the row', async ({
+  page,
+  context,
+}) => {
+  await page.goto('/')
+  const top = page.getByRole('region', { name: 'Top' }).locator('.current')
+  const slide = await horizontalSwipe(context, top)
   await slide(-104, 'touchEnd')
   await expect(top).toHaveAccessibleName('View Crisp White Oxford')
   await expect(page.getByRole('dialog')).toHaveCount(0)
