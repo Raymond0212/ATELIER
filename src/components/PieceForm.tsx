@@ -6,6 +6,7 @@ import { samePiece, uniqueId } from '../domain/identity'
 import { weatherLabel } from '../domain/labels'
 import type { TagSet } from '../domain/organize'
 import { nearFace } from '../domain/personal'
+import { parsePrice } from '../domain/price'
 import {
   type Category,
   type ColorProfile,
@@ -27,6 +28,7 @@ import { Dropdown } from './Dropdown'
 import { SkinPreview } from './FabricNotes'
 import { Photo, studioPhoto } from './Photo'
 import { type PhotoAdjustments, PhotoReview, type ReviewedPhoto } from './PhotoReview'
+import { PriceEditor, priceDraft } from './Price'
 import { PieceTags } from './Tags'
 
 interface Props {
@@ -113,6 +115,8 @@ function PieceEntry({
         ...tags,
       },
   )
+  const [input, setInput] = useState(() => priceDraft(piece, existing))
+  const price = parsePrice(input.amount, input.currency)
   const original = useRef(draft)
   const [typed, rename] = useState(false)
   const [adding, showQueue] = useState(false)
@@ -178,10 +182,12 @@ function PieceEntry({
     setDraft({ ...draft, colors: colors.length ? colors : undefined })
   }
   const validColors = !draft.colors || draft.colors.every(validColor)
+  const canSubmit =
+    !writing && !busy && !problem && !conflict && !!name.trim() && validColors && price !== null
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (writing || busy || problem || conflict || !name.trim() || !validColors) return
-    await store({ ...draft, name: name.trim() }, photo)
+    if (!canSubmit) return
+    await store({ ...draft, price, name: name.trim() }, photo)
   }
   async function quickSave({ blob, colors }: ReviewedPhoto, category: Category) {
     const name = nameForPhoto(category, colors[0], names)
@@ -206,7 +212,7 @@ function PieceEntry({
     } else setWriting(false)
     return saved
   }
-  const changed = !!photo || !samePiece(draft, original.current)
+  const changed = !!photo || price === null || !samePiece({ ...draft, price }, original.current)
   useUnloadWarning(changed || !!review || queue.pending.length > 0)
   function dismiss() {
     if (writing) return
@@ -228,11 +234,7 @@ function PieceEntry({
         position={position}
         cancel={() => setReview(undefined)}
         accept={accept}
-        quickSave={
-          !piece && !photo && !typed && !manualColors && samePiece(draft, original.current)
-            ? quickSave
-            : undefined
-        }
+        quickSave={!piece && !changed && !typed && !manualColors ? quickSave : undefined}
         saveError={error}
         fail={(message) => {
           setProblem(message)
@@ -402,6 +404,7 @@ function PieceEntry({
             {t('piece.sample')}
           </button>
         )}
+        <PriceEditor input={input} price={price} change={setInput} />
         <PieceTags tags={draft} change={(tags) => setDraft({ ...draft, ...tags })} />
         {!!queue.pending.length && !!(draft.seasons?.length || draft.occasions?.length) && (
           <label className="repeat-tags full">
@@ -428,11 +431,7 @@ function PieceEntry({
           >
             {t('common.cancel')}
           </button>
-          <button
-            className="button solid"
-            type="submit"
-            disabled={busy || !!problem || !!conflict || writing || !name.trim() || !validColors}
-          >
+          <button className="button solid" type="submit" disabled={!canSubmit}>
             {piece ? t('common.saveChanges') : t('piece.save')}
           </button>
         </div>

@@ -3,7 +3,8 @@ import { validDay } from '../domain/calendar'
 import { isEarlierLook, isSample, removeSamples, studioPhotos } from '../domain/collection'
 import { samePiece } from '../domain/identity'
 import { canSave, compatible } from '../domain/outfit'
-import { retainedLooks } from '../domain/references'
+import { currencies, maxMinor } from '../domain/price'
+import { pieceRecords, retainedLooks } from '../domain/references'
 import {
   categories,
   climates,
@@ -32,6 +33,12 @@ const piece = v.object({
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
   category: slot,
   photo: v.nullable(identifier),
+  price: v.optional(
+    v.strictObject({
+      currency: v.picklist(currencies),
+      minor: v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(maxMinor)),
+    }),
+  ),
   style: v.picklist(styles),
   tone: v.picklist(tones),
   weather: v.picklist(climates),
@@ -141,11 +148,7 @@ function validReferences(state: Wardrobe) {
 // such archived edits distinct from the original, consistently across tabs.
 // Valibot has already copied the records from the untrusted input.
 function separateStarterEdits(state: Wardrobe) {
-  const items = [
-    ...state.closet,
-    ...(state.archived ?? []),
-    ...retainedLooks(state).flatMap((look) => look.pieces),
-  ]
+  const items = [...pieceRecords(state)]
   const used = new Set(items.map((p) => p.id))
   const edits = new Map<string, string>()
   let sequence = 0

@@ -77,9 +77,9 @@ The active wardrobe, archives, saved looks, calendar, settings and processed gar
 
 **Download a backup before clearing site data, changing browsers or moving devices.** A browser can evict local data. Install status and offline availability do not guarantee retention.
 
-In **Manage closet**, choose **Download backup**. The unencrypted ZIP includes garments, photos, locks, archive state, colors, tags, calendar history, plans and saved looks. The skin swatch and personal color preferences are excluded unless you check the inclusion box. Treat the ZIP as private.
+In **Manage closet**, choose **Download backup**. The unencrypted ZIP includes garments, photos, purchase prices, locks, archive state, colors, tags, calendar history, plans and saved looks. The skin swatch and personal color preferences are excluded unless you check the inclusion box. Treat the ZIP as private.
 
-For selected garments, choose **Closet → Select → Export → Download selection**. You can include saved looks made entirely of those pieces. Export archived garments separately. Selection files omit calendar entries, locks and personal colors.
+For selected garments, choose **Closet → Select → Export → Download selection**. You can include saved looks made entirely of those pieces. Export archived garments separately. Selection files omit calendar entries, locks, personal colors and purchase prices, including prices inside saved looks.
 
 **Restore backup** validates references, image formats and decoded dimensions before applying changes. Review the totals. A selection ZIP offers only **Add new items**.
 
@@ -88,7 +88,7 @@ Each ZIP is limited to 128 MiB, with at most 10 MiB per entry. If a full backup 
 - **Add new items** adds new pieces, saved combinations and unoccupied dates. It preserves local edits, occupied dates and settings, and skips conflicts. A known archived or saved-only piece stays out of the active closet. Reimporting the same file does not duplicate records. Independently created pieces with different identifiers can still look alike. Undo is available until another change supersedes the import.
 - **Replace wardrobe** overwrites the device collection. An existing wardrobe requires a second confirmation. A profile in the file replaces the local profile. With no profile in the file the local choice stays in place. Replacement is irreversible without a prior backup.
 
-Imports accept versions 1 through 5. Exports use v5 for outerwear, including layers found only in saved looks or calendar entries. Other wardrobes use v4 for calendar entries or an explicitly included intensity preference, and v3 otherwise. Legacy lower-garment keys migrate to Bottom without rewriting personal names or photo references. Only exact, untouched starter entries are removed. Personal edits stay available. Outfits that still contain samples are shown separately in **Earlier looks** for reference. They cannot repopulate the closet. The supplied prototype JPEGs serve those historical references. There is no demo installation or generated fashion photography.
+Imports accept versions 1 through 6. Exports use v6 for purchase prices and otherwise use v5 for outerwear, including layers found only in saved looks or calendar entries. Other wardrobes use v4 for calendar entries or an explicitly included intensity preference, and v3 otherwise. Legacy lower-garment keys migrate to Bottom without rewriting personal names or photo references. For known garments, merging keeps local prices even when incoming looks use a different price. Store prices in integer minor units and use all confirmed wears for cost per wear. Only exact, untouched starter entries are removed. Personal edits stay available. Outfits that still contain samples are shown separately in **Earlier looks** for reference. They cannot repopulate the closet. The supplied prototype JPEGs serve those historical references. There is no demo installation or generated fashion photography.
 
 ## Offline use and hosting
 

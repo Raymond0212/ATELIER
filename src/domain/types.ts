@@ -1,3 +1,5 @@
+import type { Price } from './price'
+
 export const categories = ['hat', 'top', 'bottom', 'dress', 'outerwear', 'shoes'] as const
 export const styles = ['smart', 'casual', 'street'] as const
 export const tones = ['neutral', 'earth', 'cool', 'warm'] as const
@@ -20,6 +22,7 @@ export interface Piece {
   style: Style
   weather: Climate
   photo: string | null
+  price?: Price
   colors?: string[]
   seasons?: Season[]
   occasions?: Occasion[]

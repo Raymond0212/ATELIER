@@ -1,7 +1,8 @@
 import { strFromU8, strToU8, unzipSync, type Zippable, zipSync } from 'fflate'
 import * as v from 'valibot'
-import { retainedLooks } from '../domain/references'
-import type { Piece, Wardrobe } from '../domain/types'
+import { pieceRecords } from '../domain/references'
+import { selectionContents } from '../domain/selection'
+import type { Wardrobe } from '../domain/types'
 import { LocalizedError } from '../i18n'
 import { type Storage, userPhotos } from './database'
 import { wardrobeSchema } from './schema'
@@ -12,7 +13,7 @@ const maxEntry = 10 * MiB
 const index = 'wardrobe.json'
 const manifest = v.object({
   app: v.literal('ATELIER'),
-  version: v.picklist([1, 2, 3, 4, 5]),
+  version: v.picklist([1, 2, 3, 4, 5, 6]),
   wardrobe: wardrobeSchema,
   selection: v.optional(v.literal(true)),
 })
@@ -24,13 +25,13 @@ const extensions: Record<string, string> = {
 
 type ExportMode = 'wardrobe' | 'with-profile' | 'selection'
 
-function hasLayer(state: Wardrobe) {
-  const layer = (piece: Piece) => piece.category === 'outerwear'
-  return (
-    state.closet.some(layer) ||
-    state.archived?.some(layer) ||
-    retainedLooks(state).some((look) => look.pieces.some(layer))
-  )
+function requiredVersion(state: Wardrobe) {
+  let required = state.calendar?.length || state.profile?.intensity ? 4 : 1
+  for (const piece of pieceRecords(state)) {
+    if (piece.price) return 6
+    if (piece.category === 'outerwear') required = 5
+  }
+  return required
 }
 
 export async function createBackup(
@@ -39,17 +40,14 @@ export async function createBackup(
   scope: ExportMode = 'wardrobe',
 ) {
   const selection = scope === 'selection' ? true : undefined
-  const wardrobe = {
-    ...state,
-    calendar: selection ? undefined : state.calendar,
-    profile: scope === 'with-profile' ? state.profile : undefined,
-  }
+  const wardrobe = selection
+    ? selectionContents(state)
+    : {
+        ...state,
+        profile: scope === 'with-profile' ? state.profile : undefined,
+      }
   // Earlier readers validate outfit keys strictly, even when a slot is empty.
-  const version = hasLayer(wardrobe)
-    ? 5
-    : wardrobe.calendar?.length || wardrobe.profile?.intensity
-      ? 4
-      : 3
+  const version = Math.max(3, requiredVersion(wardrobe))
   const outfit = version < 5 ? { ...wardrobe.outfit, outerwear: undefined } : wardrobe.outfit
   const json = strToU8(
     JSON.stringify(
@@ -135,9 +133,13 @@ export async function readBackup(input: Blob): Promise<Backup> {
         abortEarly: true,
       },
     )
-    if ((wardrobe.calendar?.length || wardrobe.profile?.intensity) && (selection || version < 4))
+    const required = requiredVersion(wardrobe)
+    if (version < required) throw invalid
+    if (
+      selection &&
+      (required >= 6 || wardrobe.calendar?.length || wardrobe.profile || wardrobe.locks.length)
+    )
       throw invalid
-    if (version < 5 && hasLayer(wardrobe)) throw invalid
     const keys = userPhotos(wardrobe)
     if (keys.length !== names.size - 1) throw invalid
     const photos = new Map<string, Blob>()
