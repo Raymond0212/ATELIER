@@ -12,11 +12,11 @@ import {
   Sparkles,
   Sun,
 } from 'lucide-react'
-import { type CSSProperties, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react'
 import type { Lesson } from '../domain/harmony'
 import { labelFor, weatherLabel, weatherName } from '../domain/labels'
 import { bestFit, match, shuffle } from '../domain/matching'
-import { canSave, rowsFor } from '../domain/outfit'
+import { canSave, optionalRow, rowsFor } from '../domain/outfit'
 import { explainPalette } from '../domain/palette'
 import { planLabel } from '../domain/plan'
 import {
@@ -89,6 +89,7 @@ function Filters({
 }
 
 interface Props {
+  today: ReactNode
   wardrobe: Wardrobe
   explain: boolean
   setExplain: (value: boolean) => void
@@ -109,6 +110,7 @@ interface Props {
 
 export function Lookbook({
   wardrobe: latest,
+  today,
   committed,
   write,
   view,
@@ -144,7 +146,8 @@ export function Lookbook({
         mixed: t('look.balance'),
       }[palette.kind]
     : score?.reason
-  const slots = rowsFor(outfit)
+  const hasLayer = closet.some((p) => p.category === 'outerwear')
+  const slots = rowsFor(outfit, hasLayer)
   const previous = useRef<typeof outfit | undefined>(undefined)
   const hasDress = closet.some((p) => p.category === 'dress')
   const hasSeparates = closet.some((p) => p.category === 'top' || p.category === 'bottom')
@@ -186,7 +189,7 @@ export function Lookbook({
       const fixed = !closet.some(
         (p) =>
           slots.includes(p.category) &&
-          (p.category !== 'hat' || outfit.hat !== null) &&
+          (!optionalRow(p.category) || outfit[p.category] !== null) &&
           !locks.includes(p.category) &&
           p.id !== outfit[p.category],
       )
@@ -252,16 +255,20 @@ export function Lookbook({
               onClick={plan}
               aria-label={context ? t('plan.withContext', { context }) : t('plan.title')}
             >
-              <CalendarDays size={15} /> <span>{context || t('plan.title')}</span>
+              <CalendarDays size={15} />{' '}
+              <span className="today-full">{context || t('plan.title')}</span>
+              <span className="today-short">{t('today.planShort')}</span>
               <ChevronRight size={12} />
             </button>
           )}
+          {today}
         </div>
       </div>
       <div
         className="stack"
         inert={fitting}
         data-dress={!!outfit.dress}
+        data-layer={hasLayer}
         style={{ '--rows': rows } as CSSProperties}
       >
         {slots.map((category) => (

@@ -12,6 +12,8 @@ export function samePiece(a: Piece, b: Piece) {
     a.id === b.id &&
     a.name === b.name &&
     a.photo === b.photo &&
+    a.price?.currency === b.price?.currency &&
+    a.price?.minor === b.price?.minor &&
     a.style === b.style &&
     a.tone === b.tone &&
     a.category === b.category &&

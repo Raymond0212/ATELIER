@@ -3,7 +3,9 @@ import { validDay } from '../domain/calendar'
 import { isEarlierLook, isSample, removeSamples, studioPhotos } from '../domain/collection'
 import { samePiece } from '../domain/identity'
 import { canSave, compatible } from '../domain/outfit'
-import { retainedLooks } from '../domain/references'
+import { validTripReferences } from '../domain/packing'
+import { currencies, maxMinor } from '../domain/price'
+import { pieceRecords, retainedLooks } from '../domain/references'
 import {
   categories,
   climates,
@@ -32,6 +34,12 @@ const piece = v.object({
   name: v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80)),
   category: slot,
   photo: v.nullable(identifier),
+  price: v.optional(
+    v.strictObject({
+      currency: v.picklist(currencies),
+      minor: v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(maxMinor)),
+    }),
+  ),
   style: v.picklist(styles),
   tone: v.picklist(tones),
   weather: v.picklist(climates),
@@ -51,7 +59,24 @@ const look = v.object({
   name: v.pipe(v.string(), v.maxLength(80)),
   preferences,
   created: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  pieces: v.pipe(v.array(piece), v.minLength(1), v.maxLength(4), v.check(canSave)),
+  pieces: v.pipe(v.array(piece), v.minLength(1), v.maxLength(5), v.check(canSave)),
+})
+const tripName = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80))
+const trip = v.strictObject({
+  id: identifier,
+  name: tripName,
+  start: v.string(),
+  end: v.string(),
+  manual: v.array(identifier),
+  packed: v.array(identifier),
+  essentials: v.array(
+    v.strictObject({
+      id: identifier,
+      name: tripName,
+      quantity: v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(99)),
+      packed: v.boolean(),
+    }),
+  ),
 })
 const selected = v.nullable(identifier)
 const data = v.object({
@@ -65,6 +90,8 @@ const data = v.object({
   ),
   closet: v.array(piece),
   archived: v.optional(v.array(piece)),
+  laundry: v.optional(v.array(piece)),
+  trips: v.optional(v.array(trip)),
   saved: v.array(look),
   calendar: v.optional(
     v.array(
@@ -78,6 +105,7 @@ const data = v.object({
   outfit: v.union([
     v.strictObject({
       hat: selected,
+      outerwear: v.optional(selected, null),
       top: selected,
       bottom: selected,
       dress: selected,
@@ -85,10 +113,15 @@ const data = v.object({
     }),
     v.pipe(
       v.strictObject({ hat: selected, top: selected, pants: selected, shoes: selected }),
-      v.transform(({ pants, ...rest }) => ({ ...rest, bottom: pants, dress: null })),
+      v.transform(({ pants, ...rest }) => ({
+        ...rest,
+        bottom: pants,
+        dress: null,
+        outerwear: null,
+      })),
     ),
   ]),
-  locks: v.pipe(v.array(slot), v.maxLength(4)),
+  locks: v.pipe(v.array(slot), v.maxLength(5)),
   preferences,
 })
 
@@ -111,17 +144,11 @@ function validReferences(state: Wardrobe) {
     const id = state.outfit[slot]
     if (id === null ? state.locks.includes(slot) : pieces.get(id)?.category !== slot) return false
   }
-  for (const item of state.archived ?? []) {
+  for (const item of [...(state.archived ?? []), ...(state.laundry ?? [])]) {
     if (pieces.has(item.id) || isSample(item)) return false
     pieces.set(item.id, item)
   }
   for (const look of retainedLooks(state)) {
-    const slots = new Set(look.pieces.map((item) => item.category))
-    if (
-      slots.size !== look.pieces.length ||
-      (slots.has('dress') && (slots.has('top') || slots.has('bottom')))
-    )
-      return false
     for (const item of look.pieces) {
       const existing = pieces.get(item.id)
       if (existing && !samePiece(existing, item) && !studioPhotos.has(item.id)) return false
@@ -135,11 +162,7 @@ function validReferences(state: Wardrobe) {
 // such archived edits distinct from the original, consistently across tabs.
 // Valibot has already copied the records from the untrusted input.
 function separateStarterEdits(state: Wardrobe) {
-  const items = [
-    ...state.closet,
-    ...(state.archived ?? []),
-    ...retainedLooks(state).flatMap((look) => look.pieces),
-  ]
+  const items = [...pieceRecords(state)]
   const used = new Set(items.map((p) => p.id))
   const edits = new Map<string, string>()
   let sequence = 0
@@ -165,6 +188,7 @@ export const wardrobeSchema = v.pipe(
   v.check(validReferences),
   v.transform(separateStarterEdits),
   v.transform(removeSamples),
+  v.check(validTripReferences),
 )
 const snapshotSchema = v.object({
   revision: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),

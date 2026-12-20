@@ -217,8 +217,8 @@
   font-size: 30px;
   margin-bottom: 6px;
 }
-.other-days button,
-.choose-day > button {
+.other-days section button,
+.choose-day > button:not(.history-open) {
   display: grid;
   grid-template-columns: 52px 1fr 20px;
   align-items: center;
@@ -248,7 +248,7 @@
 .choose-day {
   padding: var(--pad);
 }
-.choose-day > button {
+.choose-day > button:not(.history-open) {
   grid-template-columns: 32% 1fr 20px;
   line-height: 1.35;
   border-bottom: 1px solid var(--line);
@@ -262,6 +262,9 @@
 .choose-day .saved-piece {
   aspect-ratio: 1;
   max-height: 78px;
+}
+.choose-day .history-open {
+  margin-bottom: 12px;
 }
 .choose-day .search {
   margin-bottom: 12px;
@@ -466,4 +469,137 @@
   font-weight: 550;
   margin-top: 15px;
   line-height: 1.45;
+}
+
+/* Keep logging close to the look being worn, even when the calendar has a
+   different week selected. */
+.today-action {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 44px;
+  gap: 6px;
+  font-size: 10px;
+  letter-spacing: 0.075em;
+}
+.today-action[data-state="logged"] {
+  color: #545837;
+}
+.today-action[data-state="logged"] svg {
+  padding: 2px;
+  color: white;
+  background: #545837;
+  border-radius: 50%;
+  stroke-width: 2;
+}
+.today-review {
+  padding: var(--pad) var(--pad) 6px;
+  overflow-wrap: anywhere;
+}
+.today-review h3 {
+  font-size: 25px;
+}
+.today-review section {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.today-review .saved-pieces {
+  gap: 6px;
+  margin: 10px 0;
+}
+.today-review .saved-piece {
+  max-height: min(13dvh, 100px);
+}
+.today-review strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+.today-review .hint {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.today-decide {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+.today-decide .button {
+  flex: 1;
+  padding: 8px;
+}
+.today-review .problem {
+  margin-bottom: 16px;
+}
+.today-action[aria-disabled="true"] {
+  cursor: progress;
+}
+.today-review [data-muted="true"] {
+  opacity: 0.55;
+}
+.today-review [data-muted="false"] {
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.today-short {
+  display: none;
+}
+.look-context:has(.today-action) {
+  container-type: inline-size;
+}
+@container (max-width: 545px) {
+  .look-context:has(.today-action) .board-open span,
+  .look-context:has(.today-action) .plan-open svg:last-child {
+    display: none;
+  }
+  .look-context:has(.today-action) .plan-open {
+    margin-left: 0;
+    min-width: 38px;
+    justify-content: center;
+  }
+}
+@container (max-width: 465px) {
+  .look-context:has(.today-action) .silhouette ~ :is(.plan-open, .today-action) {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 9px;
+    letter-spacing: 0.035em;
+  }
+  .look-context:has(.today-action) .silhouette ~ button .today-full {
+    display: none;
+  }
+  .look-context:has(.today-action) .silhouette ~ button .today-short {
+    display: block;
+  }
+  .look-context:has(.today-action) .silhouette ~ .open-edit span:last-child {
+    display: none;
+  }
+}
+@container (max-width: 342px) {
+  .look-context:has(.today-action) .open-edit span:last-child {
+    display: none;
+  }
+  .today-action {
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    gap: 4px;
+  }
+}
+@media (max-height: 650px) {
+  .today-review {
+    padding-top: 12px;
+  }
+  .today-review section {
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+  .today-review .saved-piece {
+    max-height: 10dvh;
+  }
+  .today-decide {
+    margin-top: 12px;
+  }
 }

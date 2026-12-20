@@ -10,7 +10,14 @@ export function sampleId({ piece, accent }: Sample) {
   return piece.id + (accent ? ':accent' : ':main')
 }
 
-const order: Record<Category, number> = { top: 0, dress: 0, bottom: 1, shoes: 2, hat: 3 }
+const order: Record<Category, number> = {
+  top: 0,
+  dress: 0,
+  outerwear: 1,
+  bottom: 2,
+  shoes: 3,
+  hat: 4,
+}
 export function styleColors(state: Wardrobe) {
   const current = currentPieces(state).sort((a, b) => order[a.category] - order[b.category])
   const rest = state.closet.filter(

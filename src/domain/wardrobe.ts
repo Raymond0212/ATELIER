@@ -1,8 +1,9 @@
 import { isEarlierLook, studioPhotos } from './collection'
 import { samePiece, uniqueId } from './identity'
 import { bestFit, eligiblePieces } from './matching'
-import { canSave, compatible, conflicts, emptyOutfit, rowsFor } from './outfit'
-import { updateLinks } from './references'
+import { canSave, compatible, conflicts, emptyOutfit, optionalRow, rowsFor } from './outfit'
+import { movePackingExtras, reconcileTrips } from './packing'
+import { laundryInLook, updateLinks } from './references'
 import {
   type Category,
   categories,
@@ -19,7 +20,7 @@ export function currentPieces({ outfit, closet }: Wardrobe): Piece[] {
   })
 }
 
-// Switching between a dress and separates keeps the accessories exactly as
+// Switching between a dress and separates keeps outerwear and accessories as
 // chosen. Pin them temporarily so the matcher can fill the other half of a
 // newly chosen separate, without changing the user's actual locks.
 export function changeBase(
@@ -32,7 +33,7 @@ export function changeBase(
   if (locks.some((slot) => conflicts(slot, dress ? 'dress' : 'top'))) return state
   if (!piece && (dress ? outfit.dress : outfit.top || outfit.bottom)) return state
   const next: Outfit = { ...outfit, top: null, bottom: null, dress: null }
-  const keep: Category[] = ['hat', 'shoes']
+  const keep: Category[] = ['hat', 'outerwear', 'shoes']
   for (const slot of dress ? (['dress'] as const) : (['top', 'bottom'] as const)) {
     if (piece?.category === slot) {
       next[slot] = piece.id
@@ -56,7 +57,7 @@ export function changeBase(
 export function wearPiece(state: Wardrobe, category: Category, id: string | null): Wardrobe {
   if (state.outfit[category] === id) return state
   const piece = state.closet.find((p) => p.id === id && p.category === category)
-  if (!piece && (id !== null || category !== 'hat')) return state
+  if (!piece && (id !== null || !optionalRow(category))) return state
   if (piece && !compatible(state.outfit, category))
     return changeBase(state, category === 'dress', piece)
   return {
@@ -93,7 +94,9 @@ export function putPiece(state: Wardrobe, piece: Piece): Wardrobe {
   // A change of category must not put two pieces of one kind in a saved look.
   // Keep the original in the archive, with a distinct identity for the moved item.
   if (current.category !== piece.category) {
-    return putPiece(removePiece(state, piece.id), { ...piece, id: uniqueId() })
+    const id = uniqueId()
+    const moved = putPiece(removePiece(state, piece.id), { ...piece, id })
+    return state.trips?.length ? { ...moved, trips: movePackingExtras(state, piece.id, id) } : moved
   }
   if (samePiece(current, piece)) return state
   // Keep a personal edit distinct from any references to a version-one starter.
@@ -114,19 +117,21 @@ export function putPiece(state: Wardrobe, piece: Piece): Wardrobe {
 export function removePiece(state: Wardrobe, id: string): Wardrobe {
   const closet = state.closet.filter((p) => p.id !== id)
   const category = categories.find((slot) => state.outfit[slot] === id)
-  if (!category) return { ...state, closet }
+  if (!category) return reconcileTrips({ ...state, closet })
   const replacement = eligiblePieces(
     closet.filter((p) => p.category === category),
     state.preferences,
   )[0]
-  return replaceMissingBase(
-    {
-      ...state,
-      closet,
-      locks: state.locks.filter((slot) => slot !== category),
-      outfit: { ...state.outfit, [category]: replacement?.id ?? null },
-    },
-    state.outfit,
+  return reconcileTrips(
+    replaceMissingBase(
+      {
+        ...state,
+        closet,
+        locks: state.locks.filter((slot) => slot !== category),
+        outfit: { ...state.outfit, [category]: replacement?.id ?? null },
+      },
+      state.outfit,
+    ),
   )
 }
 
@@ -157,13 +162,13 @@ export function restoreBookmark(state: Wardrobe, look: Look): Wardrobe | null {
       (item.pieces.length === look.pieces.length &&
         item.pieces.every((p) => look.pieces.some((piece) => p.id === piece.id))),
   )
-  const known = [...state.closet, ...(state.archived ?? [])]
+  const known = [...state.closet, ...(state.archived ?? []), ...(state.laundry ?? [])]
   if (duplicate || !look.pieces.every((p) => known.some((item) => samePiece(item, p)))) return null
   return { ...state, saved: [look, ...state.saved] }
 }
 
 export function wearLook(state: Wardrobe, look: Look): Wardrobe {
-  if (isEarlierLook(look)) return state
+  if (isEarlierLook(look) || laundryInLook(state, look).length) return state
   const outfit = emptyOutfit()
   for (const piece of look.pieces) outfit[piece.category] = piece.id
   const restored = look.pieces.filter((piece) => !state.closet.some((p) => p.id === piece.id))

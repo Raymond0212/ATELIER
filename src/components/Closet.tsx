@@ -2,6 +2,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  ChartNoAxesColumn,
   Check,
   CheckSquare2,
   Download,
@@ -9,6 +10,7 @@ import {
   Plus,
   Shirt,
   Tags,
+  WashingMachine,
   X,
 } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -149,10 +151,14 @@ function ClosetGrid({
 
 interface Props {
   order: ClosetOrder
+  insights: () => void
   personalize: () => void
   pieces: Piece[]
   archived: boolean
   archiveCount: number
+  laundryCount: number
+  clean: () => void
+  wash: (items: Piece[]) => void
   switchList: () => void
   filter: ClosetFilter
   change: (next: ClosetFilter) => void
@@ -168,9 +174,13 @@ interface Props {
 export function Closet({
   pieces,
   order,
+  insights,
   personalize,
   archived,
   archiveCount,
+  laundryCount,
+  wash,
+  clean,
   switchList,
   filter,
   change,
@@ -189,7 +199,7 @@ export function Closet({
   const selectedHere = results.filter((piece) => ids.has(piece.id)).length
   const hidden = ids.size - selectedHere
   const allShown = selectedHere === results.length && !!results.length
-  const noActive = !archived && !pieces.length && !!archiveCount
+  const noActive = !archived && !pieces.length && !!(archiveCount || laundryCount)
 
   function toggle(piece: Piece) {
     if (!selected) return archived ? organize('restore', [piece]) : view(piece)
@@ -215,6 +225,23 @@ export function Closet({
           </span>
         </div>
         <div className="closet-actions">
+          {!archived && !selected && !!(pieces.length || laundryCount) && (
+            <button type="button" className="scope-link" onClick={insights} aria-haspopup="dialog">
+              <ChartNoAxesColumn size={17} />
+              {t('insights.openSheet')}
+            </button>
+          )}
+          {!archived && !selected && laundryCount > 0 && (
+            <button
+              type="button"
+              className="scope-link laundry-open"
+              onClick={clean}
+              aria-haspopup="dialog"
+            >
+              <WashingMachine size={16} />
+              {t('laundry.count', { count: laundryCount })}
+            </button>
+          )}
           {(archived || archiveCount > 0) && (
             <button className="scope-link" type="button" onClick={switchList}>
               {archived ? (
@@ -230,18 +257,18 @@ export function Closet({
               )}
             </button>
           )}
-          {pieces.length > 0 && !selected && (
-            <button
-              type="button"
-              aria-label={t('closet.selectPieces')}
-              className="scope-link select-pieces"
-              onClick={() => select([])}
-            >
-              <CheckSquare2 size={16} />
-              {t('closet.select')}
-            </button>
-          )}
         </div>
+        {pieces.length > 0 && !selected && (
+          <button
+            type="button"
+            aria-label={t('closet.selectPieces')}
+            className="scope-link select-pieces"
+            onClick={() => select([])}
+          >
+            <CheckSquare2 size={16} />
+            {t('closet.select')}
+          </button>
+        )}
       </div>
       {!noActive && (
         <>
@@ -339,6 +366,17 @@ export function Closet({
                 {t('closet.tags')}
               </button>
             )}
+            {!archived && (
+              <button
+                type="button"
+                className="button outline"
+                disabled={!ids.size}
+                aria-label={t('laundry.selected')}
+                onClick={() => wash(selected)}
+              >
+                <WashingMachine size={16} /> {t('laundry.short')}
+              </button>
+            )}
             <button
               type="button"
               disabled={!ids.size}
@@ -373,11 +411,22 @@ export function Closet({
         />
       ) : noActive ? (
         <div className="empty">
-          <Archive size={28} />
-          <h2>{t('closet.emptyArchive')}</h2>
-          <button type="button" className="button solid" onClick={switchList}>
-            {t('welcome.viewArchive')}
-          </button>
+          {laundryCount ? <WashingMachine size={28} /> : <Archive size={28} />}
+          <h2>{t(laundryCount ? 'laundry.empty' : 'closet.emptyArchive')}</h2>
+          {laundryCount > 0 && (
+            <button type="button" className="button solid" onClick={clean}>
+              {t('laundry.view')}
+            </button>
+          )}
+          {archiveCount > 0 && (
+            <button
+              type="button"
+              className={laundryCount ? 'button outline' : 'button solid'}
+              onClick={switchList}
+            >
+              {t('welcome.viewArchive')}
+            </button>
+          )}
           <button type="button" className="button plain" onClick={() => add('top')}>
             {t('closet.add')}
           </button>

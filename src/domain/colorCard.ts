@@ -26,7 +26,7 @@ export function availableFabrics(
 // both silhouettes when no lock prevents changing between them. The card
 // never plans a top and a dress in the same outfit.
 export function cardFabrics(state: Wardrobe, profile: ColorProfile) {
-  const candidates = (['top', 'dress', 'hat'] as const).flatMap((category) =>
+  const candidates = (['top', 'dress', 'outerwear', 'hat'] as const).flatMap((category) =>
     availableFabrics(state, category),
   )
   candidates.sort(

@@ -1,4 +1,6 @@
-export const categories = ['hat', 'top', 'bottom', 'dress', 'shoes'] as const
+import type { Price } from './price'
+
+export const categories = ['hat', 'top', 'bottom', 'dress', 'outerwear', 'shoes'] as const
 export const styles = ['smart', 'casual', 'street'] as const
 export const tones = ['neutral', 'earth', 'cool', 'warm'] as const
 export const climates = ['warm', 'mild', 'cool'] as const
@@ -20,6 +22,7 @@ export interface Piece {
   style: Style
   weather: Climate
   photo: string | null
+  price?: Price
   colors?: string[]
   seasons?: Season[]
   occasions?: Occasion[]
@@ -60,9 +63,27 @@ export interface CalendarEntry {
   status: 'planned' | 'worn'
   look: Look
 }
+export interface Essential {
+  id: string
+  name: string
+  quantity: number
+  packed: boolean
+}
+export interface Trip {
+  id: string
+  name: string
+  start: string
+  end: string
+  manual: string[]
+  packed: string[]
+  essentials: Essential[]
+}
+
 export interface Wardrobe extends Selection {
+  trips?: Trip[]
   calendar?: CalendarEntry[]
   closet: Piece[]
   archived?: Piece[]
+  laundry?: Piece[]
   saved: Look[]
 }

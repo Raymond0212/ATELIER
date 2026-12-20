@@ -8,27 +8,34 @@ import { Dialog } from './components/Dialog'
 import { Editorial, EditPreview } from './components/Editorial'
 import { EditPhotos } from './components/EditPhotos'
 import { ExportSelection } from './components/ExportSelection'
+import { Insights } from './components/Insights'
+import { Laundry } from './components/Laundry'
 import { Lookbook } from './components/Lookbook'
 import { ManageCloset } from './components/ManageCloset'
 import { MyColors, MyColorsLink } from './components/MyColors'
 import { type Page, usePage } from './components/navigation'
 import { OrganizeDialog } from './components/OrganizeDialog'
 import { OutfitBoard } from './components/OutfitBoard'
+import { Packing } from './components/Packing'
 import { PieceDetail } from './components/PieceDetail'
 import { PieceForm } from './components/PieceForm'
 import { PlanLook } from './components/PlanLook'
 import { lookTitle, RenameLook, Saved } from './components/Saved'
+import { TodayButton, TodayReview } from './components/Today'
 import { useCalendar } from './components/useCalendar'
-import { firstOpenDay, wearStats } from './domain/calendar'
+import { WeekPlanner } from './components/WeekPlanner'
+import { calendarDay, currentLook, firstOpenDay, wearStats } from './domain/calendar'
 import { isEarlierLook } from './domain/collection'
 import { guideIndex } from './domain/guides'
 import type { Lesson } from './domain/harmony'
 import { samePiece } from './domain/identity'
-import type { Organize } from './domain/organize'
+import type { LaundryOperation, Organize } from './domain/organize'
 import { applyPairing, type Pairing } from './domain/pairings'
 import { explainPalette } from './domain/palette'
+import { laundryInLook } from './domain/references'
 import { defaultFilter, reveal } from './domain/search'
-import type { Category, Look, Piece, Wardrobe } from './domain/types'
+import { recordToday, type TodayChoice, todayAction } from './domain/today'
+import type { CalendarEntry, Category, Look, Piece, Wardrobe } from './domain/types'
 import {
   currentPieces,
   putPiece,
@@ -52,7 +59,12 @@ type Overlay =
   | { kind: 'form'; category: Category; piece?: Piece; files?: File[] }
   | { kind: 'photos'; items: Piece[] }
   | { kind: 'plan'; piece?: Piece }
+  | { kind: 'insights' }
+  | { kind: 'week' }
+  | { kind: 'packing'; id?: string }
+  | { kind: 'laundry'; operation: LaundryOperation; items: Piece[]; tripId?: string }
   | { kind: 'board'; saved?: Look }
+  | { kind: 'today'; base: Wardrobe; previous: CalendarEntry; current: Look }
   | { kind: 'delete'; piece: Piece }
   | ColorOrigin
   | { kind: 'colors'; origin: ColorOrigin | null }
@@ -83,6 +95,7 @@ export function App({ session }: { session: Session }) {
   const [archiveMode, setArchiveMode] = useState(false)
   const [selected, select] = useState<Piece[] | null>(null)
   const [overlay, setOverlay] = useState<Overlay | null>(null)
+  const [returnTrip, setReturnTrip] = useState<string>()
   const [chosenGuide, setIndex] = useState<number>()
   const [toast, setToast] = useState<Notice | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -102,7 +115,10 @@ export function App({ session }: { session: Session }) {
       window.clearTimeout(timer.current)
     }
   }, [notify, session.temporary])
-  const { wardrobe, committed, writing, write, error, clearError } = useWardrobe(session, notify)
+  const { wardrobe, revision, refresh, committed, writing, write, error, clearError } = useWardrobe(
+    session,
+    notify,
+  )
   useUnloadWarning(
     writing || (session.temporary && !session.damaged && committed !== session.snapshot.wardrobe),
   )
@@ -140,7 +156,7 @@ export function App({ session }: { session: Session }) {
       setFilter((current) => ({ ...current, sort: 'newest' }))
   }, [filter.sort, order])
   const storedLooks = committed.saved
-  const { closet, saved, archived = [] } = wardrobe
+  const { closet, saved, archived = [], laundry = [] } = wardrobe
   // A second tab can archive a piece while the explanation is open.
   // Retire that sheet so it cannot reappear on a later undo.
   useEffect(() => {
@@ -189,6 +205,12 @@ export function App({ session }: { session: Session }) {
   function review(operation: Organize['kind'], items: Piece[]) {
     setOverlay({ kind: 'organize', operation, items })
   }
+  function wash(items: Piece[]) {
+    setOverlay({ kind: 'laundry', operation: 'wash', items })
+  }
+  function clean(items: Piece[]) {
+    setOverlay({ kind: 'laundry', operation: 'clean', items })
+  }
   async function organize(next: Wardrobe, label: () => string) {
     if (!(await write(next))) return false
     select(null)
@@ -204,6 +226,15 @@ export function App({ session }: { session: Session }) {
     visit(to)
     setOverlay(null)
     main.current?.scrollTo(0, 0)
+  }
+  function visitDay(date: string) {
+    calendar.select(date)
+    navigate('calendar')
+    requestAnimationFrame(() =>
+      main.current
+        ?.querySelector<HTMLButtonElement>('.week-strip [aria-pressed="true"]')
+        ?.focus({ preventScroll: true }),
+    )
   }
   function findShade(near: string) {
     setFilter({ ...defaultFilter, near })
@@ -227,6 +258,32 @@ export function App({ session }: { session: Session }) {
   function explore(lesson?: Lesson, anchor?: string) {
     if (lesson) setIndex(guideIndex(lesson))
     setOverlay({ kind: 'editorial', anchor })
+  }
+  const action = todayAction(wardrobe, calendar.today)
+  function openToday() {
+    calendar.select(calendarDay())
+    navigate('calendar')
+  }
+  async function logToday(choice?: TodayChoice) {
+    if (writing) return
+    // A suspended tab can wake up after midnight before the clock effect runs.
+    const date = calendarDay()
+    if (date !== calendar.today) return openToday()
+    if (
+      choice &&
+      (overlay?.kind !== 'today' || overlay.base !== wardrobe || overlay.previous.date !== date)
+    )
+      return
+    if (action === 'logged') return openToday()
+    if (action === 'review' && !choice) {
+      const previous = days?.find((day) => day.date === date)
+      const current = currentLook(wardrobe)
+      if (previous && current) setOverlay({ kind: 'today', base: wardrobe, previous, current })
+      return
+    }
+    const next = recordToday(wardrobe, date, choice)
+    if (next !== wardrobe && (await write(next, { undo: () => t('calendar.logged') })) && choice)
+      close()
   }
   function schedule(look: Look) {
     calendar.propose(look)
@@ -270,7 +327,10 @@ export function App({ session }: { session: Session }) {
     return false
   }
   async function wear(look: Look) {
-    if (await write(wearLook(wardrobe, look))) {
+    const pending = laundryInLook(wardrobe, look)
+    if (pending.length) return clean(pending)
+    const next = wearLook(wardrobe, look)
+    if (next !== wardrobe && (await write(next))) {
       navigate('lookbook')
       notify(() => t('notice.ready'))
     }
@@ -366,6 +426,7 @@ export function App({ session }: { session: Session }) {
       <main ref={main}>
         {page === 'lookbook' && !closet.length && (
           <FirstPiece
+            laundry={laundry.length ? () => clean(laundry) : undefined}
             manual={() => add('top')}
             archived={
               archived.length
@@ -390,6 +451,7 @@ export function App({ session }: { session: Session }) {
               view={view}
             />
             <Lookbook
+              today={<TodayButton action={action} busy={writing} press={() => void logToday()} />}
               findShade={findShade}
               explain={overlay?.kind === 'match'}
               plan={() => setOverlay({ kind: 'plan' })}
@@ -408,6 +470,10 @@ export function App({ session }: { session: Session }) {
         )}
         {page === 'closet' && (
           <Closet
+            laundryCount={laundry.length}
+            clean={() => clean(laundry)}
+            wash={wash}
+            insights={() => setOverlay({ kind: 'insights' })}
             order={order}
             personalize={() => personalize(null)}
             pieces={browsingArchive ? archived : closet}
@@ -441,6 +507,12 @@ export function App({ session }: { session: Session }) {
         )}
         {page === 'calendar' && (
           <Calendar
+            planWeek={() => setOverlay({ kind: 'week' })}
+            packing={() => {
+              setOverlay({ kind: 'packing', id: returnTrip })
+              setReturnTrip(undefined)
+            }}
+            wash={wash}
             wardrobe={wardrobe}
             calendar={calendar}
             open={() => navigate('lookbook')}
@@ -540,6 +612,8 @@ export function App({ session }: { session: Session }) {
       {overlay?.kind === 'export' && (
         <ExportSelection
           wardrobe={wardrobe}
+          revision={revision}
+          refresh={refresh}
           selected={overlay.items}
           archived={overlay.archived}
           close={close}
@@ -547,6 +621,52 @@ export function App({ session }: { session: Session }) {
             close()
             select(null)
             notify(() => t('notice.exported'))
+          }}
+        />
+      )}
+      {overlay?.kind === 'week' && (
+        <WeekPlanner
+          wardrobe={wardrobe}
+          date={calendar.date}
+          write={write}
+          busy={writing}
+          error={error}
+          close={close}
+          visit={visitDay}
+        />
+      )}
+      {overlay?.kind === 'packing' && (
+        <Packing
+          wardrobe={wardrobe}
+          date={calendar.date}
+          initialId={overlay.id}
+          write={write}
+          busy={writing}
+          error={error}
+          close={close}
+          visit={(date, id) => {
+            setReturnTrip(id)
+            visitDay(date)
+          }}
+          clean={(items, tripId) =>
+            setOverlay({ kind: 'laundry', operation: 'clean', items, tripId })
+          }
+        />
+      )}
+      {overlay?.kind === 'laundry' && (
+        <Laundry
+          wardrobe={wardrobe}
+          items={overlay.items}
+          operation={overlay.operation}
+          error={error}
+          commit={async (next, label) => {
+            const ok = await organize(next, label)
+            if (ok && overlay.tripId) setOverlay({ kind: 'packing', id: overlay.tripId })
+            return ok
+          }}
+          close={() => {
+            close()
+            if (overlay.tripId) setOverlay({ kind: 'packing', id: overlay.tripId })
           }}
         />
       )}
@@ -560,8 +680,25 @@ export function App({ session }: { session: Session }) {
           error={error}
         />
       )}
+      {overlay?.kind === 'insights' && (
+        <Insights
+          clean={(piece) => clean([piece])}
+          wardrobe={wardrobe}
+          history={order.wears}
+          today={calendar.today}
+          close={close}
+          view={view}
+          lookbook={() => navigate('lookbook')}
+          visit={(date) => {
+            calendar.select(date)
+            navigate('calendar')
+          }}
+          plan={(piece) => setOverlay({ kind: 'plan', piece })}
+        />
+      )}
       {overlay?.kind === 'manage' && (
         <ManageCloset
+          revision={revision}
           version={version}
           personalize={() => personalize({ kind: 'manage' })}
           wardrobe={wardrobe}
@@ -620,6 +757,18 @@ export function App({ session }: { session: Session }) {
                 notify(() => (profile ? t('notice.skinSaved') : t('notice.skinRemoved')))
             }
           }}
+        />
+      )}
+      {overlay?.kind === 'today' && (
+        <TodayReview
+          previous={overlay.previous}
+          current={overlay.current}
+          busy={writing}
+          stale={overlay.base !== wardrobe || overlay.previous.date !== calendar.today}
+          error={error}
+          choose={(choice) => void logToday(choice)}
+          open={openToday}
+          close={close}
         />
       )}
       {overlay?.kind === 'rename' && (
@@ -707,7 +856,9 @@ export function App({ session }: { session: Session }) {
           }
           explore={(anchor) => explore('tonal', anchor)}
           plan={() => setOverlay({ kind: 'plan', piece: overlay.piece })}
-          choose={(item) => selectPiece(overlay.piece.category, item?.id ?? null)}
+          choose={selectPiece}
+          addLayer={() => add('outerwear')}
+          wash={() => wash([overlay.piece])}
           archive={() => review('archive', [overlay.piece])}
           remove={() => setOverlay({ kind: 'delete', piece: overlay.piece })}
         />
@@ -729,6 +880,9 @@ export function App({ session }: { session: Session }) {
                   : saved.some((look) => look.pieces.some((p) => p.id === overlay.piece.id))
                     ? t('remove.keepSaved')
                     : t('remove.undo')}
+                {wardrobe.trips?.some((trip) => trip.manual.includes(overlay.piece.id)) && (
+                  <> {t('trip.removingPiece')}</>
+                )}
               </p>
             ) : (
               <p>{t('remove.fromSaved', { name: lookTitle(overlay.look) })}</p>

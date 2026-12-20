@@ -5,14 +5,31 @@ import { t } from '../i18n'
 import type { readBackup } from '../storage/backup'
 import { type Merge, mergeBackup } from '../storage/merge'
 
-export type Preview = Awaited<ReturnType<typeof readBackup>> & { base: Wardrobe }
+export type Preview = Awaited<ReturnType<typeof readBackup>> & {
+  base: Wardrobe
+  partCount?: number
+}
 
-function totals(active: number, archived: number, looks: number, days = 0) {
+export function hasWardrobeData(state: Wardrobe) {
+  return !!(
+    state.closet.length ||
+    state.archived?.length ||
+    state.laundry?.length ||
+    state.saved.length ||
+    state.profile ||
+    state.calendar?.length ||
+    state.trips?.length
+  )
+}
+
+function totals(active: number, archived: number, looks: number, days = 0, laundry = 0, trips = 0) {
   return [
     pieceCount(active),
+    laundry && t('laundry.total', { count: laundry }),
     archived && t('count.archived', { count: archived }),
     t('count.looks', { count: looks }),
     days && t('count.days', { count: days }),
+    trips && t('trip.count', { count: trips }),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -23,6 +40,8 @@ export function counts(wardrobe: Wardrobe) {
     wardrobe.archived?.length ?? 0,
     wardrobe.saved.length,
     wardrobe.calendar?.length,
+    wardrobe.laundry?.length,
+    wardrobe.trips?.length,
   )
 }
 
@@ -49,26 +68,29 @@ export function BackupReview({
 }: Props) {
   const { base, wardrobe, selection } = preview
   const changed = !busy && base !== current
-  const adding =
-    selection ||
-    (!!(
-      base.closet.length ||
-      base.archived?.length ||
-      base.saved.length ||
-      base.profile ||
-      base.calendar?.length
-    ) &&
-      !temporary)
+  const adding = selection || (hasWardrobeData(base) && !temporary)
   const additions = useMemo(
     () => (adding ? mergeBackup(base, preview) : null),
     [adding, base, preview],
   )
   const count = additions?.added
-  const hasNew = count && !!(count.active || count.archived || count.looks || additions?.daysAdded)
+  const hasNew =
+    count &&
+    !!(
+      count.active ||
+      count.archived ||
+      count.looks ||
+      additions?.daysAdded ||
+      additions?.laundryAdded ||
+      additions?.tripsAdded
+    )
   return (
     <div className="review">
       <span className="eyebrow">{selection ? t('backup.selection') : t('backup.contents')}</span>
       <strong>{counts(wardrobe)}</strong>
+      {!!preview.partCount && preview.partCount > 1 && (
+        <p>{t('parts.selected', { count: preview.partCount })}</p>
+      )}
       {changed && (
         <div className="backup-change">
           <p className="problem" role="alert">
@@ -88,11 +110,24 @@ export function BackupReview({
           <span className="eyebrow">{t('backup.new')}</span>
           <strong>
             {hasNew
-              ? totals(count.active, count.archived, count.looks, additions.daysAdded)
+              ? totals(
+                  count.active,
+                  count.archived,
+                  count.looks,
+                  additions.daysAdded,
+                  additions.laundryAdded,
+                  additions.tripsAdded,
+                )
               : t('backup.noChanges')}
           </strong>
           {additions.daysSkipped > 0 && (
             <p>{t('backup.skippedDays', { count: additions.daysSkipped })}</p>
+          )}
+          {additions.tripsSkipped > 0 && (
+            <p>{t('trip.skipped', { count: additions.tripsSkipped })}</p>
+          )}
+          {(additions.tripsAdded > 0 || (additions.daysAdded > 0 && !!base.trips?.length)) && (
+            <p>{t('trip.merging')}</p>
           )}
           {additions.conflicts > 0 && (
             <p>{t('backup.conflicts', { pieces: pieceCount(additions.conflicts) })}</p>

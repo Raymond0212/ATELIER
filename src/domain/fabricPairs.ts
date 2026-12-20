@@ -7,12 +7,12 @@ import {
   type PaletteChoice,
   relationshipNames,
 } from './harmony'
-import { conflicts, rowsFor } from './outfit'
+import { conflicts, optionalRow, rowsFor } from './outfit'
 import { fabricScore } from './palette'
 import type { Category, Wardrobe } from './types'
 import { samples, shadeOf, swatches } from './wheel'
 
-const roles = ['top', 'dress', 'hat'] as const
+const roles = ['top', 'dress', 'outerwear', 'hat'] as const
 export type SampleSlot = (typeof roles)[number]
 
 export function sampleSlots({ locks }: Wardrobe) {
@@ -24,13 +24,13 @@ export function sampleSlots({ locks }: Wardrobe) {
 function companions(state: Wardrobe, role: SampleSlot) {
   const { outfit } = state
   const slots: readonly Category[] =
-    role === 'hat'
+    role === 'hat' || role === 'outerwear'
       ? rowsFor(outfit)
       : role === 'dress'
-        ? ['hat', 'shoes']
-        : ['hat', 'bottom', 'shoes']
+        ? ['hat', 'outerwear', 'shoes']
+        : ['hat', 'outerwear', 'bottom', 'shoes']
   return slots
-    .filter((slot) => slot !== role && (slot !== 'hat' || outfit.hat))
+    .filter((slot) => slot !== role && (!optionalRow(slot) || outfit[slot]))
     .flatMap((slot) => availableFabrics(state, slot))
 }
 

@@ -1,0 +1,95 @@
+.history-open {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  gap: 10px;
+  background: var(--tile);
+  padding: 10px 14px;
+  font-size: 14px;
+}
+.history-sheet {
+  scroll-padding-top: 86px;
+  height: min(90dvh, 800px);
+}
+.history-body {
+  padding: var(--pad) var(--pad) 6px;
+}
+.history-filters {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 4vw, 24px);
+  margin: 4px 0 12px;
+}
+.history-filters .text-tab {
+  min-height: 44px;
+  font-size: 13px;
+}
+.history-filters [role="status"] {
+  margin-left: auto;
+  color: var(--quiet);
+  font-size: 13px;
+  text-align: right;
+}
+.history-result {
+  border-top: 1px solid var(--line);
+  padding: 13px 0 2px;
+}
+.history-day {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  color: var(--quiet);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+  padding-block: 4px;
+}
+.history-day:only-child {
+  margin-bottom: 12px;
+}
+.history-day .saved-pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
+  gap: 3px;
+  margin: 0;
+}
+.history-day .saved-pieces:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.history-day .saved-piece {
+  aspect-ratio: 1;
+  max-height: 88px;
+}
+.history-caption {
+  overflow-wrap: anywhere;
+}
+.history-caption strong {
+  display: block;
+  margin-block: 2px 5px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 550;
+}
+.history-pieces {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.history-use {
+  margin: 0 0 0 auto;
+  font-size: 13px;
+  font-weight: 500;
+}
+@media (max-width: 375px) {
+  .history-day {
+    gap: 9px;
+    font-size: 12px;
+  }
+  .history-filters .text-tab {
+    letter-spacing: 0.05em;
+  }
+}

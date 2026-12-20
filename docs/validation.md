@@ -2,7 +2,15 @@
 
 This iteration prioritized Chromium. Results below are local measurements with isolated browser profiles on a MacBook Air. The mobile runs emulate viewport, input and device characteristics. Physical cameras and phone performance still need device testing.
 
-## Current Chromium release
+## Large offline backup check
+
+The [multipart tests](../tests/e2e/multipart.spec.ts) exercise local export, retries, out-of-order restoration, incomplete sets, mixed sets, personal color opt-in and concurrent edits. The [storage tests](../src/storage/multipart.test.ts) check size limits and invalid references.
+
+Run the [large offline transfer](../tests/e2e/large-backup.storage.ts) after a production build with `npm run test:e2e -- --config playwright.storage.config.ts`. It runs one browser at a time in disposable profiles, with tracing disabled to avoid duplicating large files. Keep several hundred MiB of free storage available.
+
+The production-preview run used 17 fixture JPEGs padded to 8 MiB each with distinct final bytes. The 136 MiB photo collection triggered automatic splitting into six ZIPs. Each file stayed below 32 MiB. With the network disabled after setup, a fresh browser profile restored the files selected in reverse order. After reload, the full wardrobe record matched, including prices, a saved look, a calendar entry and a packing list. All 17 photo types, lengths and final bytes matched. **Compare backup** checked the records and every photo byte in both the original and restored wardrobes. This passed in Playwright mobile Chromium, desktop Chromium, WebKit and Firefox on the Mac. This checks transfer and storage. It does not measure phone memory limits or native file picker behavior.
+
+## Earlier Chromium release
 
 - TypeScript, Biome and the production build passed. Vitest passed 224 tests in 30 files. Playwright passed 433 checks in 35 files across two Chromium profiles, 218 on mobile and 215 on desktop. The [accessibility tests](../tests/e2e/accessibility.spec.ts) include 55 axe scans in each profile using WCAG A and AA rules through 2.2. Automated scans cannot establish full accessibility.
 - The packaged source installed offline from a populated npm cache into an empty folder. Checks, tests and the build passed there too. All 36 files in the resulting production build matched the static ZIP byte for byte.

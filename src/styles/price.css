@@ -1,0 +1,68 @@
+:where(.price-editor[open] summary) .problem {
+  display: none;
+}
+.price-editor summary:has(.hint) {
+  padding-top: 8px;
+  row-gap: 10px;
+}
+.price-editor + .piece-tags {
+  border-top: 0;
+}
+.price-editor .price-fields {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  margin-top: 6px;
+}
+.price-editor .select-wrap svg {
+  transform: translateY(-50%);
+}
+.price-editor input[aria-invalid="true"] {
+  border-color: #95403a;
+}
+.price-editor .price-help {
+  padding: 12px 0 16px;
+}
+.price-help .hint,
+.price-help .problem {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.price-help .problem {
+  margin-bottom: 6px;
+}
+.piece-cost {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+}
+.piece-cost dt {
+  color: var(--quiet);
+  font-size: 10px;
+}
+.piece-cost dd {
+  font-size: 16px;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+.piece-cost .hint {
+  font-size: 13px;
+  font-weight: 400;
+}
+.cost-each {
+  display: block;
+  margin: 4px 0;
+  color: #505736;
+  font-weight: 600;
+}
+@media (max-width: 380px) {
+  .insight-tabs:has(button:nth-child(3)) button {
+    font-size: 12px;
+  }
+}

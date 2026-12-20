@@ -28,7 +28,7 @@ If you need to move to a different origin, export a full ZIP first. Include your
 - The [wardrobe session](../src/storage/session.tsx) rereads saved revisions on tab messages, focus and a return from suspension. An open form keeps its values. Transaction checks reject stale writes. This synchronization works independently of the release process.
 - A [browser unload warning](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event) is armed for pending writes, unsaved garment changes and pending photos. Browsers can suppress it, particularly during phone app termination. Save each piece before closing. Queues and temporary sessions are held in memory.
 - ZIP read and write code loads with the core app. This lets another window running this release or later make a backup while it defers its reload, even if the previous service worker cache has been removed. The optional cutout worker and model still load on demand.
-- React and its renderer use a separate, content-hashed module. This lets unchanged framework code survive a style or application code revision without downloading it again. The build uses [Rolldown code splitting](https://rolldown.rs/in-depth/manual-code-splitting).
+- React, language catalogs and the libraries for stored data and ZIP files each have their own content-hashed module. The service worker can reuse unchanged modules when the interface changes. The browser loads all three with the app so switching languages and making backups still work offline. The build uses [Rolldown code splitting](https://rolldown.rs/in-depth/manual-code-splitting).
 
 ## Static release checklist
 
