@@ -70,6 +70,12 @@ ATELIER starts empty and stores your wardrobe in this browser on this device. On
 
 **Back up before switching devices or clearing browser data.** Choose **Manage closet → Download backup** and keep the unencrypted ZIP private. Full backups include purchase prices and packing lists. Exports of selected pieces omit lists and prices, including prices in saved outfits. Personal color preferences are included only if you opt in. Use **Restore backup** to bring your wardrobe to another device.
 
+### Large backups
+
+**Download backup** splits full backups above 128 MiB into numbered ZIPs. You can also choose **Download in parts** when you have at least two personal photos. Tap each part and check your downloads. Keep the files together and private. If another window edits the wardrobe during a transfer, start a fresh set.
+
+On the destination, use **Restore backup** and select all parts together in any order. Review the totals before importing. Each set can be up to 512 MiB, with at most 32 ZIPs and 10 MiB per entry. Leave space on the destination for all photos. Exporting a selection is for sharing a subset of clothes and omits personal data such as calendar history.
+
 ## License
 
 Copyright © 2026 ATELIER contributors. ATELIER is free software under the [GNU General Public License, version 3 only](LICENSE) (SPDX `GPL-3.0-only`). You may use it commercially, modify it and redistribute it under those terms. It comes without warranty.

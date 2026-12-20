@@ -1,4 +1,4 @@
-import { ChevronRight, Download, FolderOpen } from 'lucide-react'
+import { ChevronRight, Download, Files, FolderOpen } from 'lucide-react'
 import { useState } from 'react'
 import type { Wardrobe } from '../domain/types'
 import { LocalizedError, type PlainKey, t } from '../i18n'
@@ -6,11 +6,13 @@ import { useUpdateGuard } from '../pwa/activation'
 import type { AppVersion } from '../pwa/useAppUpdates'
 // A second tab may still show the previous release after an update. Keep
 // ZIP I/O available even after its old service worker cache is retired.
-import { downloadBackup, readBackup } from '../storage/backup'
-import { recoverWardrobe } from '../storage/database'
+import { startDownload } from '../storage/archive'
+import { prepareDownloads, readBackup } from '../storage/backup'
+import { recoverWardrobe, userPhotos } from '../storage/database'
 import type { Merge } from '../storage/merge'
 import { useStorage, type Write } from '../storage/session'
 import { AppUpdates, OfflineBadge } from './AppUpdates'
+import { BackupParts, type BackupSet } from './BackupParts'
 import {
   BackupReview,
   ConfirmReplacement,
@@ -25,6 +27,7 @@ import { OfflineTools } from './OfflineTools'
 
 interface Props {
   version: AppVersion
+  revision: number
   personalize: () => void
   wardrobe: Wardrobe
   write: Write
@@ -50,6 +53,7 @@ async function checkPhoto(blob: Blob) {
 
 export function ManageCloset({
   version,
+  revision,
   wardrobe,
   personalize,
   write,
@@ -66,7 +70,9 @@ export function ManageCloset({
   const [problem, setProblem] = useState<PlainKey | ''>('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [confirm, setConfirm] = useState(false)
-  useUpdateGuard(!!preview || !!waiting)
+  const [downloads, setDownloads] = useState<BackupSet>()
+  const canSplit = userPhotos(wardrobe).length > 1
+  useUpdateGuard(!!preview || !!waiting || !!downloads)
   const confirming = confirm && preview && (waiting || preview.base === wardrobe)
   async function run(label: string, action: () => Promise<void>) {
     if (waiting) return
@@ -80,17 +86,25 @@ export function ManageCloset({
       setWaiting('')
     }
   }
-  function download() {
+  function download(split = false) {
     void run(t('backup.preparing'), async () => {
-      await downloadBackup(wardrobe, storage.photo, includeProfile ? 'with-profile' : 'wardrobe')
+      const parts = await prepareDownloads({ wardrobe, revision }, storage, includeProfile, split)
+      if (parts.length === 1) await startDownload(parts[0])
+      else setDownloads({ parts, revision })
     })
   }
-  function review(file?: File) {
-    if (!file) return
+  function review(files: File[]) {
+    if (!files.length) return
     void run(t('backup.checking'), async () => {
-      const backup = await readBackup(file)
-      for (const photo of backup.photos.values()) await checkPhoto(photo)
-      setPreview({ ...backup, base: wardrobe })
+      const backup = await readBackup(files)
+      let number = 0
+      for (const photo of backup.photos.values()) {
+        number++
+        if (number === 1 || number % 10 === 0 || number === backup.photos.size)
+          setWaiting(t('parts.checking', { number, total: backup.photos.size }))
+        await checkPhoto(photo)
+      }
+      setPreview({ ...backup, base: wardrobe, partCount: files.length })
     })
   }
   function change(next: Wardrobe, message: () => string, photos?: Map<string, Blob>) {
@@ -111,6 +125,15 @@ export function ManageCloset({
     })
   }
 
+  if (downloads)
+    return (
+      <BackupParts
+        downloads={downloads}
+        revision={revision}
+        back={() => setDownloads(undefined)}
+        close={close}
+      />
+    )
   return (
     <Dialog
       key={confirming ? 'confirm' : 'manage'}
@@ -123,7 +146,9 @@ export function ManageCloset({
               ? t('backup.restoreTitle')
               : t('manage.title')
       }
-      close={confirming ? () => setConfirm(false) : close}
+      close={() => {
+        if (!waiting) confirming ? setConfirm(false) : close()
+      }}
       className="manage"
       action={
         preview || waiting ? null : <MyColorsLink profile={wardrobe.profile} open={personalize} />
@@ -169,8 +194,11 @@ export function ManageCloset({
                     : t('manage.local')}
               </p>
               <OfflineBadge ready={version.enabled} />
-              {!!wardrobe.calendar?.length && <p>{t('manage.history')}</p>}
-              {!!wardrobe.trips?.length && <p>{t('trip.privacy')}</p>}
+              {wardrobe.trips?.length ? (
+                <p>{t('trip.privacy')}</p>
+              ) : (
+                !!wardrobe.calendar?.length && <p>{t('manage.history')}</p>
+              )}
             </div>
             {version.available && (
               <AppUpdates version={version} inactive={!!waiting || filesBusy} />
@@ -187,11 +215,27 @@ export function ManageCloset({
               </label>
             )}
             <div className="settings-list">
-              <button type="button" onClick={download} disabled={!!waiting || version.applying}>
+              <button
+                type="button"
+                onClick={() => download()}
+                disabled={!!waiting || version.applying}
+              >
                 <Download size={19} />
                 {t('manage.download')}
                 <ChevronRight size={16} />
               </button>
+              {canSplit && (
+                <button
+                  type="button"
+                  onClick={() => download(true)}
+                  disabled={!!waiting || version.applying}
+                  aria-describedby="parts-option"
+                >
+                  <Files size={19} />
+                  {t('parts.split')}
+                  <ChevronRight size={16} />
+                </button>
+              )}
               <label>
                 <FolderOpen size={19} />
                 {t('manage.restore')}
@@ -200,15 +244,21 @@ export function ManageCloset({
                   className="sr-only"
                   aria-label={t('manage.restore')}
                   accept=".zip,application/zip"
+                  multiple
+                  aria-describedby="parts-restore"
                   disabled={!!waiting || version.applying}
                   onChange={(event) => {
-                    review(event.target.files?.[0])
+                    review(Array.from(event.target.files ?? []))
                     event.target.value = ''
                   }}
                 />
                 <ChevronRight size={16} />
               </label>
             </div>
+            <p className="hint">
+              {canSplit && <span id="parts-option">{t('parts.option')} </span>}
+              <span id="parts-restore">{t('parts.restore')}</span>
+            </p>
             <p className="hint">{t('manage.privacy')}</p>
             {!temporary && (
               <OfflineTools wardrobe={wardrobe} onBusy={setFilesBusy} inactive={version.applying} />
@@ -231,12 +281,12 @@ export function ManageCloset({
           </a>
         </p>
         {waiting && (
-          <p className="hint" role="status">
+          <p className="hint manage-feedback" role="status">
             {waiting}
           </p>
         )}
         {(problem || error) && (
-          <p className="problem" role="alert">
+          <p className="problem manage-feedback" role="alert">
             {problem ? t(problem) : error}
           </p>
         )}

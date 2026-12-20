@@ -56,11 +56,33 @@ export const en = {
   'backup.importTitle': 'Import pieces?',
   'backup.includesProfile':
     'This ZIP includes a skin swatch and color preferences. Replacing your wardrobe applies them to My colors.',
+  'parts.entryLimit':
+    'A photo or the wardrobe record exceeds the 10 MiB per-file limit. Export a smaller selection to transfer some pieces.',
+  'parts.limit': 'A backup set can contain up to 32 ZIPs and 512 MiB in total.',
+  'parts.mixed': 'These files do not form one set. Select every part of the same backup once.',
+  'parts.missing':
+    'Some parts are missing or repeated. Choose all the numbered ZIPs from the same download together.',
+  'parts.changed':
+    'The wardrobe changed in another window. Start a new backup to keep all parts together.',
+  'parts.split': 'Download in parts',
+  'parts.title': 'Backup in parts',
+  'parts.intro': 'Keep these ZIPs together. Restore by selecting every part at once, in any order.',
+  'parts.progress': '{requested} of {total} requested',
+  'parts.requested': 'Download requested',
+  'parts.download': 'Download part {number} of {total}',
+  'parts.check':
+    'Check that every file finished downloading before you move or clear this wardrobe. Select a part again to retry.',
+  'parts.option': 'Backups above 128 MiB split automatically.',
+  'parts.back': 'Back to settings',
+  'parts.selected': '{count} ZIPs checked together',
+  'parts.starting': 'Preparing part {number} of {total}…',
+  'parts.checking': 'Checking photo {number} of {total}…',
+  'parts.restore': 'To restore, choose one ZIP or all parts of a set.',
   'backup.incomplete': 'This backup is incomplete or unreadable. Choose the original ATELIER ZIP.',
   'backup.keep':
     'Keep your local edits, current outfit and personal colors. Archived pieces stay archived. Laundry stays in the wash.',
   'backup.keepProfile': 'Your current skin swatch and color preferences will stay on this device.',
-  'backup.limit': 'Choose an ATELIER backup under 128 MB.',
+  'backup.limit': 'Choose ATELIER ZIPs of up to 128 MiB each.',
   'backup.local': 'On this device',
   'backup.merge': 'Add new items',
   'backup.new': 'New to this device',
@@ -92,8 +114,7 @@ export const en = {
       'Skipped {count} calendar days with a date already in use or a conflicting garment. Your calendar stays in place.',
   },
   'backup.temporary': 'Changes in this temporary tab will be lost when you close it.',
-  'backup.tooLarge':
-    'This wardrobe is too large for a single backup (128 MB). In Closet, select smaller groups and use Export to transfer those pieces.',
+  'backup.tooLarge': 'This wardrobe exceeds the 128 MiB single-file limit. Use Download in parts.',
   'backup.unreadable': 'Unreadable wardrobe',
   'backup.unreadablePhoto': 'A photo could not be read. Check your closet and try again.',
   'board.apply': 'Use changes',
@@ -688,12 +709,11 @@ export const en = {
     'Your saved wardrobe could not be read. Changes here last only in this tab. Restore a backup to replace the unreadable copy.',
   'manage.download': 'Download backup',
   'manage.history': 'Full backups include your calendar and wear history.',
-  'manage.include': 'Include my skin swatch and color preferences in this ZIP',
+  'manage.include': 'Include my skin swatch and color preferences in this backup',
   'manage.license': 'GPLv3 only',
   'manage.local':
     'Your wardrobe lives in this browser. Download a backup before switching devices or clearing site data.',
-  'manage.privacy':
-    'The ZIP includes your uploaded photos and any purchase prices. Keep it somewhere private.',
+  'manage.privacy': 'Backups include your photos and prices. Keep the files private.',
   'manage.restore': 'Restore backup',
   'manage.source': 'Source code',
   'manage.temporary': 'Storage is unavailable. Download a backup before closing this tab.',
@@ -773,7 +793,8 @@ export const en = {
   'trip.again': 'Pack again',
   'trip.all': 'All lists',
   'trip.count': { one: '{count} packing list', other: '{count} packing lists' },
-  'trip.privacy': 'Full backups include trip names, dates, essentials and packing progress.',
+  'trip.privacy':
+    'Full backups include calendar history, trip names, dates, essentials and packing progress.',
   'trip.skipped': {
     one: 'Skipped {count} duplicate or conflicting list.',
     other: 'Skipped {count} duplicate or conflicting lists.',

@@ -83,7 +83,9 @@ For selected garments, choose **Closet → Select → Export → Download select
 
 **Restore backup** validates references, image formats and decoded dimensions before applying changes. Review the totals. A selection ZIP offers only **Add new items**.
 
-Each ZIP is limited to 128 MiB, with at most 10 MiB per entry. If a full backup exceeds the limit, export smaller groups. A selection transfer leaves out any looks that span groups, so group pieces together when you want their saved looks. Include the same piece in several groups if needed.
+A single ZIP is limited to 128 MiB and each entry to 10 MiB. Full backups above 128 MiB split automatically. Choose **Download in parts** for a smaller transfer when the wardrobe has two or more personal photos. Each generated part stays within 32 MiB. Keep the full set together (up to 32 ZIPs and 512 MiB combined). Check every download before clearing the original. Select all parts at once in **Restore backup**. A selection transfer stays a single ZIP and leaves out looks that span groups.
+
+Keep the existing manifest in the first part and one copy of each photo across the set. Every part carries a matching set ID, part number and total in `part.json`. Check the expected wardrobe revision during export. Validate the entire set before offering an import and apply it through one wardrobe transaction. Preserve single-file compatibility.
 
 - **Add new items** adds new pieces, saved combinations, unoccupied dates and new packing lists. It preserves local edits, occupied dates and settings, and skips conflicts. A known archived, laundry or saved-only piece stays out of the active closet. Reimporting the same file does not duplicate records. Independently created pieces with different identifiers can still look alike. Undo is available until another change supersedes the import.
 - **Replace wardrobe** overwrites the device collection. An existing wardrobe requires a second confirmation. A profile in the file replaces the local profile. With no profile in the file the local choice stays in place. Replacement is irreversible without a prior backup.

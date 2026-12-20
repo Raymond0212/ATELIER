@@ -1,27 +1,19 @@
-import { strFromU8, strToU8, unzipSync, type Zippable, zipSync } from 'fflate'
+import { strFromU8, strToU8 } from 'fflate'
 import * as v from 'valibot'
 import { pieceRecords } from '../domain/references'
 import { selectionContents } from '../domain/selection'
 import type { Wardrobe } from '../domain/types'
 import { LocalizedError } from '../i18n'
+import { planArchive, readArchive, startDownload } from './archive'
 import { type Storage, userPhotos } from './database'
 import { wardrobeSchema } from './schema'
 
-const MiB = 1024 * 1024
-const maxArchive = 128 * MiB
-const maxEntry = 10 * MiB
-const index = 'wardrobe.json'
 const manifest = v.object({
   app: v.literal('ATELIER'),
   version: v.picklist([1, 2, 3, 4, 5, 6, 7, 8]),
   wardrobe: wardrobeSchema,
   selection: v.optional(v.literal(true)),
 })
-const extensions: Record<string, string> = {
-  'image/jpeg': 'jpg',
-  'image/png': 'png',
-  'image/webp': 'webp',
-}
 
 type ExportMode = 'wardrobe' | 'with-profile' | 'selection'
 
@@ -36,11 +28,7 @@ function requiredVersion(state: Wardrobe) {
   return required
 }
 
-export async function createBackup(
-  state: Wardrobe,
-  photo: Storage['photo'],
-  scope: ExportMode = 'wardrobe',
-) {
+function payload(state: Wardrobe, scope: ExportMode) {
   const selection = scope === 'selection' ? true : undefined
   const wardrobe = selection
     ? selectionContents(state)
@@ -58,45 +46,46 @@ export async function createBackup(
       version >= 4 ? undefined : 2,
     ),
   )
-  const files: Zippable = { [index]: json }
-  let size = json.length
-  const tooLarge = selection ? 'backup.selectionLarge' : 'backup.tooLarge'
-  if (size > maxEntry) throw new LocalizedError(tooLarge)
-  for (const key of userPhotos(wardrobe)) {
-    const blob = await photo(key)
-    if (!blob || !extensions[blob.type]) throw new LocalizedError('backup.unreadablePhoto')
-    size += blob.size
-    if (size > maxArchive || blob.size > maxEntry) throw new LocalizedError(tooLarge)
-    files[`photos/${key}.${extensions[blob.type]}`] = new Uint8Array(await blob.arrayBuffer())
-  }
-  // Photos are already compressed. Storing entries as-is keeps the archive
-  // portable and lets the importer bound its memory use before extraction.
-  const bytes = zipSync(files, { level: 0 })
-  if (bytes.length > maxArchive) throw new LocalizedError(tooLarge)
-  return new Blob([bytes], { type: 'application/zip' })
+  return { json, keys: userPhotos(wardrobe) }
 }
 
+async function single(state: Wardrobe, photo: Storage['photo'], scope: ExportMode) {
+  const { json, keys } = payload(state, scope)
+  const [plan] = await planArchive(
+    json,
+    keys,
+    photo,
+    scope === 'selection' ? 'selection' : 'single',
+  )
+  return plan
+}
+
+export async function createBackup(
+  state: Wardrobe,
+  photo: Storage['photo'],
+  scope: ExportMode = 'wardrobe',
+) {
+  return (await single(state, photo, scope)).create()
+}
 export async function downloadBackup(
   wardrobe: Wardrobe,
   read: Storage['photo'],
   scope: ExportMode,
 ) {
-  const file = await createBackup(wardrobe, read, scope)
-  const link = document.createElement('a')
-  const prefix = scope === 'selection' ? 'atelier-pieces' : 'atelier'
-  link.download = `${prefix}-${new Date().toISOString().slice(0, 10)}.zip`
-  link.href = URL.createObjectURL(file)
-  link.click()
-  window.setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+  await startDownload(await single(wardrobe, read, scope))
 }
 
-function detectType(bytes: Uint8Array) {
-  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
-  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47)
-    return 'image/png'
-  if (strFromU8(bytes.subarray(0, 4)) === 'RIFF' && strFromU8(bytes.subarray(8, 12)) === 'WEBP')
-    return 'image/webp'
-  return null
+export async function prepareDownloads(
+  { wardrobe, revision }: Awaited<ReturnType<Storage['read']>>,
+  storage: Pick<Storage, 'photo' | 'read'>,
+  includeProfile: boolean,
+  split: boolean,
+) {
+  const { json, keys } = payload(wardrobe, includeProfile ? 'with-profile' : 'wardrobe')
+  const verify = async () => {
+    if ((await storage.read()).revision !== revision) throw new LocalizedError('parts.changed')
+  }
+  return planArchive(json, keys, storage.photo, split ? 'split' : 'auto', verify)
 }
 
 interface Backup {
@@ -105,58 +94,29 @@ interface Backup {
   selection?: true
 }
 
-export async function readBackup(input: Blob): Promise<Backup> {
-  if (input.size > maxArchive) throw new LocalizedError('backup.limit')
+export async function readBackup(input: Blob | readonly Blob[]): Promise<Backup> {
   const invalid = new LocalizedError('backup.incomplete')
   try {
-    const names = new Set<string>()
-    let total = 0
-    const files = unzipSync(new Uint8Array(await input.arrayBuffer()), {
-      filter({ name, compression, size, originalSize }) {
-        total += size
-        if (
-          compression !== 0 ||
-          size !== originalSize ||
-          size > maxEntry ||
-          total > input.size ||
-          names.has(name)
-        )
-          throw invalid
-        if (name !== index && !/^photos\/[a-zA-Z0-9_-]{1,80}\.(webp|jpg|png)$/.test(name))
-          throw invalid
-        names.add(name)
-        return true
-      },
+    const { json, photos, multipart } = await readArchive(input)
+    const { wardrobe, selection, version } = v.parse(manifest, JSON.parse(strFromU8(json)), {
+      abortEarly: true,
     })
-    const { wardrobe, selection, version } = v.parse(
-      manifest,
-      JSON.parse(strFromU8(files[index])),
-      {
-        abortEarly: true,
-      },
-    )
     const required = requiredVersion(wardrobe)
     if (version < required) throw invalid
     if (
       selection &&
-      (required >= 6 || wardrobe.calendar?.length || wardrobe.profile || wardrobe.locks.length)
+      (multipart ||
+        required >= 6 ||
+        wardrobe.calendar?.length ||
+        wardrobe.profile ||
+        wardrobe.locks.length)
     )
       throw invalid
     const keys = userPhotos(wardrobe)
-    if (keys.length !== names.size - 1) throw invalid
-    const photos = new Map<string, Blob>()
-    for (const key of keys) {
-      const filename = Object.values(extensions)
-        .map((ext) => `photos/${key}.${ext}`)
-        .find((f) => names.has(f))
-      if (!filename) throw invalid
-      const image = files[filename]
-      const type = detectType(image)
-      if (!type || !filename.endsWith(`.${extensions[type]}`)) throw invalid
-      photos.set(key, new Blob([new Uint8Array(image)], { type }))
-    }
+    if (photos.size !== keys.length || keys.some((key) => !photos.has(key))) throw invalid
     return { wardrobe, photos, selection }
-  } catch {
+  } catch (error) {
+    if (error instanceof LocalizedError) throw error
     throw invalid
   }
 }
