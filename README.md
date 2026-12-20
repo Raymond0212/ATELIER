@@ -52,6 +52,12 @@ In **Lookbook**, tap **Wore today** to log the outfit on screen or **Mark worn**
 
 Choose **Send to laundry** on a piece, on a worn calendar outfit, or use **Closet → Select → Wash** for a batch. Choose exactly what goes in. Washing releases the selected locks and pauses matching for these items. Your photos, saved looks and calendar remain available. Open **Closet → Laundry** to mark some or all clean, or **Check laundry** from a look that needs them. You can undo either change.
 
+## Pack for a trip
+
+In **Calendar → Packing lists**, enter a trip name and dates. Each garment in those days’ outfits appears once. Tap the day count to revisit outfits or jump straight to the first open day. **Add pieces** keeps extras on the list even if your plans change. Use **Add essential** for items such as chargers or toiletries. Tick a quantity once you have packed the whole amount.
+
+Check off items offline, filter by **Only unpacked** and mark laundry clean before packing it. **Pack again** starts a fresh list with the pieces you still own and your essentials. The new dates supply their own outfits. **Download checklist** saves a plain-text list including your trip name and dates, without photos or prices. Deleting a list leaves the calendar as it was.
+
 ## Learn from your wardrobe
 
 Use **Closet → Insights** to see how much of the closet (including laundry, excluding archives) you wore in the last 30 days, 90 days or all time. Filter by category, see the most worn pieces or choose **Rediscover → Plan** to try a piece that has been sitting out. The totals follow changes to Calendar automatically.
@@ -62,7 +68,7 @@ To track **Cost per wear**, enter a currency and amount under **Purchase price**
 
 ATELIER starts empty and stores your wardrobe in this browser on this device. Once **Manage closet** shows **Available offline**, you can browse, match and edit without a connection. Download the optional cutout tool separately for offline background removal.
 
-**Back up before switching devices or clearing browser data.** Choose **Manage closet → Download backup** and keep the unencrypted ZIP private. Full backups include purchase prices. Exports of selected pieces omit prices, including in saved outfits. Personal color preferences are included only if you opt in. Use **Restore backup** to bring your wardrobe to another device.
+**Back up before switching devices or clearing browser data.** Choose **Manage closet → Download backup** and keep the unencrypted ZIP private. Full backups include purchase prices and packing lists. Exports of selected pieces omit lists and prices, including prices in saved outfits. Personal color preferences are included only if you opt in. Use **Restore backup** to bring your wardrobe to another device.
 
 ## License
 

@@ -14,17 +14,19 @@ export function hasWardrobeData(state: Wardrobe) {
     state.laundry?.length ||
     state.saved.length ||
     state.profile ||
-    state.calendar?.length
+    state.calendar?.length ||
+    state.trips?.length
   )
 }
 
-function totals(active: number, archived: number, looks: number, days = 0, laundry = 0) {
+function totals(active: number, archived: number, looks: number, days = 0, laundry = 0, trips = 0) {
   return [
     pieceCount(active),
     laundry && t('laundry.total', { count: laundry }),
     archived && t('count.archived', { count: archived }),
     t('count.looks', { count: looks }),
     days && t('count.days', { count: days }),
+    trips && t('trip.count', { count: trips }),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -36,6 +38,7 @@ export function counts(wardrobe: Wardrobe) {
     wardrobe.saved.length,
     wardrobe.calendar?.length,
     wardrobe.laundry?.length,
+    wardrobe.trips?.length,
   )
 }
 
@@ -75,7 +78,8 @@ export function BackupReview({
       count.archived ||
       count.looks ||
       additions?.daysAdded ||
-      additions?.laundryAdded
+      additions?.laundryAdded ||
+      additions?.tripsAdded
     )
   return (
     <div className="review">
@@ -106,11 +110,18 @@ export function BackupReview({
                   count.looks,
                   additions.daysAdded,
                   additions.laundryAdded,
+                  additions.tripsAdded,
                 )
               : t('backup.noChanges')}
           </strong>
           {additions.daysSkipped > 0 && (
             <p>{t('backup.skippedDays', { count: additions.daysSkipped })}</p>
+          )}
+          {additions.tripsSkipped > 0 && (
+            <p>{t('trip.skipped', { count: additions.tripsSkipped })}</p>
+          )}
+          {(additions.tripsAdded > 0 || (additions.daysAdded > 0 && !!base.trips?.length)) && (
+            <p>{t('trip.merging')}</p>
           )}
           {additions.conflicts > 0 && (
             <p>{t('backup.conflicts', { pieces: pieceCount(additions.conflicts) })}</p>

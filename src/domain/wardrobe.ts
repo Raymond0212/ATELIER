@@ -2,6 +2,7 @@ import { isEarlierLook, studioPhotos } from './collection'
 import { samePiece, uniqueId } from './identity'
 import { bestFit, eligiblePieces } from './matching'
 import { canSave, compatible, conflicts, emptyOutfit, optionalRow, rowsFor } from './outfit'
+import { movePackingExtras, reconcileTrips } from './packing'
 import { laundryInLook, updateLinks } from './references'
 import {
   type Category,
@@ -93,7 +94,9 @@ export function putPiece(state: Wardrobe, piece: Piece): Wardrobe {
   // A change of category must not put two pieces of one kind in a saved look.
   // Keep the original in the archive, with a distinct identity for the moved item.
   if (current.category !== piece.category) {
-    return putPiece(removePiece(state, piece.id), { ...piece, id: uniqueId() })
+    const id = uniqueId()
+    const moved = putPiece(removePiece(state, piece.id), { ...piece, id })
+    return state.trips?.length ? { ...moved, trips: movePackingExtras(state, piece.id, id) } : moved
   }
   if (samePiece(current, piece)) return state
   // Keep a personal edit distinct from any references to a version-one starter.
@@ -114,19 +117,21 @@ export function putPiece(state: Wardrobe, piece: Piece): Wardrobe {
 export function removePiece(state: Wardrobe, id: string): Wardrobe {
   const closet = state.closet.filter((p) => p.id !== id)
   const category = categories.find((slot) => state.outfit[slot] === id)
-  if (!category) return { ...state, closet }
+  if (!category) return reconcileTrips({ ...state, closet })
   const replacement = eligiblePieces(
     closet.filter((p) => p.category === category),
     state.preferences,
   )[0]
-  return replaceMissingBase(
-    {
-      ...state,
-      closet,
-      locks: state.locks.filter((slot) => slot !== category),
-      outfit: { ...state.outfit, [category]: replacement?.id ?? null },
-    },
-    state.outfit,
+  return reconcileTrips(
+    replaceMissingBase(
+      {
+        ...state,
+        closet,
+        locks: state.locks.filter((slot) => slot !== category),
+        outfit: { ...state.outfit, [category]: replacement?.id ?? null },
+      },
+      state.outfit,
+    ),
   )
 }
 

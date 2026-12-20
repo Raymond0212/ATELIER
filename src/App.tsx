@@ -16,6 +16,7 @@ import { MyColors, MyColorsLink } from './components/MyColors'
 import { type Page, usePage } from './components/navigation'
 import { OrganizeDialog } from './components/OrganizeDialog'
 import { OutfitBoard } from './components/OutfitBoard'
+import { Packing } from './components/Packing'
 import { PieceDetail } from './components/PieceDetail'
 import { PieceForm } from './components/PieceForm'
 import { PlanLook } from './components/PlanLook'
@@ -58,7 +59,8 @@ type Overlay =
   | { kind: 'photos'; items: Piece[] }
   | { kind: 'plan'; piece?: Piece }
   | { kind: 'insights' }
-  | { kind: 'laundry'; operation: LaundryOperation; items: Piece[] }
+  | { kind: 'packing'; id?: string }
+  | { kind: 'laundry'; operation: LaundryOperation; items: Piece[]; tripId?: string }
   | { kind: 'board'; saved?: Look }
   | { kind: 'today'; base: Wardrobe; previous: CalendarEntry; current: Look }
   | { kind: 'delete'; piece: Piece }
@@ -91,6 +93,7 @@ export function App({ session }: { session: Session }) {
   const [archiveMode, setArchiveMode] = useState(false)
   const [selected, select] = useState<Piece[] | null>(null)
   const [overlay, setOverlay] = useState<Overlay | null>(null)
+  const [returnTrip, setReturnTrip] = useState<string>()
   const [chosenGuide, setIndex] = useState<number>()
   const [toast, setToast] = useState<Notice | null>(null)
   const timer = useRef<number | undefined>(undefined)
@@ -490,6 +493,10 @@ export function App({ session }: { session: Session }) {
         )}
         {page === 'calendar' && (
           <Calendar
+            packing={() => {
+              setOverlay({ kind: 'packing', id: returnTrip })
+              setReturnTrip(undefined)
+            }}
             wash={wash}
             wardrobe={wardrobe}
             calendar={calendar}
@@ -600,14 +607,45 @@ export function App({ session }: { session: Session }) {
           }}
         />
       )}
+      {overlay?.kind === 'packing' && (
+        <Packing
+          wardrobe={wardrobe}
+          date={calendar.date}
+          initialId={overlay.id}
+          write={write}
+          busy={writing}
+          error={error}
+          close={close}
+          visit={(date, id) => {
+            setReturnTrip(id)
+            calendar.select(date)
+            navigate('calendar')
+            requestAnimationFrame(() =>
+              main.current
+                ?.querySelector<HTMLButtonElement>('.week-strip [aria-pressed="true"]')
+                ?.focus({ preventScroll: true }),
+            )
+          }}
+          clean={(items, tripId) =>
+            setOverlay({ kind: 'laundry', operation: 'clean', items, tripId })
+          }
+        />
+      )}
       {overlay?.kind === 'laundry' && (
         <Laundry
           wardrobe={wardrobe}
           items={overlay.items}
           operation={overlay.operation}
           error={error}
-          commit={organize}
-          close={close}
+          commit={async (next, label) => {
+            const ok = await organize(next, label)
+            if (ok && overlay.tripId) setOverlay({ kind: 'packing', id: overlay.tripId })
+            return ok
+          }}
+          close={() => {
+            close()
+            if (overlay.tripId) setOverlay({ kind: 'packing', id: overlay.tripId })
+          }}
         />
       )}
       {overlay?.kind === 'organize' && (
@@ -819,6 +857,9 @@ export function App({ session }: { session: Session }) {
                   : saved.some((look) => look.pieces.some((p) => p.id === overlay.piece.id))
                     ? t('remove.keepSaved')
                     : t('remove.undo')}
+                {wardrobe.trips?.some((trip) => trip.manual.includes(overlay.piece.id)) && (
+                  <> {t('trip.removingPiece')}</>
+                )}
               </p>
             ) : (
               <p>{t('remove.fromSaved', { name: lookTitle(overlay.look) })}</p>

@@ -3,6 +3,7 @@ import { validDay } from '../domain/calendar'
 import { isEarlierLook, isSample, removeSamples, studioPhotos } from '../domain/collection'
 import { samePiece } from '../domain/identity'
 import { canSave, compatible } from '../domain/outfit'
+import { validTripReferences } from '../domain/packing'
 import { currencies, maxMinor } from '../domain/price'
 import { pieceRecords, retainedLooks } from '../domain/references'
 import {
@@ -60,6 +61,23 @@ const look = v.object({
   created: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   pieces: v.pipe(v.array(piece), v.minLength(1), v.maxLength(5), v.check(canSave)),
 })
+const tripName = v.pipe(v.string(), v.trim(), v.minLength(1), v.maxLength(80))
+const trip = v.strictObject({
+  id: identifier,
+  name: tripName,
+  start: v.string(),
+  end: v.string(),
+  manual: v.array(identifier),
+  packed: v.array(identifier),
+  essentials: v.array(
+    v.strictObject({
+      id: identifier,
+      name: tripName,
+      quantity: v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(99)),
+      packed: v.boolean(),
+    }),
+  ),
+})
 const selected = v.nullable(identifier)
 const data = v.object({
   profile: v.optional(
@@ -73,6 +91,7 @@ const data = v.object({
   closet: v.array(piece),
   archived: v.optional(v.array(piece)),
   laundry: v.optional(v.array(piece)),
+  trips: v.optional(v.array(trip)),
   saved: v.array(look),
   calendar: v.optional(
     v.array(
@@ -175,6 +194,7 @@ export const wardrobeSchema = v.pipe(
   v.check(validReferences),
   v.transform(separateStarterEdits),
   v.transform(removeSamples),
+  v.check(validTripReferences),
 )
 const snapshotSchema = v.object({
   revision: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),

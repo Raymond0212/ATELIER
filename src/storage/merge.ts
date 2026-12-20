@@ -1,5 +1,6 @@
 import { samePiece } from '../domain/identity'
 import { compatible } from '../domain/outfit'
+import { reconcileTrips } from '../domain/packing'
 import { pieceRecords } from '../domain/references'
 import type { Look, Piece, Wardrobe } from '../domain/types'
 import type { readBackup } from './backup'
@@ -61,7 +62,7 @@ export function mergeBackup(local: Wardrobe, backup: Backup) {
       if (compatible(outfit, category)) outfit[category] ??= id
     }
   }
-  const wardrobe: Wardrobe = {
+  const merged: Wardrobe = {
     ...local,
     outfit,
     closet: [...active, ...local.closet],
@@ -70,6 +71,24 @@ export function mergeBackup(local: Wardrobe, backup: Backup) {
     saved: [...looks, ...local.saved],
     calendar: days.length ? [...(local.calendar ?? []), ...days] : local.calendar,
   }
+  // The destination's calendar takes precedence. Recompute checkmarks
+  // against the resulting dates and never attach a manually selected item
+  // to a different local garment with a conflicting ID.
+  const existingTrips = new Set(local.trips?.map((trip) => trip.id))
+  const owned = new Set(
+    [...merged.closet, ...(merged.laundry ?? []), ...(merged.archived ?? [])].map((p) => p.id),
+  )
+  const trips =
+    incoming.trips
+      ?.filter(
+        (trip) =>
+          !existingTrips.has(trip.id) &&
+          !trip.manual.some((id) => conflicts.has(id) || !owned.has(id)),
+      )
+      .map((trip) => ({ ...trip, packed: trip.packed.filter((id) => !conflicts.has(id)) })) ?? []
+  const wardrobe = trips.length
+    ? reconcileTrips({ ...merged, trips: [...trips, ...(local.trips ?? [])] })
+    : merged
   const needed = new Set(userPhotos(wardrobe))
   const photos = new Map(
     [...backup.photos].filter(([key]) => !localPhotos.has(key) && needed.has(key)),
@@ -80,6 +99,8 @@ export function mergeBackup(local: Wardrobe, backup: Backup) {
     conflicts: conflicts.size,
     daysAdded: days.length,
     laundryAdded: laundry.length,
+    tripsAdded: trips.length,
+    tripsSkipped: (incoming.trips?.length ?? 0) - trips.length,
     daysSkipped: (incoming.calendar?.length ?? 0) - days.length,
     added: { active: active.length, archived: archived.length, looks: looks.length },
   }
