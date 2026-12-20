@@ -14,7 +14,7 @@
 .calendar-page .day-view {
   grid-column: 1 / -1;
 }
-.packing-open {
+.calendar-tools {
   align-self: center;
   margin: 0 0 10px;
 }
@@ -23,7 +23,7 @@
   .calendar-page {
     grid-template-columns: minmax(0, 1fr);
   }
-  .packing-open {
+  .calendar-tools {
     order: 1;
     margin: 16px auto 0;
   }

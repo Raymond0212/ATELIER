@@ -10,6 +10,10 @@ These priorities reflect the open issue, how often a workflow could be useful an
 | 4        | What can I wear while the wash is running? | Temporarily set pieces aside, keep history and return clean pieces together.                                                | [Stylebook clothing status](https://stylebookapp.com/features.html) and [WardrobeNest laundry](https://play.google.com/store/apps/details?id=com.wardrobenest.app)        |
 | 5        | What goes in my suitcase?                  | Turn dated outfits into a deduplicated checklist that remembers progress offline.                                           | [Whering packing lists](https://whering.co.uk/faq/planner-and-packing-list) and [Indyx collections](https://apps.apple.com/us/app/indyx-wardrobe-outfit-app/id1599179405) |
 
+## Planning ahead
+
+[Whering](https://whering.co.uk/faq/plan-outfit-in-planner) connects outfit suggestions to calendar dates. [Cladwell](https://apps.apple.com/gb/app/cladwell-ai-stylist-outfits/id1140550878) combines daily suggestions with planning for the coming week. A wearer who already has Monday and Friday covered can review just the gaps in one sitting. Offer both favorite combinations and fresh ideas from available clothes. Leave existing dates untouched and require a review before saving. Weekly suggestions use local matching without a weather service.
+
 ## Finding a day
 
 [YourCloset](https://www.yourclosetapp.com/) offers a monthly overview and [Stylebook](https://stylebookapp.com/features.html) shows outfits on a calendar. A week is useful for planning the next few days. A month makes it easier to recognize a previous look visually and spot dates still open on a trip. Render the existing records with a garment thumbnail and a distinct mark for each status. Count only confirmed wears up to today toward the piece total.

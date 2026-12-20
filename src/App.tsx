@@ -23,6 +23,7 @@ import { PlanLook } from './components/PlanLook'
 import { lookTitle, RenameLook, Saved } from './components/Saved'
 import { TodayButton, TodayReview } from './components/Today'
 import { useCalendar } from './components/useCalendar'
+import { WeekPlanner } from './components/WeekPlanner'
 import { calendarDay, currentLook, firstOpenDay, wearStats } from './domain/calendar'
 import { isEarlierLook } from './domain/collection'
 import { guideIndex } from './domain/guides'
@@ -59,6 +60,7 @@ type Overlay =
   | { kind: 'photos'; items: Piece[] }
   | { kind: 'plan'; piece?: Piece }
   | { kind: 'insights' }
+  | { kind: 'week' }
   | { kind: 'packing'; id?: string }
   | { kind: 'laundry'; operation: LaundryOperation; items: Piece[]; tripId?: string }
   | { kind: 'board'; saved?: Look }
@@ -224,6 +226,15 @@ export function App({ session }: { session: Session }) {
     visit(to)
     setOverlay(null)
     main.current?.scrollTo(0, 0)
+  }
+  function visitDay(date: string) {
+    calendar.select(date)
+    navigate('calendar')
+    requestAnimationFrame(() =>
+      main.current
+        ?.querySelector<HTMLButtonElement>('.week-strip [aria-pressed="true"]')
+        ?.focus({ preventScroll: true }),
+    )
   }
   function findShade(near: string) {
     setFilter({ ...defaultFilter, near })
@@ -496,6 +507,7 @@ export function App({ session }: { session: Session }) {
         )}
         {page === 'calendar' && (
           <Calendar
+            planWeek={() => setOverlay({ kind: 'week' })}
             packing={() => {
               setOverlay({ kind: 'packing', id: returnTrip })
               setReturnTrip(undefined)
@@ -610,6 +622,17 @@ export function App({ session }: { session: Session }) {
           }}
         />
       )}
+      {overlay?.kind === 'week' && (
+        <WeekPlanner
+          wardrobe={wardrobe}
+          date={calendar.date}
+          write={write}
+          busy={writing}
+          error={error}
+          close={close}
+          visit={visitDay}
+        />
+      )}
       {overlay?.kind === 'packing' && (
         <Packing
           wardrobe={wardrobe}
@@ -621,13 +644,7 @@ export function App({ session }: { session: Session }) {
           close={close}
           visit={(date, id) => {
             setReturnTrip(id)
-            calendar.select(date)
-            navigate('calendar')
-            requestAnimationFrame(() =>
-              main.current
-                ?.querySelector<HTMLButtonElement>('.week-strip [aria-pressed="true"]')
-                ?.focus({ preventScroll: true }),
-            )
+            visitDay(date)
           }}
           clean={(items, tripId) =>
             setOverlay({ kind: 'laundry', operation: 'clean', items, tripId })

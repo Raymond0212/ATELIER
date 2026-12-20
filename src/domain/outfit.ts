@@ -30,5 +30,10 @@ export function compatible(outfit: Outfit, category: Category) {
 }
 
 export function canSave(pieces: Piece[]) {
-  return pieces.length >= 2 || (pieces.length === 1 && pieces[0].category === 'dress')
+  if (pieces.length < 2) return pieces[0]?.category === 'dress'
+  const slots = new Set(pieces.map((piece) => piece.category))
+  return (
+    slots.size === pieces.length &&
+    !(slots.has('dress') && (slots.has('top') || slots.has('bottom')))
+  )
 }
