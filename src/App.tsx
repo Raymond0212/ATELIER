@@ -707,7 +707,8 @@ export function App({ session }: { session: Session }) {
           }
           explore={(anchor) => explore('tonal', anchor)}
           plan={() => setOverlay({ kind: 'plan', piece: overlay.piece })}
-          choose={(item) => selectPiece(overlay.piece.category, item?.id ?? null)}
+          choose={selectPiece}
+          addLayer={() => add('outerwear')}
           archive={() => review('archive', [overlay.piece])}
           remove={() => setOverlay({ kind: 'delete', piece: overlay.piece })}
         />

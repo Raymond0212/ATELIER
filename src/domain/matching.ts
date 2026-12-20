@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { emptyOutfit, rowsFor } from './outfit'
+import { emptyOutfit, optionalRow, rowsFor } from './outfit'
 import { pairColorScore } from './palette'
 import { faceScore, personalColor } from './personal'
 import type {
@@ -122,7 +122,7 @@ export function match(
 
 function activeCategories(selection: Selection) {
   return rowsFor(selection.outfit).filter(
-    (category) => category !== 'hat' || selection.outfit.hat !== null,
+    (category) => !optionalRow(category) || selection.outfit[category] !== null,
   )
 }
 

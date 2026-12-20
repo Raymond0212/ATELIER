@@ -81,7 +81,7 @@ test('a single dress opens as its own board and no made-up swatches are shown', 
   await seed(page, {
     ...owned,
     closet: [dress],
-    outfit: { dress: dress.id, top: null, bottom: null, shoes: null, hat: null },
+    outfit: { outerwear: null, dress: dress.id, top: null, bottom: null, shoes: null, hat: null },
   })
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.goto('/')

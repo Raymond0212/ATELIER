@@ -1,7 +1,7 @@
 import { isEarlierLook, studioPhotos } from './collection'
 import { samePiece, uniqueId } from './identity'
 import { bestFit, eligiblePieces } from './matching'
-import { canSave, compatible, conflicts, emptyOutfit, rowsFor } from './outfit'
+import { canSave, compatible, conflicts, emptyOutfit, optionalRow, rowsFor } from './outfit'
 import { updateLinks } from './references'
 import {
   type Category,
@@ -19,7 +19,7 @@ export function currentPieces({ outfit, closet }: Wardrobe): Piece[] {
   })
 }
 
-// Switching between a dress and separates keeps the accessories exactly as
+// Switching between a dress and separates keeps outerwear and accessories as
 // chosen. Pin them temporarily so the matcher can fill the other half of a
 // newly chosen separate, without changing the user's actual locks.
 export function changeBase(
@@ -32,7 +32,7 @@ export function changeBase(
   if (locks.some((slot) => conflicts(slot, dress ? 'dress' : 'top'))) return state
   if (!piece && (dress ? outfit.dress : outfit.top || outfit.bottom)) return state
   const next: Outfit = { ...outfit, top: null, bottom: null, dress: null }
-  const keep: Category[] = ['hat', 'shoes']
+  const keep: Category[] = ['hat', 'outerwear', 'shoes']
   for (const slot of dress ? (['dress'] as const) : (['top', 'bottom'] as const)) {
     if (piece?.category === slot) {
       next[slot] = piece.id
@@ -56,7 +56,7 @@ export function changeBase(
 export function wearPiece(state: Wardrobe, category: Category, id: string | null): Wardrobe {
   if (state.outfit[category] === id) return state
   const piece = state.closet.find((p) => p.id === id && p.category === category)
-  if (!piece && (id !== null || category !== 'hat')) return state
+  if (!piece && (id !== null || !optionalRow(category))) return state
   if (piece && !compatible(state.outfit, category))
     return changeBase(state, category === 'dress', piece)
   return {

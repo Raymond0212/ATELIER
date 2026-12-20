@@ -68,7 +68,7 @@ describe('Trying a swatch before adding a garment', () => {
     expect(fabricPairs(pinned, ink, 'top', 'contrast').map((x) => x.piece.id)).toEqual([jeans.id])
     expect(sampleSlots(pinned)).not.toContain('dress')
     expect(fabricPairs(pinned, ink, 'dress', 'quiet')).toEqual([])
-    expect(sampleSlots({ ...archive, locks: ['top'] })).toEqual(['hat'])
+    expect(sampleSlots({ ...archive, locks: ['top'] })).toEqual(['outerwear', 'hat'])
     expect(fabricPairs({ ...archive, locks: ['top'] }, ink, 'top', 'quiet')).toEqual([])
     expect(fabricPairs({ ...archive, locks: ['hat', 'top'] }, ink, 'hat', 'quiet')).toEqual([])
   })

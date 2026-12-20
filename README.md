@@ -36,6 +36,10 @@ Add a batch of photos and use **Quick save as** to file each piece with a tap. Y
 | How else could I wear this?             | Open **The Edit** to explore eight styling ideas, from tonal dressing to repeating an accent. Try a pairing with pieces you own.                  |
 | What haven’t I worn lately?             | Sort by least worn or look for **Rediscover** when planning an outfit for a particular temperature, style or occasion.                            |
 
+## Add a layer
+
+Tap your top or dress in **Lookbook** and choose **Add outerwear** to start. You can also choose **Outerwear** for a jacket, blazer or cardigan. It sits over a top or a dress. Swipe the outerwear row to change the layer or lock it while you try other pieces. Tap the jacket and choose **Leave out outerwear** for a lighter look. Best Fit and Shuffle respect that choice. **Include Outerwear** brings it back.
+
 ## See the whole look
 
 Open **Preview** to arrange the outfit on a board. Try a different pair of shoes, change the paper color, add a title and download a **1,080 × 1,350 PNG**. Apply the swaps you want to keep.

@@ -51,7 +51,7 @@ const look = v.object({
   name: v.pipe(v.string(), v.maxLength(80)),
   preferences,
   created: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
-  pieces: v.pipe(v.array(piece), v.minLength(1), v.maxLength(4), v.check(canSave)),
+  pieces: v.pipe(v.array(piece), v.minLength(1), v.maxLength(5), v.check(canSave)),
 })
 const selected = v.nullable(identifier)
 const data = v.object({
@@ -78,6 +78,7 @@ const data = v.object({
   outfit: v.union([
     v.strictObject({
       hat: selected,
+      outerwear: v.optional(selected, null),
       top: selected,
       bottom: selected,
       dress: selected,
@@ -85,10 +86,15 @@ const data = v.object({
     }),
     v.pipe(
       v.strictObject({ hat: selected, top: selected, pants: selected, shoes: selected }),
-      v.transform(({ pants, ...rest }) => ({ ...rest, bottom: pants, dress: null })),
+      v.transform(({ pants, ...rest }) => ({
+        ...rest,
+        bottom: pants,
+        dress: null,
+        outerwear: null,
+      })),
     ),
   ]),
-  locks: v.pipe(v.array(slot), v.maxLength(4)),
+  locks: v.pipe(v.array(slot), v.maxLength(5)),
   preferences,
 })
 

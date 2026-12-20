@@ -33,6 +33,7 @@ describe('One dress covers the top and bottom', () => {
   it('replaces both separates and still wears each accessory exactly once', () => {
     expect(currentPieces(dressed)).toEqual([hat, dress, shoes])
     expect(dressed.outfit).toEqual({
+      outerwear: null,
       hat: hat.id,
       top: null,
       bottom: null,

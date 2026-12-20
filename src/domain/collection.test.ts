@@ -9,7 +9,7 @@ describe('Personal closets', () => {
     expect(initial.closet).toEqual([])
     expect(initial.saved).toEqual([])
     expect(initial.locks).toEqual([])
-    expect(Object.values(initial.outfit)).toEqual([null, null, null, null, null])
+    expect(Object.values(initial.outfit)).toEqual([null, null, null, null, null, null])
   })
   it('removes untouched starter items but keeps personal edits, selected pieces and every saved look', () => {
     const own = { ...prototype.closet[4], name: 'My shirt', id: 'mine', photo: 'my-photo' }

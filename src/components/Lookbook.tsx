@@ -16,7 +16,7 @@ import { type CSSProperties, useRef, useState } from 'react'
 import type { Lesson } from '../domain/harmony'
 import { labelFor, weatherLabel, weatherName } from '../domain/labels'
 import { bestFit, match, shuffle } from '../domain/matching'
-import { canSave, rowsFor } from '../domain/outfit'
+import { canSave, optionalRow, rowsFor } from '../domain/outfit'
 import { explainPalette } from '../domain/palette'
 import { planLabel } from '../domain/plan'
 import {
@@ -144,7 +144,8 @@ export function Lookbook({
         mixed: t('look.balance'),
       }[palette.kind]
     : score?.reason
-  const slots = rowsFor(outfit)
+  const hasLayer = closet.some((p) => p.category === 'outerwear')
+  const slots = rowsFor(outfit, hasLayer)
   const previous = useRef<typeof outfit | undefined>(undefined)
   const hasDress = closet.some((p) => p.category === 'dress')
   const hasSeparates = closet.some((p) => p.category === 'top' || p.category === 'bottom')
@@ -186,7 +187,7 @@ export function Lookbook({
       const fixed = !closet.some(
         (p) =>
           slots.includes(p.category) &&
-          (p.category !== 'hat' || outfit.hat !== null) &&
+          (!optionalRow(p.category) || outfit[p.category] !== null) &&
           !locks.includes(p.category) &&
           p.id !== outfit[p.category],
       )
@@ -262,6 +263,7 @@ export function Lookbook({
         className="stack"
         inert={fitting}
         data-dress={!!outfit.dress}
+        data-layer={hasLayer}
         style={{ '--rows': rows } as CSSProperties}
       >
         {slots.map((category) => (

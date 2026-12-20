@@ -64,7 +64,7 @@ describe('Manual swaps', () => {
     expect(locked.locks).toEqual(['top'])
     const single = {
       ...initial,
-      outfit: { hat: null, top: 'c1', bottom: null, dress: null, shoes: null },
+      outfit: { outerwear: null, hat: null, top: 'c1', bottom: null, dress: null, shoes: null },
     }
     expect(rankSwaps(single, 'top').every((option) => option.total === null)).toBe(true)
     expect(rankSwaps(single, 'hat')).toEqual([])

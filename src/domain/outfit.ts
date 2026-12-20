@@ -3,12 +3,17 @@ import type { Category, Outfit, Piece } from './types'
 export const separateRows = ['hat', 'top', 'bottom', 'shoes'] as const
 const dressRows = ['hat', 'dress', 'shoes'] as const
 
-export function rowsFor(outfit: Outfit): readonly Category[] {
-  return outfit.dress ? dressRows : separateRows
+export function rowsFor(outfit: Outfit, showLayer = !!outfit.outerwear): readonly Category[] {
+  const base = outfit.dress ? dressRows : separateRows
+  return showLayer ? ['hat', 'outerwear', ...base.slice(1)] : base
+}
+
+export function optionalRow(category: Category) {
+  return category === 'hat' || category === 'outerwear'
 }
 
 export function emptyOutfit(): Outfit {
-  return { hat: null, top: null, bottom: null, dress: null, shoes: null }
+  return { hat: null, outerwear: null, top: null, bottom: null, dress: null, shoes: null }
 }
 
 export function conflicts(category: Category, other: Category) {

@@ -40,6 +40,7 @@ describe('Changing the look', () => {
     const next = removePiece(locked, 'owned-c1')
     expect(next.locks).toEqual(['bottom'])
     expect(next.outfit).toEqual({
+      outerwear: null,
       hat: 'owned-h1',
       top: 'owned-c2',
       bottom: 'owned-p1',
@@ -69,7 +70,7 @@ describe('Archiving looks', () => {
     const empty: Wardrobe = {
       ...initial,
       closet: [],
-      outfit: { hat: null, top: null, bottom: null, dress: null, shoes: null },
+      outfit: { outerwear: null, hat: null, top: null, bottom: null, dress: null, shoes: null },
     }
     expect(saveLook(empty).saved).toHaveLength(0)
   })

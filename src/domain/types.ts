@@ -1,4 +1,4 @@
-export const categories = ['hat', 'top', 'bottom', 'dress', 'shoes'] as const
+export const categories = ['hat', 'top', 'bottom', 'dress', 'outerwear', 'shoes'] as const
 export const styles = ['smart', 'casual', 'street'] as const
 export const tones = ['neutral', 'earth', 'cool', 'warm'] as const
 export const climates = ['warm', 'mild', 'cool'] as const

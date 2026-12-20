@@ -6,7 +6,10 @@ import { type Shade, shadeOf, swatches } from './wheel'
 
 export function nearFace(piece: Piece) {
   return (
-    (piece.category === 'top' || piece.category === 'dress' || piece.category === 'hat') &&
+    (piece.category === 'top' ||
+      piece.category === 'dress' ||
+      piece.category === 'outerwear' ||
+      piece.category === 'hat') &&
     !!piece.colors?.length
   )
 }
