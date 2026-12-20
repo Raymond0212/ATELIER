@@ -67,13 +67,15 @@ export default defineConfig({
   base: './',
   build: {
     license: { fileName: 'licenses.md' },
-    // The PWA can reuse this content hash across UI and styling changes.
-    // Keep it a static import so every core screen is ready offline.
+    // Reuse unchanged code across UI updates. Keep these static imports so an
+    // older tab can still switch language and back up after cache cleanup.
     rolldownOptions: {
       output: {
         codeSplitting: {
           groups: [
             { name: 'react', test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+            { name: 'messages', test: /[\\/]src[\\/]i18n[\\/]/ },
+            { name: 'storage', test: /[\\/]node_modules[\\/](?:fflate|valibot|idb)[\\/]/ },
           ],
         },
       },
