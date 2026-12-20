@@ -2,6 +2,13 @@
 
 ATELIER is a mobile-first, local-first React 19 and TypeScript PWA. Vite builds a static site. A new wardrobe starts empty. Keep user photos, color analysis and matching on the device.
 
+## Branches and pull requests
+
+- Check the GitHub issue tracker and fetch `origin/main` before starting a feature. Create a separate `feature/<short-description>` branch from the latest `origin/main` for **each** feature. Include its tests, translations and documentation on that branch.
+- Keep unrelated work on separate branches. Use `docs/<short-description>` for standalone documentation and `fix/<short-description>` for standalone fixes. Start dependent features from updated `origin/main` after their prerequisites merge.
+- Push each branch and open one pull request per feature with **`main` as the explicit base**. Link related issues, describe storage and offline behavior, and report the checks run and any gaps. Verify the diff and checks before merging through the pull request. Do not push feature commits directly to `main` or `master`.
+- The Pages workflow currently deploys `master`. Merging into `main` does not publish a release or change the repository default branch.
+
 ## Local setup
 
 Use Node.js 22.13 or newer within 22.x, or Node.js 24 or later, with npm. Run commands from the repository root. Use the committed package-lock.json for reproducible installs.
