@@ -5,7 +5,7 @@ import { owned as initial, prototype } from '../../tests/wardrobes'
 import { selectWardrobe } from '../domain/selection'
 import type { Wardrobe } from '../domain/types'
 import { putPiece, removePiece, saveLook } from '../domain/wardrobe'
-import { createBackup, readBackup } from './backup'
+import { createBackup, prepareSelection, readBackup } from './backup'
 
 const jpeg = new Blob([readFileSync('public/garments/c1.jpg')], { type: 'image/jpeg' })
 const user = { ...initial.closet[2], id: 'personal', name: 'Écru 衬衫', photo: 'myPhoto' }
@@ -46,6 +46,22 @@ describe('Private backups', () => {
     expect(manifest.version).toBe(4)
     expect((await readBackup(included)).wardrobe.profile).toEqual(profile)
   })
+  it('checks the reviewed revision before and after preparing selected photos', async () => {
+    const wardrobe = selectWardrobe(withPersonal, [user], false)
+    if (!wardrobe) throw Error('Invalid selection')
+    const snapshot = { wardrobe, revision: 2 }
+    const storage = {
+      read: async () => ({ wardrobe: withPersonal, revision: 2 }),
+      photo: async () => jpeg,
+    }
+    await expect(prepareSelection({ ...snapshot, revision: 1 }, storage)).rejects.toMatchObject({
+      key: 'export.stale',
+    })
+    const plan = await prepareSelection(snapshot, storage)
+    storage.read = async () => ({ wardrobe: withPersonal, revision: 3 })
+    await expect(plan.create()).rejects.toMatchObject({ key: 'export.stale' })
+  })
+
   it('exports only selected records, eligible looks and their photos, leaving private settings behind', async () => {
     const dress = {
       ...user,

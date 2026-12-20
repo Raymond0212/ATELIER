@@ -548,6 +548,8 @@ export const zhCN = {
     '将这些单品、标签和照片打包成较小的 ZIP 文件。导入时仅添加新内容。购买价、设置和肤色样本会留在本机。',
   'export.preparing': '正在生成 ZIP 文件…',
   'export.privacy': '请妥善保管此文件。如需完整备份，请前往“管理衣橱”。',
+  'export.review': '重新核对单品',
+  'export.stale': '衣橱已有变动。下载前请重新核对单品。如需一并导出收藏的穿搭，请再次勾选。',
   'export.title': '导出单品',
   'fabric.accent': ' · {color}点缀',
   'fabric.accentContrast': '点缀色 · {level}对比',

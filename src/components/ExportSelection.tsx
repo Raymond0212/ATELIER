@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import { pieceCount } from '../domain/labels'
 import { selectWardrobe } from '../domain/selection'
 import type { Piece, Wardrobe } from '../domain/types'
-import { LocalizedError, t } from '../i18n'
-import { downloadBackup } from '../storage/backup'
+import { LocalizedError, type PlainKey, t } from '../i18n'
+import { startDownload } from '../storage/archive'
+import { prepareSelection } from '../storage/backup'
 import { userPhotos } from '../storage/database'
 import { useStorage } from '../storage/session'
 import { Dialog } from './Dialog'
@@ -11,31 +12,54 @@ import { SelectionSummary } from './OrganizeDialog'
 
 interface Props {
   wardrobe: Wardrobe
+  revision: number
+  refresh: () => Promise<void>
   selected: Piece[]
   archived: boolean
   close: () => void
   finish: () => void
 }
-export function ExportSelection({ wardrobe, selected, archived, close, finish }: Props) {
+export function ExportSelection({
+  wardrobe,
+  revision,
+  refresh,
+  selected,
+  archived,
+  close,
+  finish,
+}: Props) {
   const storage = useStorage()
   const [include, setInclude] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<PlainKey | ''>('')
+  const [reviewed, setReviewed] = useState(() => {
+    // A replacement can keep the same IDs and metadata but change the photos
+    // between selecting the pieces and opening this panel.
+    const current = new Set(archived ? wardrobe.archived : wardrobe.closet)
+    return selected.every((piece) => current.has(piece)) ? revision : undefined
+  })
+  const stale = reviewed !== revision || error === 'export.stale'
   const slice = useMemo(
     () => selectWardrobe(wardrobe, selected, archived),
     [wardrobe, selected, archived],
   )
+  const items = archived ? slice?.archived : slice?.closet
   const count = slice ? userPhotos(slice).length : 0
   const looks = slice?.saved.length ?? 0
   async function download() {
-    if (!slice || busy) return
+    if (!slice || stale || busy) return
     setBusy(true)
     setError('')
     try {
-      await downloadBackup(include ? slice : { ...slice, saved: [] }, storage.photo, 'selection')
+      const plan = await prepareSelection(
+        { wardrobe: include ? slice : { ...slice, saved: [] }, revision },
+        storage,
+      )
+      await startDownload(plan)
       finish()
     } catch (e) {
-      setError(e instanceof LocalizedError ? t(e.key) : t('export.failed'))
+      setError(e instanceof LocalizedError ? e.key : 'export.failed')
+      await refresh()
     } finally {
       setBusy(false)
     }
@@ -49,18 +73,36 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
       className="organize-sheet"
     >
       <div className="organize-body">
-        <SelectionSummary items={selected} />
-        {slice ? (
+        {!items ? (
+          <p role="alert">{t('export.changed')}</p>
+        ) : stale ? (
           <>
+            <p role="alert">{t('export.stale')}</p>
+            <button
+              type="button"
+              className="button outline wide"
+              disabled={busy}
+              onClick={() => {
+                setInclude(false)
+                setError('')
+                setReviewed(revision)
+              }}
+            >
+              {t('export.review')}
+            </button>
+          </>
+        ) : (
+          <>
+            <SelectionSummary items={items} />
             <details className="export-list">
               <summary>
                 {archived
-                  ? t('export.archived', { pieces: pieceCount(selected.length) })
-                  : pieceCount(selected.length)}{' '}
+                  ? t('export.archived', { pieces: pieceCount(items.length) })
+                  : pieceCount(items.length)}{' '}
                 · {t('count.localPhotos', { count })}
               </summary>
               <ul>
-                {selected.map((piece) => (
+                {items.map((piece) => (
                   <li key={piece.id}>{piece.name}</li>
                 ))}
               </ul>
@@ -79,12 +121,10 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
             )}
             <p className="hint">{t('export.privacy')}</p>
           </>
-        ) : (
-          <p role="alert">{t('export.changed')}</p>
         )}
-        {error && (
+        {items && !stale && error && (
           <p className="problem" role="alert">
-            {error}
+            {t(error)}
           </p>
         )}
         {busy && (
@@ -100,7 +140,7 @@ export function ExportSelection({ wardrobe, selected, archived, close, finish }:
         <button
           type="button"
           className="button solid"
-          disabled={!slice || busy}
+          disabled={!slice || stale || busy}
           onClick={() => void download()}
         >
           {t('export.download')}

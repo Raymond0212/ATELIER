@@ -598,6 +598,9 @@ export const en = {
     'Keep a smaller ZIP of these pieces, their tags and photos. Importing it adds new items only. Your prices, settings and skin swatch stay here.',
   'export.preparing': 'Preparing ZIP…',
   'export.privacy': 'Keep this file private. For a complete backup, use Manage closet.',
+  'export.review': 'Review selection',
+  'export.stale':
+    'Your wardrobe changed. Review your selection before downloading. Choose again if you want to include saved looks.',
   'export.title': 'Export pieces',
   'fabric.accent': ' · {color} accent',
   'fabric.accentContrast': 'Accent · {level} contrast',
