@@ -48,6 +48,8 @@ Bookmark a favorite in **Saved** or pick a date in **Calendar**. Planning Friday
 
 Tap the month name in **Calendar** to see the month’s outfits, confirmed wear days, planned days and number of different pieces worn. Swipe left or right to change months, or use the arrows by the title. Choose a day to see or plan the outfit. With a keyboard, use the arrow keys to move by day or week, Page Up or Page Down for a month, Shift with those keys for a year, Enter to choose and Escape to cancel.
 
+To repeat a look, choose the destination day, then tap **Search calendar** above the nearby dates. Search by name, garment, tag or date, including combinations such as `2026-03 blue`. Filter by **Worn** or **Planned**. Tap a result to visit its original day or **Use on…** to preview it on the chosen day. Confirm the plan or wear, or cancel. The original date and current Lookbook outfit stay intact. You can reuse a look even if it was never bookmarked.
+
 In **Lookbook**, tap **Wore today** to log the outfit on screen or **Mark worn** to confirm a matching plan. When another outfit is already on today’s calendar, **Review today** highlights the differences before you choose. You can undo a change or open **Logged today** to see the entry.
 
 ## Put pieces in the wash

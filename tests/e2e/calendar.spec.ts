@@ -207,7 +207,7 @@ test('other dates bring the selected day and keyboard focus back into view', asy
   await page.getByLabel('Choose date').fill('2027-02-01')
   await tap(page, 'Plan for Monday')
   await button(page, 'Remove from calendar').waitFor()
-  const other = page.locator('.other-days button').first()
+  const other = page.locator('.other-days').getByRole('button', { name: /15 Dec.*worn/i })
   await other.press('Enter')
   const current = button(page, /Tuesday, 15 December 2026, worn/i)
   await expect(current).toBeFocused()

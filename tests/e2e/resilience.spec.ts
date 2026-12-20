@@ -131,6 +131,37 @@ async function holdStorage(page: Page) {
   )
 }
 
+test('copying a calendar outfit warns on unload until the wear is safely stored', async ({
+  page,
+}) => {
+  const button = (name: string | RegExp) =>
+    page.getByRole('button', { name, exact: typeof name === 'string' })
+  const guarded = () =>
+    page.evaluate(() => !dispatchEvent(new Event('beforeunload', { cancelable: true })))
+  await page.goto('/#calendar')
+  await button('Previous week').click()
+  await button('Wore this').click()
+  await expect(button('Remove from calendar')).toBeVisible()
+  await button('Today').click()
+  await button('Search calendar').click()
+  await button(/^Use on /).click()
+  const release = await holdStorage(page)
+  try {
+    await button('Wore today').click()
+    await expect(button('Wore today')).toBeDisabled()
+    expect(await guarded()).toBe(true)
+    await expect(button('Remove from calendar')).toHaveCount(0)
+  } finally {
+    await release.evaluate((unlock) => unlock())
+    await release.dispose()
+  }
+  await expect(button('Remove from calendar')).toBeVisible()
+  await expect.poll(guarded).toBe(false)
+  await page.reload()
+  await button('Search calendar').click()
+  await expect(page.getByRole('dialog')).toContainText('2 dates')
+})
+
 test('bookmark, swipe and lock compose while a slow device is writing', async ({ page }) => {
   await page.goto('/')
   const save = page.getByRole('button', { name: 'Save look', exact: true })

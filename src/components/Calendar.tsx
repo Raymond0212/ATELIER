@@ -20,6 +20,7 @@ import { laundryInLook } from '../domain/references'
 import { lookSearch } from '../domain/search'
 import type { CalendarEntry, Look, Piece, Wardrobe } from '../domain/types'
 import { t } from '../i18n'
+import { CalendarHistory, HistoryButton } from './CalendarHistory'
 import { Dialog } from './Dialog'
 import { MonthView } from './MonthView'
 import { OutfitPalette } from './OutfitPalette'
@@ -179,11 +180,13 @@ function DayStrip({
 function ChooseLook({
   looks,
   current,
+  history,
   choose,
   close,
 }: {
   looks: Look[]
   current?: Look
+  history?: () => void
   choose: (look: Look) => void
   close: () => void
 }) {
@@ -192,6 +195,7 @@ function ChooseLook({
   return (
     <Dialog title={t('calendar.chooseLook')} className="day-picker" close={close}>
       <div className="choose-day">
+        {history && <HistoryButton open={history} />}
         {looks.length > 3 && (
           <SearchField label={t('saved.search')} query={query} change={setQuery} />
         )}
@@ -369,8 +373,18 @@ function DayActions({
   )
 }
 
-function OtherDays({ days, calendar }: { days: CalendarEntry[]; calendar: CalendarState }) {
-  const { date, select, busy } = calendar
+function OtherDays({
+  days,
+  calendar,
+  history,
+  visit,
+}: {
+  days: CalendarEntry[]
+  calendar: CalendarState
+  history: () => void
+  visit: (date: string) => void
+}) {
+  const { date, busy } = calendar
   const matches = days.filter((day) => day.date !== date)
   const compare = (a: CalendarEntry, b: CalendarEntry) => a.date.localeCompare(b.date)
   const recent = matches
@@ -383,6 +397,7 @@ function OtherDays({ days, calendar }: { days: CalendarEntry[]; calendar: Calend
     .slice(0, 3)
   return (
     <div className="other-days">
+      <HistoryButton open={history} disabled={busy} />
       {[
         { items: upcoming, title: t('calendar.upcoming') },
         { items: recent, title: t('calendar.earlier') },
@@ -396,21 +411,7 @@ function OtherDays({ days, calendar }: { days: CalendarEntry[]; calendar: Calend
                   look.pieces.find((p) => p.category === 'top' || p.category === 'dress') ??
                   look.pieces[0]
                 return (
-                  <button
-                    type="button"
-                    key={day}
-                    disabled={busy}
-                    onClick={(event) => {
-                      const main = event.currentTarget.closest('main')
-                      select(day)
-                      requestAnimationFrame(() => {
-                        main
-                          ?.querySelector<HTMLButtonElement>('.week-strip [aria-pressed="true"]')
-                          ?.focus({ preventScroll: true })
-                        main?.scrollTo({ top: 0, behavior: 'instant' })
-                      })
-                    }}
-                  >
+                  <button type="button" key={day} disabled={busy} onClick={() => visit(day)}>
                     <span className="other-photo">
                       <Photo piece={focus} lazy />
                     </span>
@@ -433,7 +434,24 @@ function OtherDays({ days, calendar }: { days: CalendarEntry[]; calendar: Calend
 
 export function Calendar({ calendar, wardrobe, wear, open, board, wash, packing }: Props) {
   const { date, today, choice, stale, propose, busy } = calendar
-  const [choosing, showChoices] = useState(false)
+  const [choosing, showChoices] = useState<'saved' | 'history'>()
+  const root = useRef<HTMLDivElement>(null)
+  const history = () => showChoices('history')
+  const close = () => showChoices(undefined)
+  function visit(day: string) {
+    calendar.select(day)
+    close()
+    requestAnimationFrame(() => {
+      root.current
+        ?.querySelector<HTMLButtonElement>('.week-strip [aria-pressed="true"]')
+        ?.focus({ preventScroll: true })
+      root.current?.closest('main')?.scrollTo({ top: 0, behavior: 'instant' })
+    })
+  }
+  function choose(look: Look) {
+    propose(look)
+    visit(date)
+  }
   const days = useMemo(
     () => new Map(wardrobe.calendar?.map((entry) => [entry.date, entry])),
     [wardrobe.calendar],
@@ -443,6 +461,8 @@ export function Calendar({ calendar, wardrobe, wear, open, board, wash, packing 
   const thisWeek = chooseWeek(date).flatMap((key) => days.get(key) ?? [])
   const worn = thisWeek.filter((day) => day.status === 'worn').length
   const current = useMemo(() => currentLook(wardrobe), [wardrobe])
+  const hasHistory = days.size > (entry ? 1 : 0)
+  const hasOptions = !!saved.length || (!!entry && !!current)
   const look = choice ?? entry?.look ?? current
   const pending = look ? laundryInLook(wardrobe, look) : []
   const active = look?.pieces.filter((p) => wardrobe.closet.some((item) => p.id === item.id)) ?? []
@@ -475,7 +495,7 @@ export function Calendar({ calendar, wardrobe, wear, open, board, wash, packing 
     ? look.name || explainPalette(look.pieces, look.preferences)?.title || lookTitle(look)
     : ''
   return (
-    <div className="archive calendar-page">
+    <div className="archive calendar-page" ref={root}>
       <div className="archive-heading">
         <h1>{t('nav.calendar')}</h1>
         {!!thisWeek.length && (
@@ -548,8 +568,8 @@ export function Calendar({ calendar, wardrobe, wear, open, board, wash, packing 
               missing={missing}
               pending={!!pending.length}
               wear={wear}
-              canChoose={!!saved.length || (!!entry && !!current)}
-              pick={() => showChoices(true)}
+              canChoose={hasOptions || (!!entry && hasHistory)}
+              pick={hasOptions ? () => showChoices('saved') : history}
             />
             {entry?.status === 'worn' && !choice && active.length > 0 && (
               <button
@@ -569,7 +589,7 @@ export function Calendar({ calendar, wardrobe, wear, open, board, wash, packing 
             <h2>{date < today ? t('calendar.past') : t('calendar.future')}</h2>
             <p>{t('calendar.empty')}</p>
             {saved.length > 0 && (
-              <button className="button solid" type="button" onClick={() => showChoices(true)}>
+              <button className="button solid" type="button" onClick={() => showChoices('saved')}>
                 {t('calendar.chooseSaved')}
               </button>
             )}
@@ -582,19 +602,32 @@ export function Calendar({ calendar, wardrobe, wear, open, board, wash, packing 
             </button>
           </div>
         )}
-        {!choice && days.size > (entry ? 1 : 0) && (
-          <OtherDays days={wardrobe.calendar ?? []} calendar={calendar} />
+        {!choice && hasHistory && (
+          <OtherDays
+            days={wardrobe.calendar ?? []}
+            calendar={calendar}
+            history={history}
+            visit={visit}
+          />
         )}
       </div>
-      {choosing && (
+      {choosing === 'saved' && (
         <ChooseLook
           looks={saved}
           current={entry ? current : undefined}
-          close={() => showChoices(false)}
-          choose={(look) => {
-            propose(look)
-            showChoices(false)
-          }}
+          history={hasHistory ? history : undefined}
+          close={close}
+          choose={choose}
+        />
+      )}
+      {choosing === 'history' && (
+        <CalendarHistory
+          days={wardrobe.calendar ?? []}
+          today={today}
+          date={date}
+          choose={choose}
+          visit={visit}
+          close={close}
         />
       )}
     </div>

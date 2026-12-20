@@ -2,9 +2,10 @@ import { languageCodes, languages, locale } from '../i18n'
 import { en, type MessageKey } from '../i18n/en'
 import type { Wear } from './calendar'
 import { colorInfo, type Family, families, squaredDistance } from './color'
+import { dateLabel } from './dates'
 import type { Term } from './labels'
 import { faceScore } from './personal'
-import type { Category, ColorProfile, Look, Occasion, Piece, Season } from './types'
+import type { CalendarEntry, Category, ColorProfile, Look, Occasion, Piece, Season } from './types'
 import { swatches } from './wheel'
 
 function normalize(text: string) {
@@ -69,15 +70,31 @@ export function pieceSearch(query: string) {
   return search(query, pieceWords)
 }
 
+function lookWords({ name, pieces, preferences }: Look) {
+  return [
+    name,
+    preferences.occasion && termsFor(preferences.occasion),
+    preferences.season && termsFor(preferences.season),
+    ...pieces.map(pieceWords),
+  ].join(' ')
+}
+
 export function lookSearch(query: string) {
-  return search<Look>(query, ({ name, pieces, preferences }) =>
-    [
-      name,
-      preferences.occasion && termsFor(preferences.occasion),
-      preferences.season && termsFor(preferences.season),
-      ...pieces.map(pieceWords),
-    ].join(' '),
-  )
+  return search(query, lookWords)
+}
+
+// Date labels and piece words are stable for an immutable calendar record.
+// Repeated keystrokes share the vocabulary while the record is still in use.
+const dayWords = new WeakMap<CalendarEntry, { language: string; text: string }>()
+export function daySearch(query: string) {
+  const language = locale()
+  return search<CalendarEntry>(query, (day) => {
+    const cached = dayWords.get(day)
+    if (cached?.language === language) return cached.text
+    const text = [dateLabel(day.date, 'full'), day.date, lookWords(day.look)].join(' ')
+    dayWords.set(day, { language, text })
+    return text
+  })
 }
 
 export const sortNames = {
