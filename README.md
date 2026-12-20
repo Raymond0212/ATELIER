@@ -46,6 +46,8 @@ Open **Preview** to arrange the outfit on a board. Try a different pair of shoes
 
 Bookmark a favorite in **Saved** or pick a date in **Calendar**. Planning Friday’s outfit leaves today’s look alone. Only confirmed wears count toward your wear history.
 
+In **Lookbook**, tap **Wore today** to log the outfit on screen or **Mark worn** to confirm a matching plan. When another outfit is already on today’s calendar, **Review today** highlights the differences before you choose. You can undo a change or open **Logged today** to see the entry.
+
 ## Keep your wardrobe private
 
 ATELIER starts empty and stores your wardrobe in this browser on this device. Once **Manage closet** shows **Available offline**, you can browse, match and edit without a connection. Download the optional cutout tool separately for offline background removal.

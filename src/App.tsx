@@ -18,8 +18,9 @@ import { PieceDetail } from './components/PieceDetail'
 import { PieceForm } from './components/PieceForm'
 import { PlanLook } from './components/PlanLook'
 import { lookTitle, RenameLook, Saved } from './components/Saved'
+import { TodayButton, TodayReview } from './components/Today'
 import { useCalendar } from './components/useCalendar'
-import { firstOpenDay, wearStats } from './domain/calendar'
+import { calendarDay, currentLook, firstOpenDay, wearStats } from './domain/calendar'
 import { isEarlierLook } from './domain/collection'
 import { guideIndex } from './domain/guides'
 import type { Lesson } from './domain/harmony'
@@ -28,7 +29,8 @@ import type { Organize } from './domain/organize'
 import { applyPairing, type Pairing } from './domain/pairings'
 import { explainPalette } from './domain/palette'
 import { defaultFilter, reveal } from './domain/search'
-import type { Category, Look, Piece, Wardrobe } from './domain/types'
+import { recordToday, type TodayChoice, todayAction } from './domain/today'
+import type { CalendarEntry, Category, Look, Piece, Wardrobe } from './domain/types'
 import {
   currentPieces,
   putPiece,
@@ -53,6 +55,7 @@ type Overlay =
   | { kind: 'photos'; items: Piece[] }
   | { kind: 'plan'; piece?: Piece }
   | { kind: 'board'; saved?: Look }
+  | { kind: 'today'; base: Wardrobe; previous: CalendarEntry; current: Look }
   | { kind: 'delete'; piece: Piece }
   | ColorOrigin
   | { kind: 'colors'; origin: ColorOrigin | null }
@@ -228,6 +231,32 @@ export function App({ session }: { session: Session }) {
     if (lesson) setIndex(guideIndex(lesson))
     setOverlay({ kind: 'editorial', anchor })
   }
+  const action = todayAction(wardrobe, calendar.today)
+  function openToday() {
+    calendar.select(calendarDay())
+    navigate('calendar')
+  }
+  async function logToday(choice?: TodayChoice) {
+    if (writing) return
+    // A suspended tab can wake up after midnight before the clock effect runs.
+    const date = calendarDay()
+    if (date !== calendar.today) return openToday()
+    if (
+      choice &&
+      (overlay?.kind !== 'today' || overlay.base !== wardrobe || overlay.previous.date !== date)
+    )
+      return
+    if (action === 'logged') return openToday()
+    if (action === 'review' && !choice) {
+      const previous = days?.find((day) => day.date === date)
+      const current = currentLook(wardrobe)
+      if (previous && current) setOverlay({ kind: 'today', base: wardrobe, previous, current })
+      return
+    }
+    const next = recordToday(wardrobe, date, choice)
+    if (next !== wardrobe && (await write(next, { undo: () => t('calendar.logged') })) && choice)
+      close()
+  }
   function schedule(look: Look) {
     calendar.propose(look)
     navigate('calendar')
@@ -390,6 +419,7 @@ export function App({ session }: { session: Session }) {
               view={view}
             />
             <Lookbook
+              today={<TodayButton action={action} busy={writing} press={() => void logToday()} />}
               findShade={findShade}
               explain={overlay?.kind === 'match'}
               plan={() => setOverlay({ kind: 'plan' })}
@@ -620,6 +650,18 @@ export function App({ session }: { session: Session }) {
                 notify(() => (profile ? t('notice.skinSaved') : t('notice.skinRemoved')))
             }
           }}
+        />
+      )}
+      {overlay?.kind === 'today' && (
+        <TodayReview
+          previous={overlay.previous}
+          current={overlay.current}
+          busy={writing}
+          stale={overlay.base !== wardrobe || overlay.previous.date !== calendar.today}
+          error={error}
+          choose={(choice) => void logToday(choice)}
+          open={openToday}
+          close={close}
         />
       )}
       {overlay?.kind === 'rename' && (

@@ -39,11 +39,16 @@ export function lookTitle(look: Look) {
   return displayPiece(lead ?? look.pieces[0]).name
 }
 
-export function Pieces({ look }: { look: Look }) {
+export function Pieces({ look, muted }: { look: Look; muted?: ReadonlySet<string> }) {
   return (
     <div className="saved-pieces">
       {look.pieces.map((piece) => (
-        <div key={piece.id} className="saved-piece" title={piece.name}>
+        <div
+          key={piece.id}
+          className="saved-piece"
+          title={piece.name}
+          data-muted={muted?.has(piece.id)}
+        >
           <Photo lazy piece={piece} alt={piece.name} />
         </div>
       ))}
