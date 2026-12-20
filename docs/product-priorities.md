@@ -1,0 +1,13 @@
+# Local wardrobe priorities
+
+These priorities reflect the open issue, how often a workflow could be useful and how much of it can run offline. They are hypotheses about repeat use. ATELIER does not collect usage analytics.
+
+| Priority | User question | Product decision | Evidence |
+| --- | --- | --- | --- |
+| 1 | Can I put my jacket over this tee? | Keep the base and outer layer independent through matching, saving and wearing. | [ATELIER issue #1](https://github.com/Raymond0212/ATELIER/issues/1) and [Stylebook outfit layering](https://stylebookapp.com/features.html) |
+| 2 | How do I record what I wore today? | Let the wearer confirm the displayed outfit from Lookbook. Protect an existing plan or wear and make mistakes reversible. | [Whering planner](https://whering.co.uk/faq/what-is-the-planner) and [Indyx calendar](https://www.myindyx.com/) |
+| 3 | What am I actually using? | Show confirmed wear patterns, neglected pieces and optional cost per wear. Make it easy to try another outfit with a piece. | [Whering wardrobe stats](https://whering.co.uk/faq/my-stats-and-tags) and [OpenWardrobe statistics](https://www.openwardrobe.co/faq) |
+| 4 | What can I wear while the wash is running? | Temporarily set pieces aside, keep history and return clean pieces together. | [Stylebook clothing status](https://stylebookapp.com/features.html) and [WardrobeNest laundry](https://play.google.com/store/apps/details?id=com.wardrobenest.app) |
+| 5 | What goes in my suitcase? | Turn dated outfits into a deduplicated checklist that remembers progress offline. | [Whering packing lists](https://whering.co.uk/faq/planner-and-packing-list) and [Indyx collections](https://apps.apple.com/us/app/indyx-wardrobe-outfit-app/id1599179405) |
+
+Every workflow should work from the wearer’s own clothes, with no account or remote service. Reuse the existing calendar, revision checks and ZIP recovery. Keep personal details out of transfers of selected pieces. Social styling, live weather and cloud synchronization would add network dependencies and are outside this scope.
